@@ -1,12 +1,13 @@
 <script lang="ts">
   import { onMount, onDestroy } from 'svelte';
-  import { createGame } from '$lib/game/createGame';
+  import Phaser from 'phaser';
+  import { createSpaceRunner } from '$lib/game/createSpaceRunner';
 
   let container: HTMLDivElement;
   let game: Phaser.Game | null = null;
 
   onMount(async () => {
-    game = createGame(container);
+    game = createSpaceRunner(container);
   });
 
   onDestroy(() => {

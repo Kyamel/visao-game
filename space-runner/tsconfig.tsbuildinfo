@@ -1,0 +1,1 @@
+{"root":["./src/main.ts","./src/game/config.ts","./src/game/services.ts","./src/game/types.ts","./src/game/entities/Bullet.ts","./src/game/entities/Enemy.ts","./src/game/entities/Player.ts","./src/game/entities/PowerUp.ts","./src/game/scenes/BootScene.ts","./src/game/scenes/GameScene.ts","./src/game/systems/DifficultySystem.ts"],"version":"5.9.3"}

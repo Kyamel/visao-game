@@ -280,7 +280,7 @@ WHERE best_score > (SELECT best_score FROM players WHERE id = ?);
 | **Run expirada** | Submit após 2h do `created_at` da run é rejeitado |
 | **Idempotência** | `runId` já submetido é ignorado |
 | **E-mail único** | Índice parcial UNIQUE em `players.email` — 1 conta por e-mail |
-| **Token de verificação** | TTL de 30 min; token invalidado após uso |
+| **Token de verificação** | TTL de 15 min; token invalidado após uso |
 | **Domínio institucional** | Apenas `@ufop.edu.br` entra no leaderboard verificado e ranking por curso |
 
 > Scores rejeitados retornam `{ "accepted": false }` sem expor o motivo ao cliente.
