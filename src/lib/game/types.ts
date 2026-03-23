@@ -1,0 +1,27 @@
+export type PowerUpType = 'shield' | 'double_fire' | 'double_score';
+
+export interface StartRunPayload {
+  name: string;
+  course: string;
+  email?: string;
+}
+
+export interface StartRunResponse {
+  runId: string;
+  playerId: string;
+  emailPendingVerification: boolean;
+}
+
+export interface SubmitRunPayload {
+  runId: string;
+  score: number;
+  duration: number;
+}
+
+export interface SubmitRunResponse {
+  accepted: boolean;
+  newBest?: boolean;
+  bestScore?: number;
+  verified?: boolean;
+  rankGeral?: number;
+}

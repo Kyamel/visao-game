@@ -1,13 +1,8 @@
 import { integer, sqliteTable, text } from 'drizzle-orm/sqlite-core';
+import { COURSES } from '$lib/constants';
 
-export const COURSES = [
-	'engenharia-computacao',
-	'engenharia-producao',
-	'engenharia-eletrica',
-	'sistemas-informacao',
-] as const;
-
-export type Course = typeof COURSES[number];
+export { COURSES };
+export type Course = (typeof COURSES)[number];
 
 export const players = sqliteTable('players', {
 	id: text('id')

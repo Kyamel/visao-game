@@ -1,0 +1,46 @@
+/* ═══════════════════════════════════════════════
+   Visão Júnior — Design Tokens  (always dark)
+═══════════════════════════════════════════════ */
+
+:root {
+  /* ── Brand ─────────────────────────────────── */
+  --color-brand:         #8db34b;
+  --color-brand-hover:   #799d3d;
+  --color-brand-light:   rgba(141, 179, 75, 0.18);
+  --color-brand-dark:    #b8de6b;
+
+  /* ── Chrome (nav / topbar — always dark) ───── */
+  --color-nav:           #111418;
+  --color-topbar:        #3d5a1c;
+  --color-on-dark:       rgba(255, 255, 255, 0.88);
+  --color-on-dark-muted: rgba(255, 255, 255, 0.55);
+
+  /* ── Page surfaces ─────────────────────────── */
+  --color-bg:            #0c110a;
+  --color-surface:       #151c11;
+  --color-surface-alt:   #1c2616;
+  --color-surface-raise: #22301a;
+  --color-text:          #ddecc8;
+  --color-muted:         #7d9468;
+  --color-border:        rgba(141, 179, 75, 0.11);
+  --color-input-bg:      #192215;
+
+  /* ── Shadows ────────────────────────────────── */
+  --shadow-sm:  0 2px 8px  rgba(0, 0, 0, 0.35);
+  --shadow:     0 6px 24px rgba(0, 0, 0, 0.45);
+  --shadow-lg:  0 20px 56px rgba(0, 0, 0, 0.55);
+
+  /* ── Radius ─────────────────────────────────── */
+  --radius-sm:  8px;
+  --radius:     16px;
+  --radius-lg:  24px;
+  --radius-xl:  32px;
+
+  /* ── Spacing ────────────────────────────────── */
+  --space-xs:   4px;
+  --space-sm:   8px;
+  --space-md:   16px;
+  --space-lg:   24px;
+  --space-xl:   40px;
+  --space-2xl:  64px;
+}
