@@ -358,6 +358,9 @@ export class GameScene extends Phaser.Scene {
     if (this.isGameOver || this.gameOverPending) return;
     if (this.player.isShieldActive(now) || this.player.isInvincible(now)) return;
 
+    // Grant invincibility immediately so same-frame multi-bullet hits don't stack
+    this.player.invincibleUntil = now + 1600;
+
     this.player.lives -= amount;
     this.sound.play('hit', { volume: 0.22 });
     this.cameras.main.shake(90, 0.007);
@@ -367,24 +370,25 @@ export class GameScene extends Phaser.Scene {
       // set a flag and handle it at the top of the next update() frame.
       this.gameOverPending = true;
     } else {
-      // Invincibility frames
-      this.player.invincibleUntil = now + 1600;
       this.startInvincibilityFlash(1600);
     }
   }
 
   private startInvincibilityFlash(durationMs: number) {
     this.invincibilityTimer?.destroy();
-    const flashes = Math.floor(durationMs / 100);
+    // Use tint flash (red ↔ normal) so the player stays visible
+    let tinted = false;
     this.invincibilityTimer = this.time.addEvent({
-      delay: 100, repeat: flashes,
+      delay: 120, repeat: Math.floor(durationMs / 120),
       callback: () => {
-        if (this.player?.active)
-          this.player.setAlpha(this.player.alpha > 0.5 ? 0.18 : 1);
+        if (!this.player?.active) return;
+        tinted = !tinted;
+        if (tinted) this.player.setTint(0xff4444);
+        else         this.player.clearTint();
       }
     });
     this.time.delayedCall(durationMs + 50, () => {
-      if (this.player?.active) this.player.setAlpha(1);
+      if (this.player?.active) { this.player.clearTint(); this.player.setAlpha(1); }
     });
   }
 

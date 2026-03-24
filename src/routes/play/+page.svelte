@@ -9,7 +9,6 @@
   let pageState  = $state<PageState>('loading');
   let container  = $state<HTMLDivElement | null>(null);
   let gameHandle = $state<GameHandle | null>(null);
-  let isFullscreen = $state(false);
 
   // ── Game-over data ───────────────────────────────
   let finalScore    = $state(0);
@@ -170,23 +169,6 @@
       verifyStatus = 'error';
     }
   }
-
-  // ── Fullscreen ────────────────────────────────────
-  function toggleFullscreen() {
-    const wrapper = container?.parentElement;
-    if (!wrapper) return;
-    if (!document.fullscreenElement) {
-      wrapper.requestFullscreen();
-    } else {
-      document.exitFullscreen();
-    }
-  }
-
-  $effect(() => {
-    const handler = () => { isFullscreen = !!document.fullscreenElement; };
-    document.addEventListener('fullscreenchange', handler);
-    return () => document.removeEventListener('fullscreenchange', handler);
-  });
 </script>
 
 <svelte:head>
@@ -343,21 +325,6 @@
           </button>
         </div>
       </div>
-    {/if}
-
-    <!-- ── Fullscreen button ────────────────── -->
-    {#if pageState !== 'loading'}
-      <button class="fullscreen-btn" onclick={toggleFullscreen} title="Tela cheia">
-        {#if isFullscreen}
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M8 3v3a2 2 0 0 1-2 2H3m18 0h-3a2 2 0 0 1-2-2V3m0 18v-3a2 2 0 0 1 2-2h3M3 16h3a2 2 0 0 1 2 2v3"/>
-          </svg>
-        {:else}
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/>
-          </svg>
-        {/if}
-      </button>
     {/if}
 
   </div><!-- /game-wrapper -->
@@ -690,29 +657,6 @@
   .btn-secondary:disabled { opacity: 0.4; cursor: not-allowed; }
 
   .btn-sm { padding: 9px 14px; font-size: 12px; }
-
-  /* ── Fullscreen button ───────────────────── */
-  .fullscreen-btn {
-    position: absolute;
-    top: 12px;
-    right: 12px;
-    z-index: 30;
-    width: 36px;
-    height: 36px;
-    border-radius: 10px;
-    background: rgba(0, 0, 0, 0.45);
-    border: 1px solid rgba(255, 255, 255, 0.12);
-    color: rgba(255, 255, 255, 0.7);
-    cursor: pointer;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 8px;
-    transition: background 0.15s, color 0.15s;
-    backdrop-filter: blur(4px);
-  }
-  .fullscreen-btn:hover { background: rgba(0, 0, 0, 0.65); color: #fff; }
-  .fullscreen-btn svg { width: 100%; height: 100%; }
 
   /* ── Mobile tweaks ───────────────────────── */
   @media (max-width: 460px) {
