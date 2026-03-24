@@ -1,10 +1,27 @@
 /* Uses tokens from tokens.css — import that first */
 
+@font-face {
+  font-family: 'Aquire';
+  src: url('/src/lib/assets/fonts/Aquire-BW0ox.otf') format('opentype');
+}
+
+@font-face {
+  font-family: 'AquireBold';
+  src: url('/src/lib/assets/fonts/AquireBold-8Ma60.otf') format('opentype');
+}
+
+
+:root {
+  font-family: 'Aquire', sans-serif;
+}
+
 * { box-sizing: border-box; }
 html { scroll-behavior: smooth; }
 body {
   margin: 0;
-  font-family: Inter, Arial, Helvetica, sans-serif;
+  
+  /* font-family: Inter, Arial, Helvetica, sans-serif; */
+  font-family: 'Aquire', sans-serif;
   background: var(--color-bg);
   color: var(--color-text);
   transition: background 0.2s, color 0.2s;
