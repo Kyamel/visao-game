@@ -1,3 +1,4 @@
+// $lib/game/scenes/BootScene.ts
 import Phaser from 'phaser';
 
 export class BootScene extends Phaser.Scene {
@@ -24,9 +25,12 @@ export class BootScene extends Phaser.Scene {
     this.load.audio('pickup', '/audio/pickup.wav');
     this.load.audio('enemyShoot', '/audio/enemy_shoot.wav');
     this.load.audio('boss', '/audio/boss_intro.wav');
+
+    // opcional, se existir
+    this.load.image('logo', '/visao/logo.png');
   }
 
   create() {
-    this.scene.start('game');
+    this.scene.start('start');
   }
 }
