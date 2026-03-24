@@ -1,13 +1,25 @@
-// $lib/game/scenes/StartScene.ts
 import Phaser from 'phaser';
 import { GAME_WIDTH, GAME_HEIGHT, BOSS_SCORE_STEP } from '../config';
-import { COURSES, COURSE_LABELS } from '../../constants';
+import { COURSES } from '../../constants';
+import type { StartFormData } from '../types';
+import { buildStartFormHtml } from '../ui/templates';
 
-type StartFormData = {
-  name: string;
-  course: string;
-  email?: string;
-};
+function loadStoredPlayer(): { name: string; course: string; email: string } {
+  try {
+    const stored = localStorage.getItem('vj_last_player');
+    if (stored) {
+      const parsed = JSON.parse(stored) as { name?: string; course?: string; email?: string };
+      return {
+        name: parsed.name ?? '',
+        course: parsed.course ?? COURSES[0],
+        email: parsed.email ?? ''
+      };
+    }
+  } catch {
+    // ignore
+  }
+  return { name: '', course: COURSES[0], email: '' };
+}
 
 export class StartScene extends Phaser.Scene {
   private stars!: Phaser.GameObjects.TileSprite;
@@ -66,80 +78,18 @@ export class StartScene extends Phaser.Scene {
     this.add.text(cardX + 14, cardY + 40, 'AUTO         Tiro automático', iStyle);
     this.add.text(cardX + 14, cardY + 66, `${BOSS_SCORE_STEP} pts    Aparece um boss`, iStyle);
 
-    let prevName = '';
-    let prevCourse = COURSES[0];
-    let prevEmail = '';
-
-    try {
-      const stored = localStorage.getItem('vj_last_player');
-      if (stored) {
-        const parsed = JSON.parse(stored);
-        prevName = parsed.name ?? '';
-        prevCourse = parsed.course ?? COURSES[0];
-        prevEmail = parsed.email ?? '';
-      }
-    } catch {
-      // ignore
-    }
-
-    const escAttr = (s: string) =>
-      s
-        .replace(/&/g, '&amp;')
-        .replace(/"/g, '&quot;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;');
-
-    const courseOptions = COURSES.map(
-      (course) =>
-        `<option value="${course}"${course === prevCourse ? ' selected' : ''}>${COURSE_LABELS[course]}</option>`
-    ).join('');
-
-    const html = `
-      <div style="width:340px;max-width:340px;padding:18px 16px;box-sizing:border-box;border-radius:18px;background:rgba(4,10,20,.86);border:1px solid rgba(141,179,75,.16);backdrop-filter:blur(6px);color:#ddecc8;font-family:Arial,sans-serif;display:flex;flex-direction:column;gap:10px">
-        <p style="margin:0;font-size:11px;font-weight:800;letter-spacing:.18em;text-transform:uppercase;color:rgba(141,179,75,.9)">Iniciar run</p>
-
-        <label style="display:flex;flex-direction:column;gap:5px;font-size:11px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:rgba(221,236,200,.55)">
-          Nome
-          <input id="playerName" type="text" maxlength="24" placeholder="Seu nome" value="${escAttr(prevName)}"
-            style="border:1px solid rgba(255,255,255,.08);border-radius:12px;padding:10px 13px;background:rgba(255,255,255,.04);color:#ddecc8;font-size:14px;outline:none;width:100%;box-sizing:border-box">
-        </label>
-
-        <label style="display:flex;flex-direction:column;gap:5px;font-size:11px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:rgba(221,236,200,.55)">
-          Curso
-          <select id="playerCourse"
-            style="border:1px solid rgba(255,255,255,.08);border-radius:12px;padding:10px 13px;background:#0d1624;color:#ddecc8;font-size:14px;outline:none;appearance:none;width:100%;box-sizing:border-box">
-            ${courseOptions}
-          </select>
-        </label>
-
-        <label style="display:flex;flex-direction:column;gap:5px;font-size:11px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:rgba(221,236,200,.55)">
-          E-mail <span style="font-size:10px;font-weight:400;text-transform:none">(opcional)</span>
-          <input id="playerEmail" type="email" placeholder="voce@exemplo.com" value="${escAttr(prevEmail)}"
-            style="border:1px solid rgba(255,255,255,.08);border-radius:12px;padding:10px 13px;background:rgba(255,255,255,.04);color:#ddecc8;font-size:14px;outline:none;width:100%;box-sizing:border-box">
-        </label>
-
-        <p id="startError" style="font-size:12px;color:#ff8a8a;margin:0;display:none"></p>
-
-        <button id="startBtn"
-          style="padding:13px 16px;background:linear-gradient(160deg,#9ec654,#7aa23c);color:#07110c;border:none;border-radius:13px;font-weight:800;font-size:14px;cursor:pointer;width:100%">
-          ▶ Iniciar
-        </button>
-      </div>
-    `;
+    const { name: prevName, course: prevCourse, email: prevEmail } = loadStoredPlayer();
 
     const dom = this.add.dom(GAME_WIDTH / 2, 610);
-    dom.createFromHTML(html);
+    dom.createFromHTML(buildStartFormHtml(prevName, prevCourse, prevEmail));
     dom.setOrigin(0.5);
 
     const root = dom.node as HTMLDivElement;
-
-    const q = <T extends Element>(id: string) => root.querySelector(`#${id}`) as T | null;
-
-    const nameEl = q<HTMLInputElement>('playerName');
-    const courseEl = q<HTMLSelectElement>('playerCourse');
-    const emailEl = q<HTMLInputElement>('playerEmail');
-    const errorEl = q<HTMLParagraphElement>('startError');
-    const startBtnEl = q<HTMLButtonElement>('startBtn');
+    const nameEl = root.querySelector('#playerName') as HTMLInputElement | null;
+    const courseEl = root.querySelector('#playerCourse') as HTMLSelectElement | null;
+    const emailEl = root.querySelector('#playerEmail') as HTMLInputElement | null;
+    const errorEl = root.querySelector('#startError') as HTMLParagraphElement | null;
+    const startBtnEl = root.querySelector('#startBtn') as HTMLButtonElement | null;
 
     const setDisabled = (disabled: boolean) => {
       if (nameEl) nameEl.disabled = disabled;
@@ -172,33 +122,15 @@ export class StartScene extends Phaser.Scene {
       if (errorEl) errorEl.style.display = 'none';
       setDisabled(true);
 
-      const payload: StartFormData = {
-        name,
-        course,
-        email: email || undefined
-      };
+      localStorage.setItem('vj_last_player', JSON.stringify({ name, course, email }));
 
-      localStorage.setItem(
-        'vj_last_player',
-        JSON.stringify({
-          name,
-          course,
-          email
-        })
-      );
-
+      const payload: StartFormData = { name, course, email: email || undefined };
       this.scene.start('game', payload);
     };
 
     startBtnEl?.addEventListener('click', startGame);
-
-    nameEl?.addEventListener('keydown', (event) => {
-      if (event.key === 'Enter') startGame();
-    });
-
-    emailEl?.addEventListener('keydown', (event) => {
-      if (event.key === 'Enter') startGame();
-    });
+    nameEl?.addEventListener('keydown', (e) => { if (e.key === 'Enter') startGame(); });
+    emailEl?.addEventListener('keydown', (e) => { if (e.key === 'Enter') startGame(); });
 
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       startBtnEl?.removeEventListener('click', startGame);
