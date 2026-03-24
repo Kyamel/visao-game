@@ -5,6 +5,11 @@ import { playwright } from '@vitest/browser-playwright';
 import { sveltekit } from '@sveltejs/kit/vite';
 
 export default defineConfig({
+
+	server: {
+		host: '0.0.0.0',
+		allowedHosts: ['compaq.taild281b3.ts.net']
+	},
 	plugins: [
 		tailwindcss(),
 		sveltekit(),
