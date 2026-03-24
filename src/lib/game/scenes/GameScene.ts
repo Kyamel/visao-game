@@ -11,31 +11,8 @@ import { Enemy } from '../entities/Enemy';
 import { Player } from '../entities/Player';
 import { PowerUp } from '../entities/PowerUp';
 import { DifficultySystem } from '../systems/DifficultySystem';
-import type { PowerUpType } from '../types';
+import type { PowerUpType, StartFormData, GameOverData, StartRunResponse as RunMeta } from '../types';
 import { startRun } from '../services';
-
-type StartFormData = {
-  name: string;
-  course: string;
-  email?: string;
-};
-
-type RunMeta = {
-  runId: string;
-  playerId: string;
-  emailPendingVerification: boolean;
-};
-
-type GameOverData = {
-  score: number;
-  duration: number;
-  runId: string;
-  playerId: string;
-  playerName: string;
-  course: string;
-  email?: string;
-  emailPendingVerification: boolean;
-};
 
 export class GameScene extends Phaser.Scene {
   private isWaitingForRun = true;
