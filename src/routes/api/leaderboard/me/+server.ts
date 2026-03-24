@@ -1,10 +1,10 @@
 import { json, error } from '@sveltejs/kit';
 import { z } from 'zod';
 import { players, runs } from '$lib/server/db/schema';
-import { eq, sql, gt, and } from 'drizzle-orm';
+import { eq, gt, and } from 'drizzle-orm';
 
 const querySchema = z.object({
-	runId: z.string().uuid()
+	runId: z.uuid()
 });
 
 export async function GET({ url, locals }) {
