@@ -58,6 +58,19 @@ button, input, select, textarea { font: inherit; }
 .section-heading h1 { font-size: clamp(2rem, 5vw, 3.4rem); margin: 0; }
 .section-heading h2 { font-size: clamp(1.8rem, 4vw, 2.6rem); max-width: 18ch; margin: 0; }
 .section-heading p { color: var(--color-muted); max-width: 62ch; }
+.hero-galaxy-bg {
+    min-height: 80vh; 
+    background-color: var(--color-bg); 
+    background-image: 
+      linear-gradient(135deg, rgba(12, 17, 10, 0.8) 0%, rgba(13, 26, 6, 0.4) 100%), 
+      url('/images/bg-galaxy.png'); 
+    background-size: cover;
+    /* background-position: center; */
+    /* background-position: 70% center; */
+    /* background-position: center top;            tenho que testar as outras opções */    
+    background-position: 90% 60%;
+    background-attachment: fixed;
+}
 
 /* ── Card / Panel ────────────────────────── */
 .panel {

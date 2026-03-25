@@ -3,12 +3,10 @@
 </svelte:head>
 
 <!-- Hero -->
-<section class="relative overflow-hidden text-white"
-  style="background: linear-gradient(135deg, #0e1a0e 0%, #1a2e0a 50%, #0d1a06 100%);">
+<section class="hero-galaxy-bg">
 
   <!-- Decorative grid overlay -->
-  <div class="absolute inset-0 opacity-10"
-    style="background-image: linear-gradient(rgba(141,179,75,.4) 1px, transparent 1px), linear-gradient(90deg, rgba(141,179,75,.4) 1px, transparent 1px); background-size: 40px 40px;"></div>
+  <div class="absolute inset-0 opacity-10"></div>
 
   <div class="relative container mx-auto px-4 py-20 lg:py-28">
     <div class="grid lg:grid-cols-2 gap-12 items-center">
