@@ -11,4 +11,4 @@ export type {
 	EndReason
 } from '$lib/engine/types';
 
-export { ENGINE_VERSION, TICK_RATE } from '$lib/engine/constants';
+export { ENGINE_VERSION, TICK_RATE, WORLD_W, WORLD_H, PLAYER_LIVES } from '$lib/engine/constants';

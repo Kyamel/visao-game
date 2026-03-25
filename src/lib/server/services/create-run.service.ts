@@ -3,13 +3,13 @@ import { RunRepository } from '../repositories/run-repository';
 import { hashIp, hashToken, generateSeed } from '../antiabuse/fingerprint';
 import type { CreateRunInput } from '../validation/create-run.schema';
 import type { CreateRunResponse } from '../dto/run.dto';
-import { ENGINE_VERSION, TICK_RATE, type EngineConfig } from '../engine/types';
+import { ENGINE_VERSION, TICK_RATE, WORLD_W, WORLD_H, PLAYER_LIVES, type EngineConfig } from '../engine/types';
 
 const DEFAULT_CONFIG: EngineConfig = {
 	tickRate: TICK_RATE,
-	worldWidth: 420,
-	worldHeight: 860,
-	playerLives: 3
+	worldWidth: WORLD_W,
+	worldHeight: WORLD_H,
+	playerLives: PLAYER_LIVES
 };
 
 export async function createRunService(
