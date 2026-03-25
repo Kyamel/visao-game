@@ -1,0 +1,167 @@
+import type { RngState } from './rng';
+
+// Input
+
+/** Bitmask de botões por tick */
+export const enum InputBits {
+	Up    = 1 << 0, // 1
+	Down  = 1 << 1, // 2
+	Left  = 1 << 2, // 4
+	Right = 1 << 3, // 8
+	// Sem botão de tiro — o jogador dispara automaticamente
+}
+
+/**
+ * Representa uma mudança de estado dos botões.
+ * Apenas frames com mudança são registrados — o servidor reconstrói os ticks
+ * intermediários mantendo o último estado conhecido dos botões.
+ */
+export type InputFrame = {
+	tick: number;
+	buttons: number; // InputBits bitmask
+};
+
+// Estado do mundo
+
+export type PlayerState = {
+	x: number;
+	y: number;
+	lives: number;
+	invincibleUntilTick: number; // invencibilidade pós-dano (não para escudo)
+	shieldUntilTick: number;
+	doubleFireUntilTick: number;
+	doubleScoreUntilTick: number;
+	lastShotTick: number;
+};
+
+export type EnemyKind = 'fighter' | 'asteroid' | 'boss';
+
+export type EnemyState = {
+	id: number;
+	kind: EnemyKind;
+	x: number;
+	y: number;
+	vx: number; // px/tick
+	vy: number; // px/tick
+	hp: number;
+	maxHp: number;       // para a barra de vida do boss
+	points: number;      // pontos base ao ser destruído
+	fireCdTicks: number; // cooldown fixado no momento do spawn
+	lastShotTick: number;
+};
+
+export type BulletState = {
+	id: number;
+	x: number;
+	y: number;
+	vx: number; // px/tick
+	vy: number; // px/tick
+	damage: number;
+};
+
+export type PowerUpKind = 'shield' | 'double_fire' | 'double_score';
+
+export type PowerUpState = {
+	id: number;
+	kind: PowerUpKind;
+	x: number;
+	y: number;
+	vy: number; // px/tick — cai para baixo
+};
+
+export type EndReason = 'running' | 'death' | 'timeout';
+
+/**
+ * Estado completo e serializable do mundo em um determinado tick.
+ * Dado seed + sequência de InputFrames, qualquer execução com o mesmo
+ * WorldState inicial produz resultado idêntico.
+ */
+export type WorldState = {
+	tick: number;
+	rng: RngState;
+	nextId: number; // auto-increment para IDs de entidades
+
+	player: PlayerState;
+	enemies: EnemyState[];
+	playerBullets: BulletState[];
+	enemyBullets: BulletState[];
+	powerUps: PowerUpState[];
+
+	score: number;         // float; exibir como Math.floor(score)
+	nextBossScore: number; // próximo threshold para spawnar boss
+
+	nextSpawnTick: number; // tick do próximo spawn de inimigo regular
+
+	endReason: EndReason;
+};
+
+// Frame — snapshot visual por tick
+
+/**
+ * EngineFrame é o que o Phaser lê após cada step.
+ * O Phaser NUNCA calcula colisões, spawns ou score — apenas exibe este frame.
+ */
+export type EngineFrame = {
+	tick: number;
+	player: {
+		x: number;
+		y: number;
+		lives: number;
+		shieldActive: boolean;
+		invincible: boolean;
+		doubleFireActive: boolean;
+		doubleScoreActive: boolean;
+	};
+	enemies: Array<{
+		id: number;
+		kind: EnemyKind;
+		x: number;
+		y: number;
+		hp: number;
+		maxHp: number;
+	}>;
+	playerBullets: Array<{ id: number; x: number; y: number }>;
+	enemyBullets:  Array<{ id: number; x: number; y: number }>;
+	powerUps:      Array<{ id: number; kind: PowerUpKind; x: number; y: number }>;
+	score: number;        // float acumulado
+	nextBossScore: number;
+	events: EngineEvent[];
+	endReason: EndReason;
+};
+
+// Eventos — triggers para visual e áudio
+
+/**
+ * Phaser usa estes eventos para efeitos visuais e sons.
+ * Nunca para alterar estado de jogo — isso é responsabilidade da engine.
+ */
+export type EngineEvent =
+	| { kind: 'shot' }
+	| { kind: 'player_hit'; lives: number }
+	| { kind: 'enemy_destroyed'; enemyId: number; enemyKind: EnemyKind; x: number; y: number }
+	| { kind: 'powerup_collected'; powerKind: PowerUpKind }
+	| { kind: 'boss_spawned'; hp: number }
+	| { kind: 'game_over'; reason: EndReason };
+
+// Contratos de simulação
+
+export type EngineConfig = {
+	tickRate: number;
+	worldWidth: number;
+	worldHeight: number;
+	playerLives: number;
+};
+
+export type RunContext = {
+	runId: string;
+	seed: string;
+	engineVersion: string;
+	config: EngineConfig;
+};
+
+export type SimulationResult = {
+	finalTick: number;
+	score: number; // Math.floor do score acumulado
+	reason: 'death' | 'finished' | 'timeout' | 'invalid';
+	hash: string;  // fingerprint do estado final para anti-cheat
+};

@@ -2,8 +2,8 @@
 // Quando a engine estiver implementada, este módulo será a única fonte de
 // verdade do score e do end_reason oficiais.
 
-import { simulate } from './core';
-import type { RunContext, InputFrame, SimulationResult } from './types';
+import { simulate } from '$lib/engine/core';
+import type { RunContext, InputFrame, SimulationResult } from '$lib/engine/types';
 
 export type ValidationOutcome =
 	| { valid: true; result: SimulationResult }
