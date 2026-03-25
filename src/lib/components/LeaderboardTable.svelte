@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { resolve } from '$app/paths';
   import type { TableRow } from '$lib/types';
 
   let { rows = [], title = 'Top jogadores' } = $props<{
@@ -27,6 +28,7 @@
             <th>Curso</th>
             <th>Status</th>
             <th>Pontuação</th>
+            <th></th>
           </tr>
         </thead>
         <tbody>
@@ -59,6 +61,11 @@
                 {/if}
               </td>
               <td><strong>{row.score.toLocaleString('pt-BR')}</strong></td>
+              <td>
+                {#if row.runId}
+                  <a href={resolve(`/replay/${row.runId}`)} class="replay-btn" title="Ver replay">▶</a>
+                {/if}
+              </td>
             </tr>
           {/each}
         </tbody>

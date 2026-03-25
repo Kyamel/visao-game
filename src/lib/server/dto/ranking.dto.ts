@@ -4,11 +4,12 @@ export type RankingEntry = {
 	course: string;
 	score: number;
 	verified: boolean;
+	runId: string | null;
 };
 
 export type CourseRanking = {
 	course: string;
-	top: Array<{ rank: number; name: string; score: number; verified: boolean }>;
+	top: Array<{ rank: number; name: string; score: number; verified: boolean; runId: string | null }>;
 };
 
 export type LeaderboardResponse =
@@ -23,4 +24,5 @@ export type MyRankResponse = {
 	verified: boolean;
 	rankGeral: number;
 	rankVerificado: number | null;
+	runId: string | null;
 };

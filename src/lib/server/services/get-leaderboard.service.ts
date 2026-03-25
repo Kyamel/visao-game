@@ -16,7 +16,8 @@ export async function getLeaderboardService(db: Db, mode: string): Promise<Leade
 				name: p.name,
 				course: p.course,
 				score: p.best_score,
-				verified: Boolean(p.email_verified && p.email?.endsWith('@ufop.edu.br'))
+				verified: Boolean(p.email_verified && p.email?.endsWith('@ufop.edu.br')),
+				runId: p.bestRunId
 			}))
 		};
 	}
@@ -28,7 +29,8 @@ export async function getLeaderboardService(db: Db, mode: string): Promise<Leade
 			name: p.name,
 			course: p.course,
 			score: p.best_score,
-			verified: true as const
+			verified: true as const,
+			runId: p.bestRunId
 		}));
 
 		const courses = await Promise.all(
@@ -40,7 +42,8 @@ export async function getLeaderboardService(db: Db, mode: string): Promise<Leade
 						rank: i + 1,
 						name: p.name,
 						score: p.best_score,
-						verified: true as const
+						verified: true as const,
+						runId: p.bestRunId
 					}))
 				};
 			})
@@ -74,6 +77,7 @@ export async function getMyRankService(db: Db, runId: string): Promise<MyRankRes
 		bestScore: player.best_score,
 		verified: player.email_verified,
 		rankGeral,
-		rankVerificado
+		rankVerificado,
+		runId: runId
 	};
 }

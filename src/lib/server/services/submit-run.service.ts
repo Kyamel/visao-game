@@ -56,6 +56,7 @@ export async function submitRunService(db: Db, input: SubmitRunInput): Promise<S
 		playerId = player.id;
 	}
 
+	await RunRepository.saveInputChunk(db, runId, inputs);
 	await RunRepository.markSubmitted(db, runId, {
 		player_id: playerId,
 		official_score: officialScore,

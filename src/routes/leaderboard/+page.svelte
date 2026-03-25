@@ -25,7 +25,8 @@
           playerName: p.name,
           course,
           score: p.score,
-          verifiedInstitutionalEmail: p.verified
+          verifiedInstitutionalEmail: p.verified,
+          runId: p.runId
         }));
       } else {
         rows = data.individual.map((p) => ({
@@ -33,7 +34,8 @@
           playerName: p.name,
           course: p.course,
           score: p.score,
-          verifiedInstitutionalEmail: p.verified
+          verifiedInstitutionalEmail: p.verified,
+          runId: p.runId
         }));
       }
     } catch (err) {

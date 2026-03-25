@@ -1,4 +1,19 @@
+import type { EngineConfig, InputFrame } from '$lib/engine/types';
+
 export type PowerUpType = 'shield' | 'double_fire' | 'double_score';
+
+export type ReplayData = {
+  runId: string;
+  seed: string;
+  engineVersion: string;
+  config: EngineConfig;
+  inputs: InputFrame[];
+  finalTick: number;
+  score: number;
+  endReason: string;
+  playerName: string | null;
+  course: string | null;
+};
 
 export type StartFormData = {
   name: string;

@@ -10,6 +10,8 @@
   let loading = $state(true);
   let errorMsg = $state('');
 
+  let lastRunId = $state<string | null>(null);
+
   async function load() {
     loading = true;
     errorMsg = '';
@@ -22,6 +24,7 @@
         playerName: string;
         course: string;
       };
+      lastRunId = runId;
 
       const res = await fetch(`/api/leaderboard/me?runId=${encodeURIComponent(runId)}`);
       if (!res.ok) throw new Error(`Erro ${res.status}`);
@@ -78,6 +81,11 @@
               Melhor score {(profile.bestScore ?? 0).toLocaleString('pt-BR')}
             </span>
           </div>
+          {#if lastRunId}
+            <a href="/replay/{lastRunId}" class="btn btn--secondary" style="margin-top: 12px; display: inline-flex">
+              ▶ Ver replay da última run
+            </a>
+          {/if}
         </div>
       </div>
 

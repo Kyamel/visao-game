@@ -31,6 +31,8 @@ export class BootScene extends Phaser.Scene {
   }
 
   create() {
-    this.scene.start('start');
+    const next = this.registry.get('__nextScene') as string | undefined;
+    const data = this.registry.get('__nextSceneData');
+    this.scene.start(next ?? 'start', data);
   }
 }

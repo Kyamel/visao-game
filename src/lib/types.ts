@@ -8,11 +8,12 @@ export interface LeaderboardEntry {
   course: Course;
   score: number;
   verified: boolean;
+  runId?: string | null;
 }
 
 export interface CourseTop {
   course: Course;
-  top: Array<{ rank: number; name: string; score: number; verified: boolean }>;
+  top: Array<{ rank: number; name: string; score: number; verified: boolean; runId?: string | null }>;
 }
 
 export interface LeaderboardResponse {
@@ -29,6 +30,7 @@ export interface MeResponse {
   verified: boolean;
   rankGeral: number;
   rankVerificado: number | null;
+  runId?: string | null;
 }
 
 // ── Run ──────────────────────────────────────
@@ -67,6 +69,7 @@ export interface TableRow {
   course: string;
   score: number;
   verifiedInstitutionalEmail: boolean;
+  runId?: string | null;
   publicIdentity?: {
     name?: string;
     email?: string;

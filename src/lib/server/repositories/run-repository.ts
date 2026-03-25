@@ -1,7 +1,8 @@
 import type { Db } from '$lib/server/db/client';
-import { runs } from '$lib/server/db/schema';
+import { runs, runInputChunks } from '$lib/server/db/schema';
 import type { InferSelectModel } from 'drizzle-orm';
-import { eq, isNull, and } from 'drizzle-orm';
+import { eq, isNull, and, asc } from 'drizzle-orm';
+import type { InputFrame } from '$lib/engine/types';
 
 export type Run = InferSelectModel<typeof runs>;
 
@@ -53,5 +54,26 @@ export const RunRepository = {
 			.update(runs)
 			.set({ status: 'validated', submitted_at: now, finished_at: now, ...data })
 			.where(eq(runs.id, id));
+	},
+
+	async saveInputChunk(db: Db, runId: string, inputs: InputFrame[]): Promise<void> {
+		if (inputs.length === 0) return;
+		await db.insert(runInputChunks).values({
+			run_id: runId,
+			chunk_index: 0,
+			from_tick: inputs[0].tick,
+			to_tick: inputs[inputs.length - 1].tick,
+			input_count: inputs.length,
+			payload_json: JSON.stringify(inputs)
+		});
+	},
+
+	async findReplayInputs(db: Db, runId: string): Promise<InputFrame[]> {
+		const chunks = await db
+			.select()
+			.from(runInputChunks)
+			.where(eq(runInputChunks.run_id, runId))
+			.orderBy(asc(runInputChunks.chunk_index));
+		return chunks.flatMap((c) => JSON.parse(c.payload_json) as InputFrame[]);
 	}
 };
