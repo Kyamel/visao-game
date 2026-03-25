@@ -5,9 +5,9 @@
 // Os frames são pré-simulados em create() e avançados a 60 ticks/s em update().
 
 import Phaser from 'phaser';
-import { GAME_WIDTH, GAME_HEIGHT, BOSS_SCORE_STEP } from '../config';
+import { GAME_WIDTH, GAME_HEIGHT } from '../config';
 import { createReplaySession } from '$lib/engine/replay';
-import { TICK_RATE } from '$lib/engine/constants';
+import { TICK_RATE, BOSS_SCORE_STEP } from '$lib/engine/constants';
 import type { EngineFrame } from '$lib/engine/types';
 import type { ReplayData } from '../types';
 import { syncPool, enemyTexture, powerUpTexture } from '../rendering';

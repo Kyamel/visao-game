@@ -54,7 +54,19 @@ import {
 	MAX_TICKS,
 	TICK_RATE,
 	WORLD_W,
-	WORLD_H
+	WORLD_H,
+	SPAWN_INTERVAL_MS_MIN,
+	SPAWN_INTERVAL_MS_BASE,
+	SPAWN_INTERVAL_M_SCALE,
+	ENEMY_SPEED_BASE,
+	ENEMY_SPEED_M_SCALE,
+	ENEMY_DRIFT_MAX,
+	ASTEROID_PROB_BASE,
+	ASTEROID_PROB_M_SCALE,
+	ASTEROID_PROB_MAX,
+	ENEMY_FIRE_CD_MS_MIN,
+	ENEMY_FIRE_CD_MS_BASE,
+	ENEMY_FIRE_CD_M_SCALE
 } from './constants';
 import { rngFloat, rngInt, rngBool } from './rng';
 import { InputBits } from './types';
@@ -252,20 +264,19 @@ function stepEnemySpawn(world: WorldState): void {
 	const elapsedSec = world.tick / TICK_RATE;
 	const m          = getDifficultyMultiplier(elapsedSec);
 
-	// Próximo spawn
-	const intervalMs    = Math.max(240, 900 - m * 120);
+	const intervalMs    = Math.max(SPAWN_INTERVAL_MS_MIN, SPAWN_INTERVAL_MS_BASE - m * SPAWN_INTERVAL_M_SCALE);
 	const intervalTicks = Math.max(1, Math.round(intervalMs / (1000 / TICK_RATE)));
 	world.nextSpawnTick = world.tick + intervalTicks;
 
-	const isAsteroid = rngBool(world.rng, Math.min(0.45, 0.12 + m * 0.05));
+	const isAsteroid  = rngBool(world.rng, Math.min(ASTEROID_PROB_MAX, ASTEROID_PROB_BASE + m * ASTEROID_PROB_M_SCALE));
 	const kind: EnemyKind = isAsteroid ? 'asteroid' : 'fighter';
 
-	const speedPxS   = 170 + m * 22;
-	const fireCdMs   = Math.max(550, 1700 - m * 140);
+	const speedPxS    = ENEMY_SPEED_BASE + m * ENEMY_SPEED_M_SCALE;
+	const fireCdMs    = Math.max(ENEMY_FIRE_CD_MS_MIN, ENEMY_FIRE_CD_MS_BASE - m * ENEMY_FIRE_CD_M_SCALE);
 	const fireCdTicks = Math.max(1, Math.round(fireCdMs / (1000 / TICK_RATE)));
 
 	const x  = rngInt(world.rng, 40, WORLD_W - 40);
-	const vx = rngInt(world.rng, -60, 60) / TICK_RATE; // px/tick
+	const vx = rngInt(world.rng, -ENEMY_DRIFT_MAX, ENEMY_DRIFT_MAX) / TICK_RATE;
 
 	world.enemies.push({
 		id:    world.nextId++,

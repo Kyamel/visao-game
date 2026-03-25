@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
-import { GAME_WIDTH, GAME_HEIGHT, BOSS_SCORE_STEP } from '../config';
+import { GAME_WIDTH, GAME_HEIGHT } from '../config';
+import { BOSS_SCORE_STEP } from '$lib/engine/constants';
 
 export class StartScene extends Phaser.Scene {
   private stars!: Phaser.GameObjects.TileSprite;

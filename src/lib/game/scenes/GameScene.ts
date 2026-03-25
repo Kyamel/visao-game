@@ -5,7 +5,8 @@
 // GameScene lê o teclado, avança a engine, e renderiza o EngineFrame resultante.
 
 import Phaser from 'phaser';
-import { GAME_WIDTH, GAME_HEIGHT, BOSS_SCORE_STEP } from '../config';
+import { GAME_WIDTH, GAME_HEIGHT } from '../config';
+import { BOSS_SCORE_STEP } from '$lib/engine/constants';
 import { createEngineSession } from '$lib/engine/session';
 import { InputBits } from '$lib/engine/types';
 import type { EngineSession } from '$lib/engine/session';
@@ -107,6 +108,9 @@ export class GameScene extends Phaser.Scene {
 
     // Input
     this.cursors = this.input.keyboard!.createCursorKeys();
+
+    // Pause via spacebar
+    this.input.keyboard!.on('keydown-SPACE', () => this.togglePause());
 
     // Auto-pause on page hide
     document.addEventListener('visibilitychange', this.onVisibilityChange);

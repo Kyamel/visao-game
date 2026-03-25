@@ -11,13 +11,13 @@ export const WORLD_H = 860;
 // Jogador
 export const PLAYER_START_X = WORLD_W * 0.5; // 210
 export const PLAYER_START_Y = WORLD_H - 120;  // 740
-export const PLAYER_SPEED   = 300;            // px/s
+export const PLAYER_SPEED   = 150;            // px/s
 export const PLAYER_LIVES   = 3;
 export const PLAYER_R       = 26;             // raio de colisão (px)
-export const PLAYER_FIRE_CD = 12;             // ticks entre tiros (200 ms @ 60 fps)
+export const PLAYER_FIRE_CD = 24;             // ticks entre tiros (400 ms @ 60 fps)
 
 // Balas do jogador
-export const PLAYER_BULLET_VY    = -520 / TICK_RATE; // px/tick ≈ -8.667
+export const PLAYER_BULLET_VY    = -260 / TICK_RATE; // px/tick ≈ -4.333
 export const PLAYER_BULLET_OFFSET_Y = 28;             // acima do centro do jogador
 export const PLAYER_DOUBLE_FIRE_OFFSET_X = 12;       // balas laterais no duplo tiro
 
@@ -28,13 +28,13 @@ export const BOSS_R     = 36;
 
 // Balas inimigas
 export const EBULLET_R            = 6;
-export const FIGHTER_BULLET_SPEED = 240; // px/s
-export const BOSS_BULLET_SPEED    = 290; // px/s
+export const FIGHTER_BULLET_SPEED = 120; // px/s
+export const BOSS_BULLET_SPEED    = 145; // px/s
 export const ENEMY_BULLET_OFFSET_Y = 24; // abaixo do centro do inimigo
 
 // Power-ups
 export const POWERUP_R        = 16;
-export const POWERUP_VY       = 130 / TICK_RATE; // px/tick — cai para baixo
+export const POWERUP_VY       = 65 / TICK_RATE; // px/tick — cai para baixo
 export const POWERUP_DURATION = 360;              // ticks = 6 s
 
 // Invencibilidade após dano (ticks)
@@ -45,13 +45,27 @@ export const FIGHTER_POINTS      = 80;
 export const ASTEROID_POINTS     = 120;
 export const BOSS_POINTS         = 900;
 export const BOSS_BONUS          = 700;     // bônus extra ao matar o boss
-export const BOSS_SCORE_STEP     = 1000;   // a cada N pontos um boss aparece
+export const BOSS_SCORE_STEP     = 10000;  // a cada N pontos um boss aparece
 export const BASE_PASSIVE_SCORE  = 8;      // pts/s no mínimo
 
 // Boss — spawn
 export const BOSS_SPAWN_X  = WORLD_W * 0.5; // 210
 export const BOSS_SPAWN_Y  = 120;
-export const BOSS_SPAWN_VY = 30 / TICK_RATE; // px/tick ≈ 0.5
+export const BOSS_SPAWN_VY = 15 / TICK_RATE; // px/tick ≈ 0.25
+
+// Spawn de inimigos regulares — dificuldade dinâmica
+export const SPAWN_INTERVAL_MS_MIN  = 240;   // intervalo mínimo entre spawns (ms)
+export const SPAWN_INTERVAL_MS_BASE = 900;   // intervalo base (ms)
+export const SPAWN_INTERVAL_M_SCALE = 120;   // redução por unidade de multiplicador
+export const ENEMY_SPEED_BASE       = 85;    // velocidade base dos inimigos (px/s)
+export const ENEMY_SPEED_M_SCALE    = 11;    // aceleração por unidade de multiplicador
+export const ENEMY_DRIFT_MAX        = 30;    // velocidade horizontal máxima (px/s)
+export const ASTEROID_PROB_BASE     = 0.12;  // chance inicial de ser asteroide
+export const ASTEROID_PROB_M_SCALE  = 0.05;  // crescimento por multiplicador
+export const ASTEROID_PROB_MAX      = 0.45;  // chance máxima de ser asteroide
+export const ENEMY_FIRE_CD_MS_MIN   = 1100;  // cooldown mínimo de tiro inimigo (ms)
+export const ENEMY_FIRE_CD_MS_BASE  = 3200;  // cooldown base de tiro inimigo (ms)
+export const ENEMY_FIRE_CD_M_SCALE  = 260;   // redução por multiplicador
 
 // Power-up drop chance
 export const FIGHTER_DROP_CHANCE  = 0.1;
