@@ -63,7 +63,7 @@
   <div class="container mx-auto px-4 flex items-center justify-between h-16 gap-4">
 
     <a href="/" class="flex items-center gap-3 shrink-0">
-      <img src="/visao/logo.png" alt="Visão Tecnologia e Sistemas" class="h-10 object-contain" />
+      <img src="/assets/visao/logo.png" alt="Visão Tecnologia e Sistemas" class="h-10 object-contain" />
     </a>
 
     <div class="flex items-center gap-1 flex-wrap">

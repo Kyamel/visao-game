@@ -4,7 +4,7 @@
     <!-- Brand -->
     <div class="flex flex-col gap-4 max-w-xs">
       <a href="https://www.visaojunior.com.br/" target="_blank" rel="noopener noreferrer">
-        <img src="/visao/footer-logo.png" alt="Visão Júnior" class="h-12 object-contain" />
+        <img src="/assets/visao/footer-logo.png" alt="Visão Júnior" class="h-12 object-contain" />
       </a>
       <p class="text-sm text-[var(--color-on-dark-muted)] leading-relaxed">
         Empresa júnior de tecnologia da UFOP. Campanha gamificada de recrutamento.

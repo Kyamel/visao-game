@@ -9,7 +9,7 @@
 	let { children } = $props();
 </script>
 
-<svelte:head><link rel="icon" href="/visao/favicon.png" type="image/png" /></svelte:head>
+<svelte:head><link rel="icon" href="/assets/visao/favicon.png" type="image/png" /></svelte:head>
 
 <Header current={page.url.pathname} />
 
