@@ -1,10 +1,10 @@
-import type { StartRunPayload, StartRunResponse, SubmitRunPayload, SubmitRunResponse } from './types';
+import type { StartRunResponse, SubmitRunPayload, SubmitRunResponse } from './types';
 
-export async function startRun(payload: StartRunPayload): Promise<StartRunResponse> {
+export async function startRun(): Promise<StartRunResponse> {
   const response = await fetch('/api/run/start', {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
-    body: JSON.stringify(payload)
+    body: JSON.stringify({})
   });
 
   if (!response.ok) {

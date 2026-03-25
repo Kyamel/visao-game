@@ -28,7 +28,7 @@ export class GameOverScene extends Phaser.Scene {
   }
 
   create(data: GameOverData) {
-    const { score, duration, runId, playerId, playerName, course, email } = data;
+    const { score, duration, runId, playerName, course, email } = data;
 
     this.add
       .tileSprite(GAME_WIDTH / 2, GAME_HEIGHT / 2, GAME_WIDTH, GAME_HEIGHT, 'starfield')
@@ -64,11 +64,29 @@ export class GameOverScene extends Phaser.Scene {
     const verifySentEl = q('verifySent') as HTMLParagraphElement | null;
     const restartBtnEl = q('restartBtn') as HTMLButtonElement | null;
 
+    // playerId resolvido após submit
+    let resolvedPlayerId: string | null = null;
+
     const submitScore = async () => {
       try {
-        const result = await submitRun({ runId, score, duration });
+        const result = await submitRun({
+          runId: data.runId,
+          submitToken: data.submitToken,
+          finalTick: data.finalTick,
+          inputs: data.inputs,
+          playerInfo: {
+            name: data.playerName,
+            course: data.course,
+            email: data.email ?? null
+          },
+          clientSummary: {
+            score: data.score,
+            durationMs: data.duration * 1000,
+            reason: data.endReason
+          }
+        });
 
-        if (!result.accepted) {
+        if (!result.success || !result.validated || !result.result) {
           if (savingSectionEl) savingSectionEl.style.display = 'none';
           if (saveErrorEl) {
             saveErrorEl.textContent = 'Score não aceito pelo servidor.';
@@ -77,18 +95,20 @@ export class GameOverScene extends Phaser.Scene {
           return;
         }
 
+        resolvedPlayerId = result.result.playerId;
+
         localStorage.setItem('vj_last_run', JSON.stringify({ runId, playerName, course }));
         localStorage.setItem('vj_last_player', JSON.stringify({ name: playerName, course, email: email ?? '' }));
 
         if (savingSectionEl) savingSectionEl.style.display = 'none';
         if (resultSectionEl) resultSectionEl.style.display = 'flex';
 
-        if (result.rankGeral != null) {
-          if (rankNumEl) rankNumEl.textContent = `#${result.rankGeral}`;
+        if (result.result.rank != null) {
+          if (rankNumEl) rankNumEl.textContent = `#${result.result.rank}`;
           if (rankLabelEl) rankLabelEl.style.display = 'block';
         }
 
-        if (!result.verified && email && verifySectionEl && verifyEmailEl) {
+        if (!result.result.verified && email && verifySectionEl && verifyEmailEl) {
           verifySectionEl.style.display = 'flex';
           verifyEmailEl.value = email;
         }
@@ -105,7 +125,7 @@ export class GameOverScene extends Phaser.Scene {
     void submitScore();
 
     const handleVerifyClick = async () => {
-      if (!playerId || !verifyEmailEl?.value.trim()) return;
+      if (!resolvedPlayerId || !verifyEmailEl?.value.trim()) return;
 
       const verifyEmail = verifyEmailEl.value.trim();
 
@@ -119,7 +139,7 @@ export class GameOverScene extends Phaser.Scene {
         const response = await fetch('/api/auth/verify-email', {
           method: 'POST',
           headers: { 'content-type': 'application/json' },
-          body: JSON.stringify({ playerId, email: verifyEmail })
+          body: JSON.stringify({ playerId: resolvedPlayerId, email: verifyEmail })
         });
 
         if (response.ok) {
@@ -127,7 +147,6 @@ export class GameOverScene extends Phaser.Scene {
           if (verifySentEl) verifySentEl.style.display = 'block';
         } else {
           const errJson = (await response.json().catch(() => ({}))) as { message?: string };
-
           if (verifyErrorEl) {
             verifyErrorEl.textContent = errJson.message ?? 'Erro ao enviar.';
             verifyErrorEl.style.display = 'block';

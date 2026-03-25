@@ -23,5 +23,6 @@ export type SubmitRunResponse =
 				reason: string;
 				durationTicks: number;
 				verified: boolean;
+				playerId: string;
 			};
 	  };

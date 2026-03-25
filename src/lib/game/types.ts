@@ -2,6 +2,73 @@ import type { EngineConfig, InputFrame } from '$lib/engine/types';
 
 export type PowerUpType = 'shield' | 'double_fire' | 'double_score';
 
+// Dados coletados na StartScene e passados para GameScene
+export type StartFormData = {
+  name: string;
+  course: string;
+  email?: string;
+};
+
+// Resposta da criação de run (server → cliente)
+export interface StartRunResponse {
+  runId: string;
+  seed: string;
+  engineVersion: string;
+  tickRate: number;
+  config: EngineConfig;
+  submitToken: string;
+  startedAt: string;
+}
+
+// Dados passados de GameScene para GameOverScene
+export interface GameOverData {
+  score: number;          // Math.floor(frame.score) — apenas para exibição
+  duration: number;       // segundos — apenas para exibição
+  runId: string;
+  submitToken: string;
+  inputs: InputFrame[];
+  finalTick: number;
+  endReason: 'death' | 'timeout' | 'finished';
+  playerName: string;
+  course: string;
+  email?: string;
+}
+
+// Payload do submit (cliente → servidor)
+export interface SubmitRunPayload {
+  runId: string;
+  submitToken: string;
+  finalTick: number;
+  inputs: InputFrame[];
+  playerInfo: {
+    name: string;
+    course: string;
+    email?: string | null;
+  };
+  clientSummary: {
+    score: number;
+    durationMs: number;
+    reason: 'death' | 'finished' | 'timeout';
+  };
+}
+
+// Resposta do submit (servidor → cliente)
+export interface SubmitRunResponse {
+  success: boolean;
+  validated: boolean;
+  result?: {
+    score: number;
+    rank: number;
+    bestScore: number;
+    newBest: boolean;
+    reason: string;
+    durationTicks: number;
+    verified: boolean;
+    playerId: string;
+  };
+}
+
+// Dados de replay retornados pela API
 export type ReplayData = {
   runId: string;
   seed: string;
@@ -14,46 +81,3 @@ export type ReplayData = {
   playerName: string | null;
   course: string | null;
 };
-
-export type StartFormData = {
-  name: string;
-  course: string;
-  email?: string;
-};
-
-export interface GameOverData {
-  score: number;
-  duration: number;
-  runId: string;
-  playerId: string;
-  playerName: string;
-  course: string;
-  email?: string;
-  emailPendingVerification: boolean;
-}
-
-export interface StartRunPayload {
-  name: string;
-  course: string;
-  email?: string;
-}
-
-export interface StartRunResponse {
-  runId: string;
-  playerId: string;
-  emailPendingVerification: boolean;
-}
-
-export interface SubmitRunPayload {
-  runId: string;
-  score: number;
-  duration: number;
-}
-
-export interface SubmitRunResponse {
-  accepted: boolean;
-  newBest?: boolean;
-  bestScore?: number;
-  verified?: boolean;
-  rankGeral?: number;
-}

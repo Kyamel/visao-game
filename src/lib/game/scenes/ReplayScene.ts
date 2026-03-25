@@ -10,33 +10,10 @@ import { createReplaySession } from '$lib/engine/replay';
 import { TICK_RATE } from '$lib/engine/constants';
 import type { EngineFrame } from '$lib/engine/types';
 import type { ReplayData } from '../types';
+import { syncPool, enemyTexture, powerUpTexture } from '../rendering';
+import type { SpritePool } from '../rendering';
 
 const MS_PER_TICK = 1000 / TICK_RATE;
-
-type SpritePool = Map<number, Phaser.GameObjects.Image>;
-
-function syncPool<T extends { id: number; x: number; y: number }>(
-  scene: Phaser.Scene,
-  pool: SpritePool,
-  entities: T[],
-  texture: string | ((e: T) => string),
-  depth: number
-): void {
-  const active = new Set<number>();
-  for (const e of entities) {
-    active.add(e.id);
-    let img = pool.get(e.id);
-    if (!img) {
-      const key = typeof texture === 'function' ? texture(e) : texture;
-      img = scene.add.image(e.x, e.y, key).setDepth(depth);
-      pool.set(e.id, img);
-    }
-    img.setPosition(e.x, e.y).setVisible(true);
-  }
-  for (const [id, img] of pool) {
-    if (!active.has(id)) img.setVisible(false);
-  }
-}
 
 export class ReplayScene extends Phaser.Scene {
   private frames: EngineFrame[] = [];
@@ -188,17 +165,10 @@ export class ReplayScene extends Phaser.Scene {
     }
 
     // Entities
-    syncPool(this, this.enemyPool, frame.enemies, (e) => e.kind, 8);
+    syncPool(this, this.enemyPool, frame.enemies, (e) => enemyTexture(e.kind), 8);
     syncPool(this, this.playerBulletPool, frame.playerBullets, 'playerBullet', 7);
     syncPool(this, this.enemyBulletPool, frame.enemyBullets, 'enemyBullet', 7);
-    syncPool(this, this.powerUpPool, frame.powerUps, (p) => {
-      const map: Record<string, string> = {
-        shield: 'powerupShield',
-        double_fire: 'powerupDoubleFire',
-        double_score: 'powerupDoubleScore'
-      };
-      return map[p.kind] ?? 'powerupShield';
-    }, 8);
+    syncPool(this, this.powerUpPool, frame.powerUps, (p) => powerUpTexture(p.kind), 8);
 
     // Explosion flash for destroyed enemies
     for (const ev of frame.events) {

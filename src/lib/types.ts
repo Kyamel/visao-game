@@ -1,6 +1,6 @@
 import type { Course } from './constants';
 
-// ── Leaderboard ──────────────────────────────
+// Leaderboard
 
 export interface LeaderboardEntry {
   rank: number;
@@ -33,7 +33,7 @@ export interface MeResponse {
   runId?: string | null;
 }
 
-// ── Run ──────────────────────────────────────
+// Run
 
 export interface StartRunRequest {
   name: string;
@@ -61,7 +61,7 @@ export interface SubmitRunResponse {
   rankGeral?: number;
 }
 
-// ── LeaderboardTable row (client component) ──
+// LeaderboardTable row (client component)
 
 export interface TableRow {
   rank: number;

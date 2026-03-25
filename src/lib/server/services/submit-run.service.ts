@@ -87,7 +87,8 @@ export async function submitRunService(db: Db, input: SubmitRunInput): Promise<S
 			newBest,
 			reason: endReason,
 			durationTicks: finalTick,
-			verified: player.email_verified
+			verified: player.email_verified,
+			playerId
 		}
 	};
 }
