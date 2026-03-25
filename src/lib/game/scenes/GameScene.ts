@@ -10,18 +10,19 @@ import { createEngineSession } from '$lib/engine/session';
 import { InputBits } from '$lib/engine/types';
 import type { EngineSession } from '$lib/engine/session';
 import type { EngineFrame, EngineEvent, RunContext } from '$lib/engine/types';
-import type { StartFormData, StartRunResponse, GameOverData } from '../types';
+import type { StartRunResponse, GameOverData } from '../types';
 import { startRun } from '../services';
 import { syncPool, enemyTexture, powerUpTexture } from '../rendering';
 import type { SpritePool } from '../rendering';
 
 export class GameScene extends Phaser.Scene {
-  // Engine — fonte de verdade do jogo
+  // Engine - fonte de verdade do jogo
   private session: EngineSession | null = null;
 
   // Estado da cena
   private isWaitingForRun = true;
   private isGameOver = false;
+  private isPaused = false;
 
   // Background
   private stars!: Phaser.GameObjects.TileSprite;
@@ -30,7 +31,7 @@ export class GameScene extends Phaser.Scene {
   private playerSprite!: Phaser.GameObjects.Image;
   private shieldCircle!: Phaser.GameObjects.Arc;
 
-  // Pools de entidades — sincronizados com engine IDs a cada frame
+  // Pools de entidades - sincronizados com engine IDs a cada frame
   private enemyPool: SpritePool = new Map();
   private playerBulletPool: SpritePool = new Map();
   private enemyBulletPool: SpritePool = new Map();
@@ -41,14 +42,17 @@ export class GameScene extends Phaser.Scene {
   private hudLives!: Phaser.GameObjects.Text;
   private hudBoss!: Phaser.GameObjects.Text;
   private hudStatus!: Phaser.GameObjects.Text;
+  private pauseBtn!: Phaser.GameObjects.Text;
   private bossBarFrame!: Phaser.GameObjects.Rectangle;
   private bossBarFill!: Phaser.GameObjects.Rectangle;
+
+  // Pause overlay
+  private pauseOverlay?: Phaser.GameObjects.Container;
 
   // Input
   private cursors!: Phaser.Types.Input.Keyboard.CursorKeys;
 
   // Dados da run
-  private startData!: StartFormData;
   private runMeta: StartRunResponse | null = null;
 
   // UI transiente (loading / erro)
@@ -58,17 +62,21 @@ export class GameScene extends Phaser.Scene {
   private retryText?: Phaser.GameObjects.Text;
   private retryBg?: Phaser.GameObjects.Graphics;
 
+  // Visibility handler (armazenado para poder remover no shutdown)
+  private onVisibilityChange = () => {
+    if (document.hidden && !this.isPaused && !this.isGameOver && !this.isWaitingForRun) {
+      this.togglePause();
+    }
+  };
+
   constructor() {
     super('game');
-  }
-
-  init(data: StartFormData) {
-    this.startData = data;
   }
 
   create() {
     this.isWaitingForRun = true;
     this.isGameOver = false;
+    this.isPaused = false;
     this.session = null;
 
     // Limpa pools de uma run anterior
@@ -83,7 +91,7 @@ export class GameScene extends Phaser.Scene {
       .setAlpha(0.92)
       .setDepth(0);
 
-    // Shield visual (círculo em volta do jogador)
+    // Shield visual (circulo em volta do jogador)
     this.shieldCircle = this.add
       .circle(0, 0, 34, 0x4488ff, 0.28)
       .setDepth(9)
@@ -99,6 +107,12 @@ export class GameScene extends Phaser.Scene {
 
     // Input
     this.cursors = this.input.keyboard!.createCursorKeys();
+
+    // Auto-pause on page hide
+    document.addEventListener('visibilitychange', this.onVisibilityChange);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      document.removeEventListener('visibilitychange', this.onVisibilityChange);
+    });
 
     // Inicia run via API
     this.showLoadingState('Iniciando run...');
@@ -132,9 +146,9 @@ export class GameScene extends Phaser.Scene {
   update() {
     this.stars.tilePositionY -= 1.4;
 
-    if (this.isWaitingForRun || this.isGameOver || !this.session) return;
+    if (this.isWaitingForRun || this.isGameOver || !this.session || this.isPaused) return;
 
-    // Lê input do teclado → bitmask da engine
+    // Lê input do teclado -> bitmask da engine
     const buttons = this.readButtons();
 
     // Avança a simulação um tick
@@ -155,7 +169,53 @@ export class GameScene extends Phaser.Scene {
     }
   }
 
-  // ── Input ─────────────────────────────────────────────────────────────────
+  // Pause
+
+  private togglePause() {
+    if (this.isGameOver || this.isWaitingForRun) return;
+
+    this.isPaused = !this.isPaused;
+    this.pauseBtn.setText(this.isPaused ? '▶' : '⏸');
+
+    const bgm = this.sound.get('bgm');
+
+    if (this.isPaused) {
+      if (bgm?.isPlaying) bgm.pause();
+      this.showPauseOverlay();
+    } else {
+      if (bgm && !bgm.isPlaying) bgm.resume();
+      this.pauseOverlay?.destroy();
+      this.pauseOverlay = undefined;
+    }
+  }
+
+  private showPauseOverlay() {
+    const cx = GAME_WIDTH / 2;
+    const cy = GAME_HEIGHT / 2;
+
+    const bg = this.add.rectangle(cx, cy, GAME_WIDTH, GAME_HEIGHT, 0x040a14, 0.7).setDepth(40);
+    const title = this.add
+      .text(cx, cy - 20, 'PAUSADO', {
+        fontFamily: 'Arial',
+        fontSize: '28px',
+        fontStyle: 'bold',
+        color: '#ddecc8'
+      })
+      .setOrigin(0.5)
+      .setDepth(41);
+    const hint = this.add
+      .text(cx, cy + 20, 'Clique em ⏸ para continuar', {
+        fontFamily: 'Arial',
+        fontSize: '13px',
+        color: '#8aaa6e'
+      })
+      .setOrigin(0.5)
+      .setDepth(41);
+
+    this.pauseOverlay = this.add.container(0, 0, [bg, title, hint]).setDepth(40);
+  }
+
+  // Input
 
   private readButtons(): number {
     let b = 0;
@@ -175,12 +235,12 @@ export class GameScene extends Phaser.Scene {
       .setPosition(frame.player.x, frame.player.y)
       .setVisible(frame.player.shieldActive);
 
-    // Flash de invencibilidade — alterna alpha a cada 4 ticks
+    // Flash de invencibilidade - alterna alpha a cada 4 ticks
     this.playerSprite.setAlpha(
       frame.player.invincible && frame.tick % 8 < 4 ? 0.35 : 1
     );
 
-    // Entidades — sincroniza pools com IDs da engine
+    // Entidades - sincroniza pools com IDs da engine
     syncPool(this, this.enemyPool, frame.enemies, (e) => enemyTexture(e.kind), 8);
     syncPool(this, this.playerBulletPool, frame.playerBullets, 'playerBullet', 7);
     syncPool(this, this.enemyBulletPool, frame.enemyBullets, 'enemyBullet', 7);
@@ -272,10 +332,7 @@ export class GameScene extends Phaser.Scene {
       submitToken: this.runMeta.submitToken,
       inputs: this.session.getInputLog(),
       finalTick: this.session.getTick(),
-      endReason,
-      playerName: this.startData.name,
-      course: this.startData.course,
-      email: this.startData.email
+      endReason
     };
 
     this.scene.start('gameover', data);
@@ -315,6 +372,20 @@ export class GameScene extends Phaser.Scene {
       })
       .setOrigin(1, 0)
       .setDepth(21);
+
+    // Pause button — centro do HUD
+    this.pauseBtn = this.add
+      .text(GAME_WIDTH / 2, 36, '⏸', {
+        fontFamily: 'Arial',
+        fontSize: '20px',
+        color: '#ddecc8'
+      })
+      .setOrigin(0.5)
+      .setDepth(22)
+      .setInteractive({ useHandCursor: true })
+      .on('pointerover', () => this.pauseBtn.setAlpha(0.7))
+      .on('pointerout', () => this.pauseBtn.setAlpha(1))
+      .on('pointerup', () => this.togglePause());
 
     this.bossBarFrame = this.add
       .rectangle(GAME_WIDTH / 2, 82, GAME_WIDTH - 40, 10)

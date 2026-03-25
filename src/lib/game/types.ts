@@ -9,7 +9,7 @@ export type StartFormData = {
   email?: string;
 };
 
-// Resposta da criação de run (server → cliente)
+// Resposta da criação de run (server -> cliente)
 export interface StartRunResponse {
   runId: string;
   seed: string;
@@ -29,12 +29,9 @@ export interface GameOverData {
   inputs: InputFrame[];
   finalTick: number;
   endReason: 'death' | 'timeout' | 'finished';
-  playerName: string;
-  course: string;
-  email?: string;
 }
 
-// Payload do submit (cliente → servidor)
+// Payload do submit (cliente -> servidor)
 export interface SubmitRunPayload {
   runId: string;
   submitToken: string;
@@ -52,7 +49,7 @@ export interface SubmitRunPayload {
   };
 }
 
-// Resposta do submit (servidor → cliente)
+// Resposta do submit (servidor -> cliente)
 export interface SubmitRunResponse {
   success: boolean;
   validated: boolean;

@@ -28,7 +28,7 @@ export class GameOverScene extends Phaser.Scene {
   }
 
   create(data: GameOverData) {
-    const { score, duration, runId, playerName, course, email } = data;
+    const { score, duration, runId } = data;
 
     this.add
       .tileSprite(GAME_WIDTH / 2, GAME_HEIGHT / 2, GAME_WIDTH, GAME_HEIGHT, 'starfield')
@@ -42,43 +42,63 @@ export class GameOverScene extends Phaser.Scene {
       localStorage.setItem('vj_best_score', String(score));
     }
 
-    const stored = loadStoredPlayer();
-    const prevEmail = stored.email || email || '';
+    const { name: prevName, course: prevCourse, email: prevEmail } = loadStoredPlayer();
 
     const domEl = this.add.dom(GAME_WIDTH / 2, GAME_HEIGHT / 2);
-    domEl.createFromHTML(buildGameOverHtml({ score, playerName, duration, course, isPersonalBest, prevEmail }));
+    domEl.createFromHTML(buildGameOverHtml({ score, duration, isPersonalBest, prevName, prevCourse, prevEmail }));
     domEl.setOrigin(0.5);
 
     const root = domEl.node as HTMLDivElement;
     const q = (id: string) => root.querySelector(`#${id}`);
 
+    const playerFormEl  = q('playerForm') as HTMLDivElement | null;
     const savingSectionEl = q('savingSection') as HTMLDivElement | null;
     const resultSectionEl = q('resultSection') as HTMLDivElement | null;
-    const rankNumEl = q('rankNum') as HTMLDivElement | null;
-    const rankLabelEl = q('rankLabel') as HTMLParagraphElement | null;
-    const saveErrorEl = q('saveError') as HTMLParagraphElement | null;
+    const rankNumEl     = q('rankNum') as HTMLDivElement | null;
+    const rankLabelEl   = q('rankLabel') as HTMLParagraphElement | null;
+    const saveErrorEl   = q('saveError') as HTMLParagraphElement | null;
+    const formErrorEl   = q('formError') as HTMLParagraphElement | null;
+    const nameEl        = q('playerName') as HTMLInputElement | null;
+    const courseEl      = q('playerCourse') as HTMLSelectElement | null;
+    const emailEl       = q('playerEmail') as HTMLInputElement | null;
+    const submitBtnEl   = q('submitBtn') as HTMLButtonElement | null;
     const verifySectionEl = q('verifySection') as HTMLDivElement | null;
     const verifyEmailEl = q('verifyEmail') as HTMLInputElement | null;
     const verifyErrorEl = q('verifyError') as HTMLParagraphElement | null;
-    const verifyBtnEl = q('verifyBtn') as HTMLButtonElement | null;
-    const verifySentEl = q('verifySent') as HTMLParagraphElement | null;
-    const restartBtnEl = q('restartBtn') as HTMLButtonElement | null;
+    const verifyBtnEl   = q('verifyBtn') as HTMLButtonElement | null;
+    const verifySentEl  = q('verifySent') as HTMLParagraphElement | null;
+    const restartBtnEl  = q('restartBtn') as HTMLButtonElement | null;
 
-    // playerId resolvido após submit
     let resolvedPlayerId: string | null = null;
 
-    const submitScore = async () => {
+    const handleSubmit = async () => {
+      const name = nameEl?.value.trim() ?? '';
+      const course = courseEl?.value ?? '';
+      const email = emailEl?.value.trim() ?? '';
+
+      if (!name) {
+        if (formErrorEl) { formErrorEl.textContent = 'Digite seu nome.'; formErrorEl.style.display = 'block'; }
+        return;
+      }
+      if (!course) {
+        if (formErrorEl) { formErrorEl.textContent = 'Selecione seu curso.'; formErrorEl.style.display = 'block'; }
+        return;
+      }
+
+      if (formErrorEl) formErrorEl.style.display = 'none';
+      if (playerFormEl) playerFormEl.style.display = 'none';
+      if (savingSectionEl) savingSectionEl.style.display = 'flex';
+
+      localStorage.setItem('vj_last_player', JSON.stringify({ name, course, email }));
+      localStorage.setItem('vj_last_run', JSON.stringify({ runId, playerName: name, course }));
+
       try {
         const result = await submitRun({
           runId: data.runId,
           submitToken: data.submitToken,
           finalTick: data.finalTick,
           inputs: data.inputs,
-          playerInfo: {
-            name: data.playerName,
-            course: data.course,
-            email: data.email ?? null
-          },
+          playerInfo: { name, course, email: email || null },
           clientSummary: {
             score: data.score,
             durationMs: data.duration * 1000,
@@ -96,9 +116,6 @@ export class GameOverScene extends Phaser.Scene {
         }
 
         resolvedPlayerId = result.result.playerId;
-
-        localStorage.setItem('vj_last_run', JSON.stringify({ runId, playerName, course }));
-        localStorage.setItem('vj_last_player', JSON.stringify({ name: playerName, course, email: email ?? '' }));
 
         if (savingSectionEl) savingSectionEl.style.display = 'none';
         if (resultSectionEl) resultSectionEl.style.display = 'flex';
@@ -122,17 +139,12 @@ export class GameOverScene extends Phaser.Scene {
       }
     };
 
-    void submitScore();
-
     const handleVerifyClick = async () => {
       if (!resolvedPlayerId || !verifyEmailEl?.value.trim()) return;
 
       const verifyEmail = verifyEmailEl.value.trim();
 
-      if (verifyBtnEl) {
-        verifyBtnEl.textContent = 'Enviando...';
-        verifyBtnEl.disabled = true;
-      }
+      if (verifyBtnEl) { verifyBtnEl.textContent = 'Enviando...'; verifyBtnEl.disabled = true; }
       if (verifyErrorEl) verifyErrorEl.style.display = 'none';
 
       try {
@@ -151,27 +163,20 @@ export class GameOverScene extends Phaser.Scene {
             verifyErrorEl.textContent = errJson.message ?? 'Erro ao enviar.';
             verifyErrorEl.style.display = 'block';
           }
-          if (verifyBtnEl) {
-            verifyBtnEl.textContent = 'Enviar link de verificação';
-            verifyBtnEl.disabled = false;
-          }
+          if (verifyBtnEl) { verifyBtnEl.textContent = 'Enviar link de verificação'; verifyBtnEl.disabled = false; }
         }
       } catch {
-        if (verifyErrorEl) {
-          verifyErrorEl.textContent = 'Falha de rede.';
-          verifyErrorEl.style.display = 'block';
-        }
-        if (verifyBtnEl) {
-          verifyBtnEl.textContent = 'Enviar link de verificação';
-          verifyBtnEl.disabled = false;
-        }
+        if (verifyErrorEl) { verifyErrorEl.textContent = 'Falha de rede.'; verifyErrorEl.style.display = 'block'; }
+        if (verifyBtnEl) { verifyBtnEl.textContent = 'Enviar link de verificação'; verifyBtnEl.disabled = false; }
       }
     };
 
     const handleRestartClick = () => {
-      this.scene.start('start');
+      this.scene.start('game');
     };
 
+    submitBtnEl?.addEventListener('click', handleSubmit);
+    nameEl?.addEventListener('keydown', (e) => { if (e.key === 'Enter') void handleSubmit(); });
     verifyBtnEl?.addEventListener('click', handleVerifyClick);
     restartBtnEl?.addEventListener('click', handleRestartClick);
     verifyEmailEl?.addEventListener('keydown', (e) => {
@@ -179,6 +184,7 @@ export class GameOverScene extends Phaser.Scene {
     });
 
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      submitBtnEl?.removeEventListener('click', handleSubmit);
       verifyBtnEl?.removeEventListener('click', handleVerifyClick);
       restartBtnEl?.removeEventListener('click', handleRestartClick);
       domEl.destroy();

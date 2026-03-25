@@ -1,25 +1,5 @@
 import Phaser from 'phaser';
 import { GAME_WIDTH, GAME_HEIGHT, BOSS_SCORE_STEP } from '../config';
-import { COURSES } from '../../constants';
-import type { StartFormData } from '../types';
-import { buildStartFormHtml } from '../ui/templates';
-
-function loadStoredPlayer(): { name: string; course: string; email: string } {
-  try {
-    const stored = localStorage.getItem('vj_last_player');
-    if (stored) {
-      const parsed = JSON.parse(stored) as { name?: string; course?: string; email?: string };
-      return {
-        name: parsed.name ?? '',
-        course: parsed.course ?? COURSES[0],
-        email: parsed.email ?? ''
-      };
-    }
-  } catch {
-    // ignore
-  }
-  return { name: '', course: COURSES[0], email: '' };
-}
 
 export class StartScene extends Phaser.Scene {
   private stars!: Phaser.GameObjects.TileSprite;
@@ -57,6 +37,7 @@ export class StartScene extends Phaser.Scene {
       })
       .setOrigin(0.5);
 
+    // Instructions card
     const cardX = 40;
     const cardY = 280;
     const cardW = GAME_WIDTH - 80;
@@ -78,64 +59,40 @@ export class StartScene extends Phaser.Scene {
     this.add.text(cardX + 14, cardY + 40, 'AUTO         Tiro automático', iStyle);
     this.add.text(cardX + 14, cardY + 66, `${BOSS_SCORE_STEP} pts    Aparece um boss`, iStyle);
 
-    const { name: prevName, course: prevCourse, email: prevEmail } = loadStoredPlayer();
+    // Play button
+    const btnW = 200;
+    const btnH = 52;
+    const btnX = GAME_WIDTH / 2;
+    const btnY = 450;
 
-    const dom = this.add.dom(GAME_WIDTH / 2, 610);
-    dom.createFromHTML(buildStartFormHtml(prevName, prevCourse, prevEmail));
-    dom.setOrigin(0.5);
-
-    const root = dom.node as HTMLDivElement;
-    const nameEl = root.querySelector('#playerName') as HTMLInputElement | null;
-    const courseEl = root.querySelector('#playerCourse') as HTMLSelectElement | null;
-    const emailEl = root.querySelector('#playerEmail') as HTMLInputElement | null;
-    const errorEl = root.querySelector('#startError') as HTMLParagraphElement | null;
-    const startBtnEl = root.querySelector('#startBtn') as HTMLButtonElement | null;
-
-    const setDisabled = (disabled: boolean) => {
-      if (nameEl) nameEl.disabled = disabled;
-      if (courseEl) courseEl.disabled = disabled;
-      if (emailEl) emailEl.disabled = disabled;
-      if (startBtnEl) startBtnEl.disabled = disabled;
+    const btnBg = this.add.graphics().setDepth(10);
+    const drawBtn = (hover: boolean) => {
+      btnBg.clear();
+      btnBg.fillStyle(hover ? 0x9ec654 : 0x7aa23c, 1);
+      btnBg.fillRoundedRect(btnX - btnW / 2, btnY - btnH / 2, btnW, btnH, 14);
     };
+    drawBtn(false);
 
-    const startGame = () => {
-      const name = nameEl?.value.trim() ?? '';
-      const course = courseEl?.value ?? '';
-      const email = emailEl?.value.trim() ?? '';
+    this.add
+      .text(btnX, btnY, '▶  JOGAR', {
+        fontFamily: 'Arial',
+        fontSize: '20px',
+        fontStyle: 'bold',
+        color: '#07110c'
+      })
+      .setOrigin(0.5)
+      .setDepth(11);
 
-      if (!name) {
-        if (errorEl) {
-          errorEl.textContent = 'Digite seu nome.';
-          errorEl.style.display = 'block';
-        }
-        return;
-      }
+    this.add
+      .zone(btnX, btnY, btnW, btnH)
+      .setInteractive({ useHandCursor: true })
+      .setDepth(12)
+      .on('pointerover', () => drawBtn(true))
+      .on('pointerout', () => drawBtn(false))
+      .on('pointerup', () => this.scene.start('game'));
 
-      if (!course) {
-        if (errorEl) {
-          errorEl.textContent = 'Selecione seu curso.';
-          errorEl.style.display = 'block';
-        }
-        return;
-      }
-
-      if (errorEl) errorEl.style.display = 'none';
-      setDisabled(true);
-
-      localStorage.setItem('vj_last_player', JSON.stringify({ name, course, email }));
-
-      const payload: StartFormData = { name, course, email: email || undefined };
-      this.scene.start('game', payload);
-    };
-
-    startBtnEl?.addEventListener('click', startGame);
-    nameEl?.addEventListener('keydown', (e) => { if (e.key === 'Enter') startGame(); });
-    emailEl?.addEventListener('keydown', (e) => { if (e.key === 'Enter') startGame(); });
-
-    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
-      startBtnEl?.removeEventListener('click', startGame);
-      dom.destroy();
-    });
+    this.input.keyboard!.on('keydown-SPACE', () => this.scene.start('game'));
+    this.input.keyboard!.on('keydown-ENTER', () => this.scene.start('game'));
   }
 
   update() {
