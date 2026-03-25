@@ -4,13 +4,11 @@ import { eq, and, gt, isNull } from 'drizzle-orm';
 
 export async function GET({ url, locals }) {
 	const token = url.searchParams.get('token');
-	if (!token) {
-		throw error(400, 'Token required');
-	}
+	if (!token) throw error(400, 'Token required');
 
 	try {
 		const db = locals.db;
-		const now = Math.floor(Date.now() / 1000);
+		const now = new Date().toISOString();
 
 		const tokenRecord = await db
 			.select()
@@ -24,9 +22,7 @@ export async function GET({ url, locals }) {
 			)
 			.limit(1);
 
-		if (tokenRecord.length === 0) {
-			throw redirect(302, '/play?verified=false');
-		}
+		if (tokenRecord.length === 0) throw redirect(302, '/play?verified=false');
 
 		const { player_id, email } = tokenRecord[0];
 
@@ -42,7 +38,7 @@ export async function GET({ url, locals }) {
 
 		throw redirect(302, '/play?verified=true');
 	} catch (err: unknown) {
-		if (err && typeof err === 'object' && 'status' in err) throw err; // pass through redirects
+		if (err && typeof err === 'object' && 'status' in err) throw err;
 		console.error(err);
 		throw error(500, 'Internal server error');
 	}
