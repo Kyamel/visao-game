@@ -45,7 +45,7 @@ export const FIGHTER_POINTS      = 80;
 export const ASTEROID_POINTS     = 120;
 export const BOSS_POINTS         = 900;
 export const BOSS_BONUS          = 700;     // bônus extra ao matar o boss
-export const BOSS_SCORE_STEP     = 10000;  // a cada N pontos um boss aparece
+export const BOSS_SCORE_STEP     = 5000;  // a cada N pontos um boss aparece
 export const BASE_PASSIVE_SCORE  = 8;      // pts/s no mínimo
 
 // Boss — spawn
@@ -54,9 +54,9 @@ export const BOSS_SPAWN_Y  = 120;
 export const BOSS_SPAWN_VY = 15 / TICK_RATE; // px/tick ≈ 0.25
 
 // Spawn de inimigos regulares — dificuldade dinâmica
-export const SPAWN_INTERVAL_MS_MIN  = 240;   // intervalo mínimo entre spawns (ms)
-export const SPAWN_INTERVAL_MS_BASE = 900;   // intervalo base (ms)
-export const SPAWN_INTERVAL_M_SCALE = 120;   // redução por unidade de multiplicador
+export const SPAWN_INTERVAL_MS_MIN  = 600;   // intervalo mínimo entre spawns (ms)
+export const SPAWN_INTERVAL_MS_BASE = 2200;  // intervalo base (ms)
+export const SPAWN_INTERVAL_M_SCALE = 200;   // redução por unidade de multiplicador
 export const ENEMY_SPEED_BASE       = 85;    // velocidade base dos inimigos (px/s)
 export const ENEMY_SPEED_M_SCALE    = 11;    // aceleração por unidade de multiplicador
 export const ENEMY_DRIFT_MAX        = 30;    // velocidade horizontal máxima (px/s)
