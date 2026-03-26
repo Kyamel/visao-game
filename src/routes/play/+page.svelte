@@ -1,14 +1,18 @@
 <script lang="ts">
   import { onDestroy, onMount } from 'svelte';
   import GameViewport from '$lib/components/GameViewport.svelte';
+  import GameOverOverlay from '$lib/components/GameOverOverlay.svelte';
   import LoadingSpinner from '$lib/components/LoadingSpinner.svelte';
   import Button from '$lib/components/Button.svelte';
   import type { GameHandle } from '../../game/createSpaceRunner';
+  import type { GameOverData } from '../../game/types';
 
   let container = $state<HTMLDivElement | null>(null);
   let gameHandle: GameHandle | null = null;
   let loading = $state(true);
   let errorMsg = $state('');
+  let gameOverData = $state<GameOverData | null>(null);
+  let gameOverIsPersonalBest = $state(false);
 
   function bindGameCanvas(node: HTMLDivElement) {
     container = node;
@@ -18,10 +22,25 @@
     };
   }
 
+  function handleRestart() {
+    gameOverData = null;
+    gameOverIsPersonalBest = false;
+    gameHandle?.restart();
+  }
+
   onMount(async () => {
     try {
       const { createSpaceRunner } = await import('../../game/createSpaceRunner');
-      gameHandle = await createSpaceRunner(container!);
+      gameHandle = await createSpaceRunner(container!, {
+        onGameOver: (data) => {
+          const previousBest = parseInt(localStorage.getItem('vj_best_score') ?? '0', 10);
+          gameOverIsPersonalBest = data.score > previousBest;
+          if (gameOverIsPersonalBest) {
+            localStorage.setItem('vj_best_score', String(data.score));
+          }
+          gameOverData = data;
+        }
+      });
     } catch (err) {
       errorMsg = err instanceof Error ? err.message : 'Falha ao carregar o jogo.';
     } finally {
@@ -50,11 +69,21 @@
 
   <GameViewport id="game-wrapper" hidden={loading || !!errorMsg}>
     <div data-game-canvas {@attach bindGameCanvas}></div>
+    {#snippet overlay()}
+      {#if gameOverData}
+        <GameOverOverlay
+          data={gameOverData}
+          isPersonalBest={gameOverIsPersonalBest}
+          onrestart={handleRestart}
+        />
+      {/if}
+    {/snippet}
   </GameViewport>
 </div>
 
 <style>
   .play-root {
+    position: relative;
     min-height: calc(100dvh - 88px);
     display: flex;
     align-items: center;

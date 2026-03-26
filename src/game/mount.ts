@@ -13,12 +13,6 @@ export function mountVisaoGame(target: HTMLElement) {
     width: GAME_WIDTH,
     height: GAME_HEIGHT,
     backgroundColor: '#07111f',
-    physics: {
-      default: 'arcade',
-      arcade: {
-        debug: false
-      }
-    },
     dom: {
       createContainer: true
     },

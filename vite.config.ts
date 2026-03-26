@@ -1,3 +1,4 @@
+import { resolve } from 'node:path';
 import { paraglideVitePlugin } from '@inlang/paraglide-js';
 import tailwindcss from '@tailwindcss/vite';
 import { defineConfig } from 'vitest/config';
@@ -42,5 +43,12 @@ export default defineConfig({
 				}
 			}
 		]
+	},
+	build: {
+		rollupOptions: {
+			input: {
+				standalone_game: resolve('./game/index.html')
+			}
+		}
 	}
 });

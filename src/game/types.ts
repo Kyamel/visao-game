@@ -31,6 +31,10 @@ export interface GameOverData {
   endReason: 'death' | 'timeout' | 'finished';
 }
 
+export interface GameHostCallbacks {
+  onGameOver?: (data: GameOverData) => void;
+}
+
 // Payload do submit (cliente -> servidor)
 export interface SubmitRunPayload {
   runId: string;

@@ -1,15 +1,30 @@
 // $lib/game/createSpaceRunner.ts
+import type { GameHostCallbacks } from './types';
+
 export type GameHandle = {
   destroy: () => void;
+  restart: () => void;
 };
 
-export async function createSpaceRunner(container: HTMLElement): Promise<GameHandle> {
-  const { default: Phaser } = await import('phaser');
-  const { BootScene } = await import('./scenes/BootScene');
-  const { StartScene } = await import('./scenes/StartScene');
-  const { GameScene } = await import('./scenes/GameScene');
-  const { GameOverScene } = await import('./scenes/GameOverScene');
-  const { GAME_WIDTH, GAME_HEIGHT } = await import('./config');
+export async function createSpaceRunner(
+  container: HTMLElement,
+  callbacks: GameHostCallbacks = {}
+): Promise<GameHandle> {
+  const [
+    { default: Phaser },
+    { BootScene },
+    { StartScene },
+    { GameScene },
+    { GameOverScene },
+    { GAME_WIDTH, GAME_HEIGHT }
+  ] = await Promise.all([
+    import('phaser'),
+    import('./scenes/BootScene'),
+    import('./scenes/StartScene'),
+    import('./scenes/GameScene'),
+    import('./scenes/GameOverScene'),
+    import('./config')
+  ]);
 
   const phaserGame = new Phaser.Game({
     type: Phaser.AUTO,
@@ -17,12 +32,6 @@ export async function createSpaceRunner(container: HTMLElement): Promise<GameHan
     width: GAME_WIDTH,
     height: GAME_HEIGHT,
     backgroundColor: '#07111f',
-    physics: {
-      default: 'arcade',
-      arcade: {
-        debug: false
-      }
-    },
     dom: {
       createContainer: true
     },
@@ -33,7 +42,12 @@ export async function createSpaceRunner(container: HTMLElement): Promise<GameHan
     scene: [BootScene, StartScene, GameScene, GameOverScene]
   });
 
+  if (callbacks.onGameOver) {
+    phaserGame.registry.set('__hostOnGameOver', callbacks.onGameOver);
+  }
+
   return {
-    destroy: () => phaserGame.destroy(true)
+    destroy: () => phaserGame.destroy(true),
+    restart: () => phaserGame.scene.start('game')
   };
 }

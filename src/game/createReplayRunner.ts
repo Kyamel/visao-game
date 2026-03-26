@@ -14,10 +14,17 @@ export async function createReplayRunner(
   container: HTMLElement,
   data: ReplayData
 ): Promise<ReplayHandle> {
-  const { default: Phaser } = await import('phaser');
-  const { BootScene } = await import('./scenes/BootScene');
-  const { ReplayScene } = await import('./scenes/ReplayScene');
-  const { GAME_WIDTH, GAME_HEIGHT } = await import('./config');
+  const [
+    { default: Phaser },
+    { BootScene },
+    { ReplayScene },
+    { GAME_WIDTH, GAME_HEIGHT }
+  ] = await Promise.all([
+    import('phaser'),
+    import('./scenes/BootScene'),
+    import('./scenes/ReplayScene'),
+    import('./config')
+  ]);
 
   const phaserGame = new Phaser.Game({
     type: Phaser.AUTO,

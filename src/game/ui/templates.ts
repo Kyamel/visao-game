@@ -23,10 +23,22 @@ export function buildGameOverHtml(params: {
   prevCourse: string;
   prevEmail: string;
   uiScale: number;
+  sceneWidth: number;
   cardWidth: number;
   cardMaxHeight: number;
 }): string {
-  const { score, duration, isPersonalBest, prevName, prevCourse, prevEmail, uiScale, cardWidth, cardMaxHeight } = params;
+  const {
+    score,
+    duration,
+    isPersonalBest,
+    prevName,
+    prevCourse,
+    prevEmail,
+    uiScale,
+    sceneWidth,
+    cardWidth,
+    cardMaxHeight
+  } = params;
 
   const px = (value: number, min = 0, max = Number.POSITIVE_INFINITY) => {
     const scaled = Math.round(value * uiScale);
@@ -40,7 +52,8 @@ export function buildGameOverHtml(params: {
   const courseOptions = buildCourseOptions(prevCourse);
 
   return `
-    <div style="width:${cardWidth}px;max-width:${cardWidth}px;max-height:${cardMaxHeight}px;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;color:#ddecc8;font-family:Arial,sans-serif;display:flex;flex-direction:column;gap:${px(10)}px;padding:${px(20)}px ${px(16)}px;box-sizing:border-box;border-radius:${px(18)}px;background:rgba(4,10,20,.90);border:1px solid rgba(141,179,75,.16);backdrop-filter:blur(6px)">
+    <div style="width:${sceneWidth}px;display:flex;justify-content:center;pointer-events:none">
+      <div style="width:${cardWidth}px;max-width:${cardWidth}px;max-height:${cardMaxHeight}px;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;color:#ddecc8;font-family:Arial,sans-serif;display:flex;flex-direction:column;gap:${px(10)}px;padding:${px(20)}px ${px(16)}px;box-sizing:border-box;border-radius:${px(18)}px;background:rgba(4,10,20,.90);border:1px solid rgba(141,179,75,.16);backdrop-filter:blur(6px);pointer-events:auto">
       <p style="font-size:${px(11)}px;font-weight:800;letter-spacing:.18em;text-transform:uppercase;color:rgba(141,179,75,.9);margin:0">FIM DA RUN</p>
 
       <div style="font-size:${px(48)}px;font-weight:900;line-height:1;background:linear-gradient(135deg,#b8de6b,#8db34b);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text">${score.toLocaleString('pt-BR')}</div>
@@ -120,6 +133,7 @@ export function buildGameOverHtml(params: {
         style="padding:${px(11)}px ${px(16)}px;background:rgba(255,255,255,.06);color:#ddecc8;border:1px solid rgba(255,255,255,.1);border-radius:${px(13)}px;font-weight:700;font-size:${px(14)}px;cursor:pointer;width:100%">
         ↺ Jogar de novo
       </button>
+      </div>
     </div>
   `;
 }

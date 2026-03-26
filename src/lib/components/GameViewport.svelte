@@ -5,10 +5,12 @@
   let {
     id = undefined,
     hidden = false,
+    overlay = undefined,
     children
   }: {
     id?: string;
     hidden?: boolean;
+    overlay?: Snippet;
     children: Snippet;
   } = $props();
 
@@ -51,6 +53,7 @@
 >
   <div class="viewport-stage">
     {@render children()}
+    {@render overlay?.()}
   </div>
   <button
     type="button"
@@ -132,11 +135,16 @@
     overflow: hidden;
   }
 
-  .viewport :global([data-game-canvas] canvas),
-  .viewport :global([data-game-canvas] > div) {
+  .viewport :global([data-game-canvas] canvas) {
     display: block;
     max-width: 100%;
     max-height: 100%;
+  }
+
+  .viewport :global([data-game-canvas] > div) {
+    width: 100%;
+    height: 100%;
+    overflow: visible;
   }
 
   .fullscreen-btn {

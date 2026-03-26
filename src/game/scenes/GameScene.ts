@@ -17,6 +17,9 @@ import { syncPool, enemyTexture, powerUpTexture } from '../rendering';
 import type { SpritePool } from '../rendering';
 import { uiFont, uiPx } from '../ui/metrics';
 
+const MS_PER_TICK = 1000 / 60;
+const MAX_CATCH_UP_STEPS = 4;
+
 export class GameScene extends Phaser.Scene {
   // Engine - fonte de verdade do jogo
   private session: EngineSession | null = null;
@@ -56,6 +59,7 @@ export class GameScene extends Phaser.Scene {
 
   // Dados da run
   private runMeta: StartRunResponse | null = null;
+  private accumulatedMs = 0;
 
   // UI transiente (loading / erro)
   private loadingText?: Phaser.GameObjects.Text;
@@ -80,6 +84,7 @@ export class GameScene extends Phaser.Scene {
     this.isGameOver = false;
     this.isPaused = false;
     this.session = null;
+    this.accumulatedMs = 0;
 
     // Limpa pools de uma run anterior
     this.enemyPool.clear();
@@ -148,29 +153,39 @@ export class GameScene extends Phaser.Scene {
     }
   }
 
-  update() {
-    this.stars.tilePositionY -= 1.4;
+  update(_time: number, delta: number) {
+    this.stars.tilePositionY -= 1.4 * (delta / MS_PER_TICK);
 
     if (this.isWaitingForRun || this.isGameOver || !this.session || this.isPaused) return;
 
-    // Lê input do teclado -> bitmask da engine
     const buttons = this.readButtons();
+    this.accumulatedMs = Math.min(
+      this.accumulatedMs + delta,
+      MS_PER_TICK * MAX_CATCH_UP_STEPS
+    );
 
-    // Avança a simulação um tick
-    const frame = this.session.step(buttons);
+    let frame: EngineFrame | null = null;
+    let steps = 0;
 
-    // Renderiza o frame
-    this.renderFrame(frame);
+    while (this.accumulatedMs >= MS_PER_TICK && steps < MAX_CATCH_UP_STEPS) {
+      frame = this.session.step(buttons);
+      this.accumulatedMs -= MS_PER_TICK;
+      steps += 1;
 
-    // Dispara efeitos visuais e sons pelos EngineEvents
-    for (const ev of frame.events) {
-      this.handleEvent(ev);
+      for (const ev of frame.events) {
+        this.handleEvent(ev);
+      }
+
+      if (frame.endReason !== 'running') {
+        this.renderFrame(frame);
+        this.isGameOver = true;
+        this.doGameOver(frame);
+        return;
+      }
     }
 
-    // Fim de jogo
-    if (frame.endReason !== 'running') {
-      this.isGameOver = true;
-      this.doGameOver(frame);
+    if (frame) {
+      this.renderFrame(frame);
     }
   }
 
@@ -341,6 +356,15 @@ export class GameScene extends Phaser.Scene {
       finalTick: this.session.getTick(),
       endReason
     };
+
+    const hostOnGameOver = this.registry.get('__hostOnGameOver') as
+      | ((payload: GameOverData) => void)
+      | undefined;
+
+    if (hostOnGameOver) {
+      hostOnGameOver(data);
+      return;
+    }
 
     this.scene.start('gameover', data);
   }
