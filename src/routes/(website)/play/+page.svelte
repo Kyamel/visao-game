@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { onDestroy, onMount } from 'svelte';
+  import { onDestroy, onMount, tick } from 'svelte';
   import GameViewport from '$lib/components/GameViewport.svelte';
   import GameOverOverlay from '$lib/components/GameOverOverlay.svelte';
   import LoadingSpinner from '$lib/components/LoadingSpinner.svelte';
@@ -38,6 +38,9 @@
           gameOverData = data;
         }
       });
+      await tick();
+      gameHandle.refresh?.();
+      requestAnimationFrame(() => gameHandle?.refresh?.());
     } catch (err) {
       errorMsg = err instanceof Error ? err.message : 'Falha ao carregar o jogo.';
     } finally {

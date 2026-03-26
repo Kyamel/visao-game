@@ -19,11 +19,21 @@
   let viewportEl = $state<HTMLDivElement | null>(null);
   let fullscreenElement = $state<Element | null>(null);
   let isFullscreen = $derived(fullscreenElement === viewportEl);
+  let resizeObserver: ResizeObserver | null = null;
 
   function bindViewport(node: HTMLDivElement) {
     viewportEl = node;
+    if (typeof window !== 'undefined' && typeof ResizeObserver !== 'undefined') {
+      resizeObserver?.disconnect();
+      resizeObserver = new ResizeObserver(() => {
+        window.dispatchEvent(new Event('resize'));
+      });
+      resizeObserver.observe(node);
+    }
 
     return () => {
+      resizeObserver?.disconnect();
+      resizeObserver = null;
       if (viewportEl === node) viewportEl = null;
     };
   }

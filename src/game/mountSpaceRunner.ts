@@ -5,6 +5,7 @@ export type GameHandle = {
   restart: () => void;
   pause: () => void;
   resume: () => void;
+  refresh: () => void;
 };
 
 export type GameHostOptions = GameHostCallbacks & {
@@ -62,6 +63,9 @@ export function mountSpaceRunner(
     destroy: () => phaserGame.destroy(true),
     restart: () => phaserGame.scene.start('game'),
     pause:  () => (phaserGame.registry.get('__hostPause')  as (() => void) | undefined)?.(),
-    resume: () => (phaserGame.registry.get('__hostResume') as (() => void) | undefined)?.()
+    resume: () => (phaserGame.registry.get('__hostResume') as (() => void) | undefined)?.(),
+    refresh: () => {
+      phaserGame.scale.refresh();
+    }
   };
 }

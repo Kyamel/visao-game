@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { onMount, onDestroy } from 'svelte';
+  import { onMount, onDestroy, tick } from 'svelte';
   import GameViewport from '$lib/components/GameViewport.svelte';
   import StandaloneGameOver from '$lib/components/StandaloneGameOver.svelte';
   import type { GameHandle } from './createSpaceRunner';
@@ -47,6 +47,9 @@
     if (!container) return;
     const { createSpaceRunner } = await import('./createSpaceRunner');
     gameHandle = await createSpaceRunner(container, { assetBaseUrl, offline, onGameOver });
+    await tick();
+    gameHandle?.refresh?.();
+    requestAnimationFrame(() => gameHandle?.refresh?.());
   }
 
   function handleRestart() {
@@ -88,6 +91,9 @@
         void mountGame();
       }
     });
+    await tick();
+    replayHandle?.refresh?.();
+    requestAnimationFrame(() => replayHandle?.refresh?.());
   }
 
   function deleteReplay(id: string) {

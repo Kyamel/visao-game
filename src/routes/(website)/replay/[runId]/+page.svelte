@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { onDestroy, onMount } from 'svelte';
+  import { onDestroy, onMount, tick } from 'svelte';
   import { page } from '$app/state';
   import Button from '$lib/components/Button.svelte';
   import GameViewport from '$lib/components/GameViewport.svelte';
@@ -34,6 +34,9 @@
       const data: ReplayData = await res.json();
       const { createReplayRunner } = await import('../../../../game/createReplayRunner');
       handle = await createReplayRunner(container!, data);
+      await tick();
+      handle.refresh?.();
+      requestAnimationFrame(() => handle?.refresh?.());
     } catch (err) {
       errorMsg = err instanceof Error ? err.message : 'Falha ao carregar replay.';
     } finally {

@@ -8,6 +8,7 @@ import type { ReplayData } from './types';
 
 export type ReplayHandle = {
   destroy: () => void;
+  refresh: () => void;
 };
 
 export type ReplayHostOptions = {
@@ -56,6 +57,9 @@ export async function createReplayRunner(
   }
 
   return {
-    destroy: () => phaserGame.destroy(true)
+    destroy: () => phaserGame.destroy(true),
+    refresh: () => {
+      phaserGame.scale.refresh();
+    }
   };
 }

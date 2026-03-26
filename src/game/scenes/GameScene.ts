@@ -71,6 +71,7 @@ export class GameScene extends Phaser.Scene {
   private isWaitingForRun = true;
   private isGameOver = false;
   private isPaused = false;
+  private tickAccumulator = 0;
 
   // Background
   private stars!: Phaser.GameObjects.TileSprite;
@@ -192,6 +193,7 @@ export class GameScene extends Phaser.Scene {
     this.isWaitingForRun = true;
     this.isGameOver = false;
     this.isPaused = false;
+    this.tickAccumulator = 0;
     this.session = null;
     const registryMute = this.registry.get('__mute') as boolean | undefined;
     const storedMute = readPersistedBool(LS_MUTE_KEY, registryMute ?? this.sound.mute);
@@ -298,24 +300,52 @@ export class GameScene extends Phaser.Scene {
     }
   }
 
-  update() {
-    this.stars.tilePositionY -= 1.4;
-
-    if (this.isWaitingForRun || this.isGameOver || !this.session || this.isPaused) return;
-
-    const buttons = this.readButtons();
-
-    const frame = this.session.step(buttons);
-
-    this.renderFrame(frame);
-
-    for (const ev of frame.events) {
-      this.handleEvent(ev);
+  update(_time: number, delta: number) {
+    const safeDelta = Math.min(delta, 250);
+    const starSpeedPerSec = 84; // 1.4 px/frame @ 60fps
+    if (!this.isPaused) {
+      this.stars.tilePositionY -= (safeDelta / 1000) * starSpeedPerSec;
     }
 
-    if (frame.endReason !== 'running') {
-      this.isGameOver = true;
-      this.doGameOver(frame);
+    if (this.isWaitingForRun || this.isGameOver || !this.session || this.isPaused) {
+      this.tickAccumulator = 0;
+      return;
+    }
+
+    const tickRate = this.runMeta?.tickRate ?? TICK_RATE;
+    const msPerTick = 1000 / tickRate;
+    this.tickAccumulator += safeDelta;
+
+    const buttons = this.readButtons();
+    const maxSteps = 5;
+    let steps = 0;
+    let frame: EngineFrame | null = null;
+
+    while (this.tickAccumulator >= msPerTick && steps < maxSteps) {
+      frame = this.session.step(buttons);
+      this.tickAccumulator -= msPerTick;
+      steps += 1;
+
+      for (const ev of frame.events) {
+        this.handleEvent(ev);
+      }
+
+      if (frame.endReason !== 'running') {
+        this.isGameOver = true;
+        break;
+      }
+    }
+
+    if (frame) {
+      this.renderFrame(frame);
+      if (this.isGameOver) {
+        this.doGameOver(frame);
+      }
+    }
+
+    if (steps === maxSteps && this.tickAccumulator >= msPerTick) {
+      // Evita acumular atraso infinito se o frame time estiver ruim.
+      this.tickAccumulator = 0;
     }
   }
 
@@ -327,6 +357,7 @@ export class GameScene extends Phaser.Scene {
     this.isPaused = !this.isPaused;
     this.pauseBtn.setText(this.isPaused ? '▶' : '⏸');
     if (this.isPaused) this.resetJoystick();
+    if (this.isPaused) this.tickAccumulator = 0;
 
     const bgm = this.sound.get('bgm');
 
