@@ -28,7 +28,6 @@
   let gameOverData = $state<GameOverData | null>(null);
   let gameOverIsPersonalBest = $state(false);
   let replayPanelOpen = $state(false);
-  let isPaused = $state(false);
   let replays = $state<OfflineReplayMeta[]>([]);
 
   function bindContainer(node: HTMLDivElement) {
@@ -39,7 +38,6 @@
   }
 
   function onGameOver(data: GameOverData) {
-    isPaused = false;
     const previousBest = parseInt(localStorage.getItem('vj_best_score') ?? '0', 10);
     gameOverIsPersonalBest = data.score > previousBest;
     if (gameOverIsPersonalBest) {
@@ -57,20 +55,12 @@
   function handleRestart() {
     gameOverData = null;
     gameOverIsPersonalBest = false;
-    isPaused = false;
     gameHandle?.restart();
   }
 
-  function handleResume() {
-    isPaused = false;
-    gameHandle?.resume();
-  }
-
   function openReplayPanel() {
-    // Only pause if the game is actively running (not already in game over)
     if (!gameOverData) {
       gameHandle?.pause();
-      isPaused = true;
     }
     replays = listOfflineReplays();
     replayPanelOpen = true;
@@ -88,7 +78,6 @@
     closeReplayPanel();
     gameOverData = null;
     gameOverIsPersonalBest = false;
-    isPaused = false;
     gameHandle?.destroy();
     gameHandle = null;
     replayHandle?.destroy();
@@ -211,19 +200,6 @@
             </div>
           </div>
         </div>
-      {:else if isPaused && !gameOverData}
-        <div class="paused-overlay">
-          <button
-            class="resume-btn"
-            type="button"
-            onclick={handleResume}
-            aria-label="Continuar"
-          >
-            <svg viewBox="0 0 24 24" fill="currentColor" xmlns="http://www.w3.org/2000/svg">
-              <path d="M8 5.14v14l11-7-11-7z" />
-            </svg>
-          </button>
-        </div>
       {:else if gameOverData}
         <StandaloneGameOver
           data={gameOverData}
@@ -269,47 +245,6 @@
 
   .toolbar-btn:hover {
     background: rgba(0, 0, 0, 0.72);
-  }
-
-  /* Paused overlay */
-  .paused-overlay {
-    position: absolute;
-    inset: 0;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    background: rgba(4, 10, 20, 0.45);
-    backdrop-filter: blur(2px);
-    z-index: 25;
-  }
-
-  .resume-btn {
-    width: 80px;
-    height: 80px;
-    border: 2px solid rgba(141, 179, 75, 0.4);
-    border-radius: 50%;
-    background: rgba(141, 179, 75, 0.18);
-    color: #b8de6b;
-    cursor: pointer;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    transition: background 0.15s, transform 0.1s;
-  }
-
-  .resume-btn:hover {
-    background: rgba(141, 179, 75, 0.30);
-    transform: scale(1.08);
-  }
-
-  .resume-btn:active {
-    transform: scale(0.96);
-  }
-
-  .resume-btn svg {
-    width: 36px;
-    height: 36px;
-    margin-left: 4px; /* optical centering for play triangle */
   }
 
   /* Replay panel */

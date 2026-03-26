@@ -61,7 +61,7 @@ export function mountSpaceRunner(
   return {
     destroy: () => phaserGame.destroy(true),
     restart: () => phaserGame.scene.start('game'),
-    pause: () => phaserGame.pause(),
-    resume: () => phaserGame.resume()
+    pause:  () => (phaserGame.registry.get('__hostPause')  as (() => void) | undefined)?.(),
+    resume: () => (phaserGame.registry.get('__hostResume') as (() => void) | undefined)?.()
   };
 }

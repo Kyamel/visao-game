@@ -121,6 +121,14 @@ export class GameScene extends Phaser.Scene {
       document.removeEventListener('visibilitychange', this.onVisibilityChange);
     });
 
+    // Expõe pause/resume para o host externo (ex: StandaloneApp)
+    this.registry.set('__hostPause', () => {
+      if (!this.isPaused && !this.isGameOver && !this.isWaitingForRun) this.togglePause();
+    });
+    this.registry.set('__hostResume', () => {
+      if (this.isPaused) this.togglePause();
+    });
+
     // Inicia run via API
     this.showLoadingState('Iniciando run...');
     void this.beginRun();
@@ -208,29 +216,38 @@ export class GameScene extends Phaser.Scene {
   private showPauseOverlay() {
     const cx = GAME_WIDTH / 2;
     const cy = GAME_HEIGHT / 2;
+    const r = uiPx(44);
 
-    const bg = this.add.rectangle(cx, cy, GAME_WIDTH, GAME_HEIGHT, 0x040a14, 0.7).setDepth(40);
-    const title = this.add
-      .text(cx, cy - 20, 'PAUSADO', {
-        fontFamily: 'Arial',
-        fontSize: uiFont(28),
-        fontStyle: 'bold',
-        color: '#ddecc8'
-      })
-      .setOrigin(0.5)
-      .setDepth(41);
-    const hint = this.add
-      .text(cx, cy + uiPx(26), 'Clique em ⏸ para continuar', {
-        fontFamily: 'Arial',
-        fontSize: uiFont(13),
-        color: '#8aaa6e',
-        align: 'center',
-        wordWrap: { width: GAME_WIDTH - uiPx(120) }
-      })
-      .setOrigin(0.5)
-      .setDepth(41);
+    const bg = this.add.rectangle(cx, cy, GAME_WIDTH, GAME_HEIGHT, 0x040a14, 0.55).setDepth(40);
 
-    this.pauseOverlay = this.add.container(0, 0, [bg, title, hint]).setDepth(40);
+    const circle = this.add.graphics().setDepth(41);
+    circle.fillStyle(0x8db34b, 0.18);
+    circle.lineStyle(2, 0x8db34b, 0.45);
+    circle.fillCircle(cx, cy, r);
+    circle.strokeCircle(cx, cy, r);
+
+    // Triangle play button drawn as polygon
+    const triSize = uiPx(22);
+    const triX = cx + uiPx(5); // slight optical offset for centering
+    const triangle = this.add.graphics().setDepth(41);
+    triangle.fillStyle(0xb8de6b, 1);
+    triangle.fillTriangle(
+      triX - triSize * 0.5, cy - triSize,
+      triX - triSize * 0.5, cy + triSize,
+      triX + triSize,       cy
+    );
+
+    // Invisible hit zone over the circle
+    const zone = this.add
+      .zone(cx, cy, r * 2, r * 2)
+      .setDepth(42)
+      .setInteractive({ useHandCursor: true });
+
+    zone.on('pointerover', () => { circle.clear(); circle.fillStyle(0x8db34b, 0.30); circle.lineStyle(2, 0x8db34b, 0.7); circle.fillCircle(cx, cy, r); circle.strokeCircle(cx, cy, r); });
+    zone.on('pointerout',  () => { circle.clear(); circle.fillStyle(0x8db34b, 0.18); circle.lineStyle(2, 0x8db34b, 0.45); circle.fillCircle(cx, cy, r); circle.strokeCircle(cx, cy, r); });
+    zone.on('pointerup',   () => this.togglePause());
+
+    this.pauseOverlay = this.add.container(0, 0, [bg, circle, triangle, zone]).setDepth(40);
   }
 
   // Input
