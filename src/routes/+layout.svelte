@@ -3,7 +3,6 @@
 	import { locales, localizeHref } from '$lib/paraglide/runtime';
 	import './layout.css';
 	import '$lib/styles.css';
-	import '$lib/tokens.css';
 	import Header from '$lib/components/Header.svelte';
 	import Footer from '$lib/components/Footer.svelte';
 	let { children } = $props();

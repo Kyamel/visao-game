@@ -1,6 +1,8 @@
 <script lang="ts">
   import { resolve } from '$app/paths';
+  import Panel from './Panel.svelte';
   import Pagination from './Pagination.svelte';
+  import StatusChip from './StatusChip.svelte';
   import type { TableRow } from '$lib/types';
 
   let {
@@ -22,90 +24,89 @@
   const totalPages = $derived(perPage > 0 ? Math.ceil(total / perPage) : 1);
 </script>
 
-<section class="panel">
-  <div class="heading">
-    <div>
-      <p class="eyebrow">Leaderboard</p>
-      <h2>{title}</h2>
+<Panel>
+  <section class="leaderboard-table">
+    <div class="heading">
+      <div>
+        <p class="eyebrow">Leaderboard</p>
+        <h2>{title}</h2>
+      </div>
+      {#if total > 0}
+        <p class="total">{total.toLocaleString('pt-BR')} jogadores</p>
+      {/if}
     </div>
-    {#if total > 0}
-      <p class="total">{total.toLocaleString('pt-BR')} jogadores</p>
-    {/if}
-  </div>
 
-  {#if rows.length === 0}
-    <p class="empty">Nenhum resultado encontrado.</p>
-  {:else}
-    <div class="table-shell">
-      <table>
-        <thead>
-          <tr>
-            <th>#</th>
-            <th>Jogador</th>
-            <th>Curso</th>
-            <th>Status</th>
-            <th>Pontuação</th>
-            <th></th>
-          </tr>
-        </thead>
-        <tbody>
-          {#each rows as row (row.rank)}
+    {#if rows.length === 0}
+      <p class="empty">Nenhum resultado encontrado.</p>
+    {:else}
+      <div class="table-shell">
+        <table>
+          <thead>
             <tr>
-              <td><span class="rank-badge">{row.rank}</span></td>
-              <td>
-                <div class="player-cell">
-                  {#if row.publicIdentity?.avatarUrl}
-                    <img class="avatar"
-                         src={row.publicIdentity.avatarUrl}
-                         alt={row.publicIdentity.name ?? row.playerName} />
-                  {/if}
-                  <div>
-                    {#if row.playerId}
-                      <a href={resolve(`/player/${row.playerId}`)} class="player-link">
-                        <strong>{row.publicIdentity?.name ?? row.playerName}</strong>
-                      </a>
-                    {:else}
-                      <strong>{row.publicIdentity?.name ?? row.playerName}</strong>
-                    {/if}
-                    {#if row.publicIdentity?.email}
-                      <small class="email">{row.publicIdentity.email}</small>
-                    {/if}
-                  </div>
-                </div>
-              </td>
-              <td class="muted sm">{row.course}</td>
-              <td>
-                {#if row.verifiedInstitutionalEmail}
-                  <span class="chip chip--verified">Institucional</span>
-                {:else}
-                  <span class="chip">Aberto</span>
-                {/if}
-              </td>
-              <td><strong>{row.score.toLocaleString('pt-BR')}</strong></td>
-              <td>
-                {#if row.runId}
-                  <a href={resolve(`/replay/${row.runId}`)} class="replay-link" title="Ver replay">▶</a>
-                {/if}
-              </td>
+              <th>#</th>
+              <th>Jogador</th>
+              <th>Curso</th>
+              <th>Status</th>
+              <th>Pontuação</th>
+              <th></th>
             </tr>
-          {/each}
-        </tbody>
-      </table>
-    </div>
+          </thead>
+          <tbody>
+            {#each rows as row (row.rank)}
+              <tr>
+                <td><span class="rank-badge">{row.rank}</span></td>
+                <td>
+                  <div class="player-cell">
+                    {#if row.publicIdentity?.avatarUrl}
+                      <img class="avatar"
+                           src={row.publicIdentity.avatarUrl}
+                           alt={row.publicIdentity.name ?? row.playerName} />
+                    {/if}
+                    <div>
+                      {#if row.playerId}
+                        <a href={resolve(`/player/${row.playerId}`)} class="player-link">
+                          <strong>{row.publicIdentity?.name ?? row.playerName}</strong>
+                        </a>
+                      {:else}
+                        <strong>{row.publicIdentity?.name ?? row.playerName}</strong>
+                      {/if}
+                      {#if row.publicIdentity?.email}
+                        <small class="email">{row.publicIdentity.email}</small>
+                      {/if}
+                    </div>
+                  </div>
+                </td>
+                <td class="muted sm">{row.course}</td>
+                <td>
+                  {#if row.verifiedInstitutionalEmail}
+                    <StatusChip variant="verified">Institucional</StatusChip>
+                  {:else}
+                    <StatusChip>Aberto</StatusChip>
+                  {/if}
+                </td>
+                <td><strong>{row.score.toLocaleString('pt-BR')}</strong></td>
+                <td>
+                  {#if row.runId}
+                    <a href={resolve(`/replay/${row.runId}`)} class="replay-link" title="Ver replay">▶</a>
+                  {/if}
+                </td>
+              </tr>
+            {/each}
+          </tbody>
+        </table>
+      </div>
 
-    {#if onPageChange}
-      <Pagination {page} {totalPages} onPageChange={onPageChange} />
+      {#if onPageChange}
+        <Pagination {page} {totalPages} onPageChange={onPageChange} />
+      {/if}
     {/if}
-  {/if}
-</section>
+  </section>
+</Panel>
 
 <style>
-  .panel {
-    background: var(--color-surface);
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-lg);
-    box-shadow: var(--shadow);
-    padding: var(--space-panel);
+  .leaderboard-table {
+    display: grid;
+    gap: var(--space-md);
   }
 
   .heading {
@@ -113,11 +114,20 @@
     align-items: flex-end;
     justify-content: space-between;
     gap: var(--space-md);
-    margin-bottom: var(--space-lg);
   }
+
+  .eyebrow {
+    margin: 0 0 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.16em;
+    font-size: var(--text-sm);
+    font-weight: var(--fw-black);
+    color: var(--color-brand);
+  }
+
   .heading h2 { font-size: clamp(1.8rem, 4vw, 2.6rem); margin: 0; }
   .total { color: var(--color-muted); font-size: var(--text-sm); }
-  .empty { color: var(--color-muted); padding: var(--space-md) 0; }
+  .empty { margin: 0; color: var(--color-muted); padding: var(--space-md) 0; }
 
   .table-shell { overflow-x: auto; }
 

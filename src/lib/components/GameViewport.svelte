@@ -1,17 +1,19 @@
 <script lang="ts">
+  import type { Snippet } from 'svelte';
+
   let {
     id = undefined,
     hidden = false,
-    element = $bindable<HTMLDivElement | null>(null)
+    children
   }: {
     id?: string;
     hidden?: boolean;
-    element?: HTMLDivElement | null;
+    children: Snippet;
   } = $props();
 </script>
 
 <div class="viewport" {id} class:viewport--hidden={hidden}>
-  <div class="viewport__canvas" bind:this={element}></div>
+  {@render children()}
 </div>
 
 <style>
@@ -37,12 +39,12 @@
     aspect-ratio: unset;
   }
 
-  .viewport__canvas {
+  .viewport :global([data-game-canvas]) {
     width: 100%;
     height: 100%;
   }
 
-  .viewport__canvas :global(canvas) {
+  .viewport :global([data-game-canvas] canvas) {
     display: block;
     width: 100% !important;
     height: 100% !important;

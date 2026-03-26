@@ -1,8 +1,12 @@
 <script lang="ts">
   import { page } from '$app/state';
+  import Button from '$lib/components/Button.svelte';
+  import PageSection from '$lib/components/PageSection.svelte';
   import Panel from '$lib/components/Panel.svelte';
+  import SectionHeading from '$lib/components/SectionHeading.svelte';
   import StatGrid from '$lib/components/StatGrid.svelte';
   import RunHistoryTable from '$lib/components/RunHistoryTable.svelte';
+  import StatusChip from '$lib/components/StatusChip.svelte';
   import { COURSE_LABELS } from '$lib/constants';
   import type { PlayerProfile, PaginatedRuns } from '$lib/types';
 
@@ -113,57 +117,74 @@
   <title>{profile?.name ?? 'Perfil'} — Visão Júnior</title>
 </svelte:head>
 
-<section class="section container">
+<PageSection>
+  <SectionHeading
+    eyebrow="Perfil do jogador"
+    title="Perfil público"
+    description="Histórico de partidas, seguidores e melhor score dentro da campanha."
+  />
+
   {#if profileLoading}
     <Panel><p class="muted">Carregando perfil…</p></Panel>
   {:else if profileError}
     <Panel variant="error"><p class="danger">{profileError}</p></Panel>
   {:else if profile}
-    <div class="stack">
-      <Panel>
-        <p class="eyebrow">Perfil do jogador</p>
-        <h2>{profile.name}</h2>
+    <Panel>
+      <h2 class="profile-name">{profile.name}</h2>
+      <div class="identity-line">
         <p class="course">
           {COURSE_LABELS[profile.course as keyof typeof COURSE_LABELS] ?? profile.course}
-          {#if profile.verified}
-            <span class="chip chip--verified" style="margin-left:8px">Institucional UFOP</span>
-          {/if}
         </p>
+        {#if profile.verified}
+          <StatusChip variant="verified">Institucional UFOP</StatusChip>
+        {/if}
+      </div>
 
-        <StatGrid {stats} />
+      <StatGrid {stats} />
 
-        {#if myPlayerId && myPlayerId !== playerId}
-          <button
-            class="btn {profile.isFollowing ? 'btn--secondary' : 'btn--primary'} follow-btn"
+      {#if myPlayerId && myPlayerId !== playerId}
+        <div class="follow-btn">
+          <Button
+            variant={profile.isFollowing ? 'secondary' : 'primary'}
             disabled={followLoading}
             onclick={toggleFollow}
           >
             {profile.isFollowing ? 'Deixar de seguir' : '+ Seguir'}
-          </button>
-        {/if}
-      </Panel>
+          </Button>
+        </div>
+      {/if}
+    </Panel>
 
-      <Panel>
-        <h3 class="section-title">Histórico de partidas</h3>
-        <RunHistoryTable
-          {runs}
-          page={runsPage}
-          loading={runsLoading}
-          error={runsError}
-          onPageChange={(p) => runsPage = p}
-        />
-      </Panel>
-    </div>
+    <Panel>
+      <h3 class="section-title">Histórico de partidas</h3>
+      <RunHistoryTable
+        {runs}
+        page={runsPage}
+        loading={runsLoading}
+        error={runsError}
+        onPageChange={(p) => runsPage = p}
+      />
+    </Panel>
   {/if}
-</section>
+</PageSection>
 
 <style>
   .muted  { color: var(--color-muted); }
   .danger { color: var(--color-danger); }
 
-  .stack { display: flex; flex-direction: column; gap: var(--space-md); }
+  .profile-name {
+    margin: 0;
+  }
 
-  .course { color: var(--color-muted); margin: var(--space-xs) 0 0; }
+  .identity-line {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-sm);
+    margin-top: var(--space-xs);
+  }
+
+  .course { color: var(--color-muted); margin: 0; }
 
   .follow-btn { margin-top: var(--space-md); }
 

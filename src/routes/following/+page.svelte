@@ -1,8 +1,12 @@
 <script lang="ts">
   import { COURSE_LABELS } from '$lib/constants';
-  import type { FollowingEntry } from '$lib/types';
   import { resolve } from '$app/paths';
+  import Button from '$lib/components/Button.svelte';
+  import PageSection from '$lib/components/PageSection.svelte';
   import Panel from '$lib/components/Panel.svelte';
+  import SectionHeading from '$lib/components/SectionHeading.svelte';
+  import StatusChip from '$lib/components/StatusChip.svelte';
+  import type { FollowingEntry } from '$lib/types';
 
   let myPlayerId = $state<string | null>(null);
   let following = $state<FollowingEntry[]>([]);
@@ -60,20 +64,19 @@
   <title>Seguindo — Visão Júnior</title>
 </svelte:head>
 
-<section class="section container">
-  <div class="section-heading">
-    <div>
-      <p class="eyebrow">Comunidade</p>
-      <h1>Seguindo</h1>
-      <p>Jogadores que você segue, rankeados pelo melhor score.</p>
-    </div>
-  </div>
+<PageSection>
+  <SectionHeading
+    eyebrow="Comunidade"
+    title="Seguindo"
+    description="Jogadores que você segue, rankeados pelo melhor score."
+  />
 
   {#if !myPlayerId && !loading}
     <Panel>
-      <p>Você precisa jogar pelo menos uma partida para seguir outros jogadores.
-        <a href="/play" class="btn btn--primary" style="margin-left:12px">Jogar agora →</a>
-      </p>
+      <div class="empty-state">
+        <p>Você precisa jogar pelo menos uma partida para seguir outros jogadores.</p>
+        <Button href="/play">Jogar agora →</Button>
+      </div>
     </Panel>
   {:else if loading}
     <Panel><p class="muted">Carregando…</p></Panel>
@@ -114,9 +117,9 @@
                 </td>
                 <td>
                   {#if entry.verified}
-                    <span class="chip chip--verified">Institucional</span>
+                    <StatusChip variant="verified">Institucional</StatusChip>
                   {:else}
-                    <span class="chip">Aberto</span>
+                    <StatusChip>Aberto</StatusChip>
                   {/if}
                 </td>
                 <td><strong>{entry.score.toLocaleString('pt-BR')}</strong></td>
@@ -136,11 +139,24 @@
       </div>
     </Panel>
   {/if}
-</section>
+</PageSection>
 
 <style>
   .muted  { color: var(--color-muted); }
   .danger { color: var(--color-danger); }
+
+  .empty-state {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-md);
+  }
+
+  .empty-state p {
+    margin: 0;
+    max-width: 52ch;
+  }
 
   .table-shell { overflow-x: auto; }
 

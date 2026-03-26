@@ -7,13 +7,13 @@
 
 ## Índice da Documentação
 
-| Arquivo | Conteúdo |
-|---|---|
-| [`README.md`](./README.md) | Este arquivo — visão geral e contexto |
-| [`overview.md`](./overview.md) | Objetivos, stack, fluxo do usuário e identidade visual |
+| Arquivo                              | Conteúdo                                                          |
+| ------------------------------------ | ----------------------------------------------------------------- |
+| [`README.md`](./README.md)           | Este arquivo — visão geral e contexto                             |
+| [`overview.md`](./overview.md)       | Objetivos, stack, fluxo do usuário e identidade visual            |
 | [`arquitetura.md`](./arquitetura.md) | Diagrama do sistema, estrutura de pastas, deploy e infraestrutura |
-| [`api.md`](./api.md) | Contratos de API, modelo de dados e regras de anti-fraude |
-| [`backlogs.md`](./backlogs.md) | Todas as User Stories dos três times (Projetos, RH, Marketing) |
+| [`api.md`](./api.md)                 | Contratos de API, modelo de dados e regras de anti-fraude         |
+| [`backlogs.md`](./backlogs.md)       | Todas as User Stories dos três times (Projetos, RH, Marketing)    |
 
 ---
 
@@ -39,25 +39,25 @@ Recorrência + Compartilhamento + Reconhecimento da marca
 
 ## Times envolvidos
 
-| Time | Responsabilidade |
-|---|---|
-| **Projetos** | Desenvolvimento do sistema, jogo e infraestrutura |
-| **RH** | Captura e análise de dados, operação da campanha física |
-| **Marketing** | Identidade visual, assets e comunicação |
+| Time          | Responsabilidade                                        |
+| ------------- | ------------------------------------------------------- |
+| **Projetos**  | Desenvolvimento do sistema, jogo e infraestrutura       |
+| **RH**        | Captura e análise de dados, operação da campanha física |
+| **Marketing** | Identidade visual, assets e comunicação                 |
 
 ---
 
 ## MVP: 7 dias
 
-| Critério | Meta |
-|---|---|
-| Mecânica de jogo funcional | ✅ Bridge Builder com colisão e score |
-| API completa | ✅ start + submit + leaderboard |
-| Ranking individual | ✅ Top 10 em tempo real |
-| Ranking por curso | ✅ Agregação por soma de scores |
-| Deploy no domínio | ✅ `desafio.visaojunior.com.br` |
-| Mobile-first | ✅ Touch, < 2s load, 60fps |
-| Anti-fraude básico | ✅ Rate limit + score plausível |
-| Identidade Visão | ✅ Dark + verde neon |
-| Export de dados (RH) | ✅ CSV via rota autenticada |
-| Distribuição física | ✅ Kits prontos para primeiro dia de aula |
+| Critério                   | Meta                                      |
+| -------------------------- | ----------------------------------------- |
+| Mecânica de jogo funcional | ✅ Bridge Builder com colisão e score     |
+| API completa               | ✅ start + submit + leaderboard           |
+| Ranking individual         | ✅ Top 10 em tempo real                   |
+| Ranking por curso          | ✅ Agregação por soma de scores           |
+| Deploy no domínio          | ✅ `desafio.visaojunior.com.br`           |
+| Mobile-first               | ✅ Touch, < 2s load, 60fps                |
+| Anti-fraude básico         | ✅ Rate limit + score plausível           |
+| Identidade Visão           | ✅ Dark + verde neon                      |
+| Export de dados (RH)       | ✅ CSV via rota autenticada               |
+| Distribuição física        | ✅ Kits prontos para primeiro dia de aula |

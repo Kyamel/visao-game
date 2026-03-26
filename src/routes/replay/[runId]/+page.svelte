@@ -1,15 +1,25 @@
 <script lang="ts">
   import { onDestroy, onMount } from 'svelte';
   import { page } from '$app/state';
+  import Button from '$lib/components/Button.svelte';
+  import GameViewport from '$lib/components/GameViewport.svelte';
   import type { ReplayHandle } from '../../../game/createReplayRunner';
   import type { ReplayData } from '../../../game/types';
 
-  let container: HTMLDivElement | null = null;
+  let container = $state<HTMLDivElement | null>(null);
   let handle: ReplayHandle | null = null;
   let loading = $state(true);
   let errorMsg = $state('');
 
   const runId = $derived(page.params.runId);
+
+  function bindGameCanvas(node: HTMLDivElement) {
+    container = node;
+
+    return () => {
+      if (container === node) container = null;
+    };
+  }
 
   onMount(async () => {
     try {
@@ -47,13 +57,13 @@
   {:else if errorMsg}
     <div class="error-state">
       <p>{errorMsg}</p>
-      <a href="/leaderboard" class="btn btn--primary">Ver leaderboard</a>
+      <Button href="/leaderboard">Ver leaderboard</Button>
     </div>
   {/if}
 
-  <div class="game-wrapper" id="replay-wrapper" class:hidden={loading || !!errorMsg}>
-    <div class="game-canvas" bind:this={container}></div>
-  </div>
+  <GameViewport id="replay-wrapper" hidden={loading || !!errorMsg}>
+    <div data-game-canvas {@attach bindGameCanvas}></div>
+  </GameViewport>
 </div>
 
 <style>
@@ -73,14 +83,5 @@
     align-items: center;
     gap: var(--space-md);
     color: var(--color-muted);
-  }
-
-  .game-wrapper.hidden { display: none; }
-  .game-canvas { width: 100%; height: 100%; }
-
-  :global(.game-canvas canvas) {
-    display: block;
-    width: 100% !important;
-    height: 100% !important;
   }
 </style>

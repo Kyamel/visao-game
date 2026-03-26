@@ -1,125 +1,49 @@
-/* Uses tokens from tokens.css — import that first */
-
 @font-face {
   font-family: 'Aquire';
-  src: url('/src/lib/assets/fonts/Aquire-BW0ox.otf') format('opentype');
+  src: url('./assets/fonts/Aquire-BW0ox.otf') format('opentype');
 }
 
 @font-face {
   font-family: 'AquireBold';
-  src: url('/src/lib/assets/fonts/AquireBold-8Ma60.otf') format('opentype');
+  src: url('./assets/fonts/AquireBold-8Ma60.otf') format('opentype');
 }
 
 :root {
   font-family: 'Aquire', sans-serif;
 }
 
-* { box-sizing: border-box; }
-html { scroll-behavior: smooth; }
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
 body {
   margin: 0;
+  min-height: 100vh;
   font-family: 'Aquire', sans-serif;
   background: var(--color-bg);
   color: var(--color-text);
   transition: background var(--transition-base), color var(--transition-base);
 }
 
-a { color: inherit; text-decoration: none; }
-button, input, select, textarea { font: inherit; }
-
-.container {
-  width: min(var(--bp-xl), calc(100% - 32px));
-  margin: 0 auto;
+a {
+  color: inherit;
+  text-decoration: none;
 }
 
-/* Eyebrow */
-.eyebrow {
-  margin: 0 0 10px;
-  text-transform: uppercase;
-  letter-spacing: 0.16em;
-  font-size: var(--text-sm);
-  font-weight: var(--fw-black);
-  color: var(--color-brand);
+button,
+input,
+select,
+textarea {
+  font: inherit;
 }
 
-/* Section */
-.section { padding: var(--space-section) 0; }
-.section-heading {
-  display: flex;
-  align-items: end;
-  justify-content: space-between;
-  gap: var(--space-lg);
-  margin-bottom: var(--space-section-heading);
-}
-.section-heading--center { justify-content: center; text-align: center; }
-.section-heading h1 { font-size: clamp(2rem, 5vw, 3.4rem); margin: 0; }
-.section-heading h2 { font-size: clamp(1.8rem, 4vw, 2.6rem); max-width: 18ch; margin: 0; }
-.section-heading p  { color: var(--color-muted); max-width: 62ch; }
-
-.hero-galaxy-bg {
-  position: relative;
-  min-height: 80vh;
-  background-color: var(--color-bg);
-  background-image:
-    linear-gradient(135deg, rgba(12,17,10,0.8) 0%, rgba(13,26,6,0.4) 100%),
-    url('/assets/images/bg-galaxy.png');
-  background-size: cover;
-  background-position: 90% 60%;
-  background-attachment: fixed;
-}
-
-/* Buttons */
-.btn {
-  border: none;
-  border-radius: var(--radius-full);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding: 0 var(--space-lg);
-  min-height: 48px;
-  font-weight: var(--fw-black);
-  cursor: pointer;
-  transition: background var(--transition-fast), opacity var(--transition-fast);
-}
-.btn--xl    { min-height: 58px; padding: 0 28px; font-size: var(--text-base); }
-.btn--primary { background: var(--color-brand); color: var(--color-on-brand); }
-.btn--primary:hover { background: var(--color-brand-hover); }
-.btn--secondary {
-  background: var(--color-surface-alt);
-  color: var(--color-text);
-  border: 1px solid var(--color-border);
-}
-.btn--secondary:hover { background: var(--color-surface-raise); }
-.btn--ghost {
-  background: transparent;
-  color: var(--color-text);
-  border: 1px solid var(--color-brand-alpha-35);
-}
-.btn--ghost:hover { background: var(--color-brand-light); color: var(--color-brand-dark); }
-
-/* Chips */
-.chip {
-  display: inline-flex;
-  min-height: 32px;
-  align-items: center;
-  border-radius: var(--radius-full);
-  padding: 0 12px;
-  background: var(--color-surface-alt);
-  color: var(--color-muted);
-  font-size: var(--text-sm);
-}
-.chip--verified {
-  background: var(--color-brand-light);
-  color: var(--color-brand-dark);
-}
-
-/* Game wrapper (play & replay pages) */
-.game-wrapper {
-  position: relative;
-  width: min(420px, 100%);
-  aspect-ratio: 420 / 860;
-  border-radius: var(--radius-lg);
-  overflow: hidden;
-  background: var(--color-game-bg);
-  box-shadow: var(--shadow-game);
+img {
+  display: block;
+  max-width: 100%;
 }

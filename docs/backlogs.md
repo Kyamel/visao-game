@@ -7,6 +7,7 @@
 ---
 
 ### US1 — Setup do Projeto SvelteKit
+
 > Como desenvolvedor, quero estruturar o projeto base.
 
 - [ ] Projeto funcional com SvelteKit + TypeScript
@@ -17,6 +18,7 @@
 ---
 
 ### US2 — Integração Phaser no SvelteKit
+
 > Como desenvolvedor, quero embedar o jogo sem conflito de SSR.
 
 - [ ] Inicialização do Phaser via `onMount`
@@ -27,9 +29,11 @@
 ---
 
 ### US3 — Mecânica do Jogo (Bridge Builder)
+
 > Como desenvolvedor, quero implementar a mecânica principal.
 
 **Descrição técnica:**
+
 - Pressionar e segurar → ponte cresce verticalmente
 - Soltar → ponte gira 90° até posição horizontal
 - Comprimento correto → personagem (foguete) atravessa
@@ -43,6 +47,7 @@
 ---
 
 ### US4 — Sistema de Pontuação
+
 > Como desenvolvedor, quero calcular score baseado no progresso.
 
 - [ ] +1 ponto por plataforma alcançada
@@ -53,6 +58,7 @@
 ---
 
 ### US5 — API: Iniciar Run
+
 > Como desenvolvedor, quero criar uma sessão antes de jogar.
 
 - [ ] `POST /api/run/start` valida campos com Zod
@@ -64,6 +70,7 @@
 ---
 
 ### US5b — Verificação de E-mail Institucional (Magic Link)
+
 > Como desenvolvedor, quero verificar que o jogador é da UFOP via e-mail.
 
 - [ ] `POST /api/auth/verify-email` valida domínio `@ufop.edu.br`
@@ -77,6 +84,7 @@
 ---
 
 ### US6 — API: Envio de Score
+
 > Como desenvolvedor, quero persistir o score ao final da partida.
 
 - [ ] `POST /api/run/submit` valida `runId` existente e não expirado
@@ -88,6 +96,7 @@
 ---
 
 ### US7 — API: Leaderboard (Dois Modos)
+
 > Como desenvolvedor, quero retornar rankings em modo geral e verificado.
 
 - [ ] `GET /api/leaderboard?mode=geral` — top 10 todos os jogadores
@@ -98,6 +107,7 @@
 ---
 
 ### US8 — API: Posição do Jogador
+
 > Como desenvolvedor, quero exibir a posição do jogador após a partida.
 
 - [ ] `GET /api/leaderboard/me?runId=uuid` retorna rank + score + dados do player
@@ -105,6 +115,7 @@
 ---
 
 ### US9 — Persistência Local
+
 > Como desenvolvedor, quero melhorar a UX com dados locais.
 
 - [ ] `localStorage` salva `high_score` e `runId` da última partida
@@ -114,6 +125,7 @@
 ---
 
 ### US10 — Anti-Fraude Leve
+
 > Como desenvolvedor, quero evitar manipulação de score.
 
 - [ ] Rate limit por `CF-Connecting-IP`
@@ -124,6 +136,7 @@
 ---
 
 ### US11 — Responsividade e Performance
+
 > Como desenvolvedor, quero garantir fluidez no mobile.
 
 - [ ] 60fps estável em dispositivos médios
@@ -134,6 +147,7 @@
 ---
 
 ### US12 — Deploy em Subdomínio
+
 > Como desenvolvedor, quero publicar o sistema isolado.
 
 - [ ] Deploy na Cloudflare Pages
@@ -142,6 +156,7 @@
 - [ ] Preview deploys ativos para branches de feature
 
 ---
+
 ---
 
 ## Time de RH — Dados & Employer Branding
@@ -151,6 +166,7 @@
 ---
 
 ### US1 — Captura de Nome e Curso
+
 > Como RH, quero identificar os participantes para análise de talentos.
 
 - [ ] Modal exibido após a primeira partida (não antes — sem fricção)
@@ -160,6 +176,7 @@
 ---
 
 ### US2 — Ranking Individual (Identificação de Talentos)
+
 > Como RH, quero visualizar os melhores jogadores.
 
 - [ ] Top 10 com Nome, Curso e Score
@@ -169,6 +186,7 @@
 ---
 
 ### US3 — Ranking por Curso (Análise Estratégica)
+
 > Como RH, quero identificar quais cursos têm maior engajamento.
 
 - [ ] Agrupamento por curso com soma dos melhores scores
@@ -178,6 +196,7 @@
 ---
 
 ### US4 — Mapeamento de Engajamento por Curso
+
 > Como RH, quero analisar volume de participação por curso.
 
 - [ ] Número de jogadores únicos por curso
@@ -187,6 +206,7 @@
 ---
 
 ### US5 — Exportação de Dados
+
 > Como RH, quero utilizar os dados fora da plataforma.
 
 - [ ] Export CSV em rota autenticada (`/admin/export`)
@@ -196,6 +216,7 @@
 ---
 
 ### US6 — Branding da EJ no Jogo
+
 > Como RH, quero que o jogo comunique as áreas da Visão Júnior.
 
 - [ ] Elementos visuais representam: Web, Mobile, Sistemas
@@ -205,6 +226,7 @@
 ---
 
 ### US8 — Execução Física da Campanha
+
 > Como RH, quero preparar e executar a distribuição dos materiais no campus.
 
 - [ ] Impressão dos materiais fornecidos pelo Marketing (arte com QR Code)
@@ -215,6 +237,7 @@
 - [ ] Escala de responsáveis definida
 
 ---
+
 ---
 
 ## Time de Marketing — Visual & Aquisição
@@ -224,6 +247,7 @@
 ---
 
 ### US1 — Identidade Visual Alinhada à Visão Júnior
+
 > Como marketing, quero que toda a interface utilize a identidade da Visão.
 
 - [ ] Background `#0D0D0D`
@@ -234,6 +258,7 @@
 ---
 
 ### US2 — Estética do Jogo
+
 > Como marketing, quero que o jogo mantenha estética futurista com identidade Visão.
 
 - [ ] Plataformas com bordas em glow verde
@@ -244,6 +269,7 @@
 ---
 
 ### US3 — Entrada Sem Fricção via QR Code
+
 > Como usuário, quero acessar o jogo rapidamente.
 
 - [ ] URL direta: `/desafio` (sem redirecionamentos)
@@ -253,6 +279,7 @@
 ---
 
 ### US4 — Copy da Campanha (Física + Digital)
+
 > Como marketing, quero mensagens claras que comuniquem o desafio.
 
 - [ ] Mensagem curta no papel do doce (máx. 2 linhas)
@@ -263,6 +290,7 @@
 ---
 
 ### US5 — Tela Inicial (Home do Jogo)
+
 > Como usuário, quero uma interface clara para iniciar.
 
 - [ ] Botão principal "JOGAR"
@@ -273,6 +301,7 @@
 ---
 
 ### US6 — Feedback Pós-Partida (Game Over)
+
 > Como usuário, quero ver meu desempenho imediatamente após o fim.
 
 - [ ] Score final exibido com animação
@@ -284,6 +313,7 @@
 ---
 
 ### US7 — Ranking Visível e Atrativo
+
 > Como usuário, quero visualizar rankings de forma engajante.
 
 - [ ] Top 10 individual com destaque para o jogador atual
@@ -293,6 +323,7 @@
 ---
 
 ### US8 — Ranking por Curso (Engajamento Coletivo)
+
 > Como usuário, quero ver qual curso está liderando.
 
 - [ ] Lista de cursos por score total
@@ -302,6 +333,7 @@
 ---
 
 ### US9 — Ativação Física da Campanha
+
 > Como marketing, quero executar a distribuição no campus.
 
 - [ ] Papel com QR Code impresso e testado

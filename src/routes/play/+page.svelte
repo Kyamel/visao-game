@@ -1,9 +1,18 @@
 <script lang="ts">
   import { onDestroy, onMount } from 'svelte';
+  import GameViewport from '$lib/components/GameViewport.svelte';
   import type { GameHandle } from '../../game/createSpaceRunner';
 
-  let container: HTMLDivElement | null = null;
+  let container = $state<HTMLDivElement | null>(null);
   let gameHandle: GameHandle | null = null;
+
+  function bindGameCanvas(node: HTMLDivElement) {
+    container = node;
+
+    return () => {
+      if (container === node) container = null;
+    };
+  }
 
   onMount(async () => {
     const { createSpaceRunner } = await import('../../game/createSpaceRunner');
@@ -20,9 +29,9 @@
 </svelte:head>
 
 <div class="play-root">
-  <div class="game-wrapper" id="game-wrapper">
-    <div class="game-canvas" bind:this={container}></div>
-  </div>
+  <GameViewport id="game-wrapper">
+    <div data-game-canvas {@attach bindGameCanvas}></div>
+  </GameViewport>
 </div>
 
 <style>
@@ -33,21 +42,5 @@
     justify-content: center;
     background: var(--color-bg);
     padding: var(--space-md);
-  }
-
-  :global(#game-wrapper:fullscreen),
-  :global(#game-wrapper:-webkit-full-screen) {
-    width: 100dvw;
-    height: 100dvh;
-    border-radius: 0;
-    aspect-ratio: unset;
-  }
-
-  .game-canvas { width: 100%; height: 100%; }
-
-  :global(.game-canvas canvas) {
-    display: block;
-    width: 100% !important;
-    height: 100% !important;
   }
 </style>

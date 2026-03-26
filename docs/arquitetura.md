@@ -1,4 +1,3 @@
-
 > **Princípio central:** o cliente nunca é autoridade sobre o score. Ele envia um log de inputs. O servidor reexecuta a simulação e decide o resultado.
 
 ---
@@ -202,13 +201,13 @@ Cria uma run pendente e retorna os parâmetros autoritativos da simulação.
 
 ```json
 {
-  "name": "Lucas",
-  "course": "sistemas-informacao",
-  "email": "lucas@ufop.edu.br",
-  "clientInfo": {
-    "platform": "web",
-    "build": "2026.03.24"
-  }
+	"name": "Lucas",
+	"course": "sistemas-informacao",
+	"email": "lucas@ufop.edu.br",
+	"clientInfo": {
+		"platform": "web",
+		"build": "2026.03.24"
+	}
 }
 ```
 
@@ -216,23 +215,24 @@ Cria uma run pendente e retorna os parâmetros autoritativos da simulação.
 
 ```json
 {
-  "runId": "run_01HXYZ",
-  "seed": "8a91d4c2f3ab...",
-  "engineVersion": "1.0.0",
-  "tickRate": 60,
-  "config": {
-    "gameMode": "normal",
-    "difficulty": "default",
-    "levelVersion": "campus-v1"
-  },
-  "submitToken": "opaque_token",
-  "startedAt": "2026-03-24T21:10:00Z"
+	"runId": "run_01HXYZ",
+	"seed": "8a91d4c2f3ab...",
+	"engineVersion": "1.0.0",
+	"tickRate": 60,
+	"config": {
+		"gameMode": "normal",
+		"difficulty": "default",
+		"levelVersion": "campus-v1"
+	},
+	"submitToken": "opaque_token",
+	"startedAt": "2026-03-24T21:10:00Z"
 }
 ```
 
 O `submitToken` dificulta submissões forjadas de runs inexistentes sem exigir auth completa.
 
 ---
+
 ### `POST /api/run/submit`
 
 Finaliza a run. O `clientSummary` é apenas telemetria — o score oficial vem da simulação do servidor.
@@ -241,19 +241,19 @@ Finaliza a run. O `clientSummary` é apenas telemetria — o score oficial vem d
 
 ```json
 {
-  "runId": "run_01HXYZ",
-  "submitToken": "opaque_token",
-  "finalTick": 1842,
-  "inputs": [
-    { "tick": 0,  "buttons": 2 },
-    { "tick": 4,  "buttons": 0 },
-    { "tick": 20, "buttons": 8 }
-  ],
-  "clientSummary": {
-    "score": 1234,
-    "durationMs": 30700,
-    "reason": "death"
-  }
+	"runId": "run_01HXYZ",
+	"submitToken": "opaque_token",
+	"finalTick": 1842,
+	"inputs": [
+		{ "tick": 0, "buttons": 2 },
+		{ "tick": 4, "buttons": 0 },
+		{ "tick": 20, "buttons": 8 }
+	],
+	"clientSummary": {
+		"score": 1234,
+		"durationMs": 30700,
+		"reason": "death"
+	}
 }
 ```
 
@@ -261,15 +261,15 @@ Finaliza a run. O `clientSummary` é apenas telemetria — o score oficial vem d
 
 ```json
 {
-  "success": true,
-  "validated": true,
-  "result": {
-    "score": 1210,
-    "rank": 8,
-    "bestScore": 1400,
-    "reason": "death",
-    "durationTicks": 1842
-  }
+	"success": true,
+	"validated": true,
+	"result": {
+		"score": 1210,
+		"rank": 8,
+		"bestScore": 1400,
+		"reason": "death",
+		"durationTicks": 1842
+	}
 }
 ```
 
@@ -291,10 +291,10 @@ Finaliza a run. O `clientSummary` é apenas telemetria — o score oficial vem d
 
 ```json
 {
-  "mode": "geral",
-  "individual": [
-    { "rank": 1, "name": "João", "course": "sistemas-informacao", "score": 9999, "verified": false }
-  ]
+	"mode": "geral",
+	"individual": [
+		{ "rank": 1, "name": "João", "course": "sistemas-informacao", "score": 9999, "verified": false }
+	]
 }
 ```
 
@@ -302,13 +302,13 @@ Finaliza a run. O `clientSummary` é apenas telemetria — o score oficial vem d
 
 ```json
 {
-  "mode": "verificado",
-  "individual": [
-    { "rank": 1, "name": "João", "course": "sistemas-informacao", "score": 9999, "verified": true }
-  ],
-  "courses": [
-    { "rank": 1, "course": "engenharia-computacao", "total_score": 4500, "player_count": 12 }
-  ]
+	"mode": "verificado",
+	"individual": [
+		{ "rank": 1, "name": "João", "course": "sistemas-informacao", "score": 9999, "verified": true }
+	],
+	"courses": [
+		{ "rank": 1, "course": "engenharia-computacao", "total_score": 4500, "player_count": 12 }
+	]
 }
 ```
 
@@ -318,12 +318,12 @@ Finaliza a run. O `clientSummary` é apenas telemetria — o score oficial vem d
 
 ```json
 {
-  "name": "Lucas",
-  "course": "sistemas-informacao",
-  "score": 1210,
-  "verified": true,
-  "rankGeral": 47,
-  "rankVerificado": 12
+	"name": "Lucas",
+	"course": "sistemas-informacao",
+	"score": 1210,
+	"verified": true,
+	"rankGeral": 47,
+	"rankVerificado": 12
 }
 ```
 
@@ -460,14 +460,14 @@ started → chunking → submitted → validated
        → expired  (abandonada ou TTL excedido)
 ```
 
-|Status|Descrição|
-|---|---|
-|`started`|Run criada, aguardando jogo|
-|`chunking`|Recebendo chunks de input|
-|`submitted`|Cliente finalizou envio|
-|`validated`|Servidor simulou e aceitou|
-|`rejected`|Inválida, fraudulenta ou corrompida|
-|`expired`|Abandonada ou TTL excedido|
+| Status      | Descrição                           |
+| ----------- | ----------------------------------- |
+| `started`   | Run criada, aguardando jogo         |
+| `chunking`  | Recebendo chunks de input           |
+| `submitted` | Cliente finalizou envio             |
+| `validated` | Servidor simulou e aceitou          |
+| `rejected`  | Inválida, fraudulenta ou corrompida |
+| `expired`   | Abandonada ou TTL excedido          |
 
 ---
 

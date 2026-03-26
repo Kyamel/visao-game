@@ -1,6 +1,8 @@
 <script lang="ts">
   import LeaderboardTable from '$lib/components/LeaderboardTable.svelte';
+  import PageSection from '$lib/components/PageSection.svelte';
   import Panel from '$lib/components/Panel.svelte';
+  import SectionHeading from '$lib/components/SectionHeading.svelte';
   import { COURSES, COURSE_LABELS as courseLabels } from '$lib/constants';
   import type { LeaderboardResponse, TableRow } from '$lib/types';
 
@@ -68,14 +70,12 @@
   <title>Leaderboard — Visão Júnior</title>
 </svelte:head>
 
-<section class="section container">
-  <div class="section-heading">
-    <div>
-      <p class="eyebrow">Ranking da campanha</p>
-      <h1>Leaderboard</h1>
-      <p>Ranking geral, institucional verificado e por curso.</p>
-    </div>
-  </div>
+<PageSection>
+  <SectionHeading
+    eyebrow="Ranking da campanha"
+    title="Leaderboard"
+    description="Ranking geral, institucional verificado e por curso."
+  />
 
   <Panel>
     <div class="filters">
@@ -116,7 +116,7 @@
         : 'Top geral'}
     />
   {/if}
-</section>
+</PageSection>
 
 <style>
   .muted { color: var(--color-muted); }
@@ -154,7 +154,4 @@
     background: var(--color-input-bg);
     color: var(--color-text);
   }
-
-  /* spacing between panels */
-  section > :global(*) + :global(*) { margin-top: var(--space-md); }
 </style>

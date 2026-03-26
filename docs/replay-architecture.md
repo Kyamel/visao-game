@@ -27,11 +27,11 @@ Engine (pura, sem dependências de UI)
 Código **puro TypeScript**, sem dependências de Phaser, DOM ou Node.js APIs.
 Pode ser importado em qualquer contexto: server handler, browser, worker, teste.
 
-| Arquivo | Responsabilidade |
-|---|---|
+| Arquivo    | Responsabilidade                                                               |
+| ---------- | ------------------------------------------------------------------------------ |
 | `types.ts` | Todos os tipos públicos: `EngineSnapshot`, `SimulationResult`, `InputFrame`, … |
-| `core.ts` | Simulação determinística step-based (Mulberry32 RNG, 60 ticks/s) |
-| `codec.ts` | Compressão/descompressão de snapshots (gzip + base64) para storage |
+| `core.ts`  | Simulação determinística step-based (Mulberry32 RNG, 60 ticks/s)               |
+| `codec.ts` | Compressão/descompressão de snapshots (gzip + base64) para storage             |
 
 > `src/lib/server/engine/` contém apenas re-exports de `$lib/engine/`
 > para retrocompatibilidade com imports existentes.
@@ -41,10 +41,10 @@ Pode ser importado em qualquer contexto: server handler, browser, worker, teste.
 Phaser é usado exclusivamente para **renderizar** estados produzidos pela engine.
 Dois modos de operação:
 
-| Modo | Scene | Entrada |
-|---|---|---|
-| **Jogo ao vivo** | `GameScene` | inputs do usuário → engine determina posições |
-| **Replay** | `ReplayScene` | `EngineSnapshot[]` → interpolação → posições |
+| Modo             | Scene         | Entrada                                       |
+| ---------------- | ------------- | --------------------------------------------- |
+| **Jogo ao vivo** | `GameScene`   | inputs do usuário → engine determina posições |
+| **Replay**       | `ReplayScene` | `EngineSnapshot[]` → interpolação → posições  |
 
 ### 3. `src/lib/server/` — Backend SvelteKit
 
@@ -127,6 +127,7 @@ Codec em: `src/lib/engine/codec.ts`
 ## ReplayBridge — Comunicação Svelte ↔ Phaser
 
 O `ReplayBridge` é um objeto mutável compartilhado entre:
+
 - **Svelte** (control bar de replay): escreve comandos (`playing`, `speed`, `seekTarget`)
 - **Phaser ReplayScene**: lê comandos e escreve estado atual (`currentIdx`, `totalSnaps`)
 
@@ -169,12 +170,12 @@ Com `speed = 4`, `alpha` avança 4× mais rápido → cada segundo de gameplay
 
 ## Entrypoints
 
-| Contexto | Import |
-|---|---|
-| Servidor (validação) | `import { simulate } from '$lib/engine/core'` |
-| Replay no cliente | `import { createReplayRunner } from '$game/createReplayRunner'` |
-| Codec | `import { compressSnapshots, decompressSnapshots } from '$lib/engine/codec'` |
-| Controle de replay | `bridge.play() / bridge.seek(n) / bridge.cycleSpeed()` |
+| Contexto             | Import                                                                       |
+| -------------------- | ---------------------------------------------------------------------------- |
+| Servidor (validação) | `import { simulate } from '$lib/engine/core'`                                |
+| Replay no cliente    | `import { createReplayRunner } from '$game/createReplayRunner'`              |
+| Codec                | `import { compressSnapshots, decompressSnapshots } from '$lib/engine/codec'` |
+| Controle de replay   | `bridge.play() / bridge.seek(n) / bridge.cycleSpeed()`                       |
 
 ---
 

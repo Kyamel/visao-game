@@ -1,7 +1,11 @@
 <script lang="ts">
+  import Button from '$lib/components/Button.svelte';
+  import PageSection from '$lib/components/PageSection.svelte';
   import Panel from '$lib/components/Panel.svelte';
+  import SectionHeading from '$lib/components/SectionHeading.svelte';
   import StatGrid from '$lib/components/StatGrid.svelte';
   import RunHistoryTable from '$lib/components/RunHistoryTable.svelte';
+  import StatusChip from '$lib/components/StatusChip.svelte';
   import { COURSE_LABELS } from '$lib/constants';
   import type { PlayerProfile, PaginatedRuns } from '$lib/types';
 
@@ -77,75 +81,97 @@
   <title>Meu perfil — Visão Júnior</title>
 </svelte:head>
 
-<section class="section container">
-  <div class="section-heading">
-    <div>
-      <p class="eyebrow">Meu perfil</p>
-      <h1>Seu resultado na campanha.</h1>
-      <p>Seu último score registrado e posição no ranking.</p>
-    </div>
-  </div>
+<PageSection>
+  <SectionHeading
+    eyebrow="Meu perfil"
+    title="Seu resultado na campanha."
+    description="Seu último score registrado e posição no ranking."
+  />
 
-  <div class="stack">
-    {#if loading}
-      <Panel><p class="muted">Carregando perfil…</p></Panel>
-    {:else if errorMsg}
-      <Panel variant="error"><p class="danger">{errorMsg}</p></Panel>
-    {:else if !playerId || !profile}
-      <Panel>
-        <p>Você ainda não jogou ou não salvou um score.
-          <a href="/play" class="btn btn--primary" style="margin-left:12px">Jogar agora →</a>
-        </p>
-      </Panel>
-    {:else}
-      <Panel>
-        <h2>{profile.name}</h2>
+  {#if loading}
+    <Panel><p class="muted">Carregando perfil…</p></Panel>
+  {:else if errorMsg}
+    <Panel variant="error"><p class="danger">{errorMsg}</p></Panel>
+  {:else if !playerId || !profile}
+    <Panel>
+      <div class="empty-state">
+        <p>Você ainda não jogou ou não salvou um score.</p>
+        <Button href="/play">Jogar agora →</Button>
+      </div>
+    </Panel>
+  {:else}
+    <Panel>
+      <h2 class="profile-name">{profile.name}</h2>
+      <div class="identity-line">
         <p class="course">
           {COURSE_LABELS[profile.course as keyof typeof COURSE_LABELS] ?? profile.course}
-          {#if profile.verified}
-            <span class="chip chip--verified" style="margin-left:8px">Institucional UFOP</span>
-          {/if}
         </p>
-
-        <StatGrid {stats} />
-
-        <div class="actions">
-          <a href="/following" class="btn btn--secondary">👥 Seguindo</a>
-          <a href="/player/{playerId}" class="btn btn--secondary">Ver perfil público</a>
-        </div>
-
-        {#if !profile.verified}
-          <div class="upsell">
-            <p>
-              <strong>Quer aparecer no ranking institucional?</strong>
-              Jogue com seu e-mail <code>@ufop.edu.br</code> para competir no ranking da UFOP.
-            </p>
-            <a href="/play" class="btn btn--primary">Jogar e verificar e-mail</a>
-          </div>
+        {#if profile.verified}
+          <StatusChip variant="verified">Institucional UFOP</StatusChip>
         {/if}
-      </Panel>
+      </div>
 
-      <Panel>
-        <h3 class="section-title">Histórico de partidas</h3>
-        <RunHistoryTable
-          {runs}
-          page={runsPage}
-          loading={runsLoading}
-          error={runsError}
-          onPageChange={(p) => runsPage = p}
-        />
-      </Panel>
-    {/if}
-  </div>
-</section>
+      <StatGrid {stats} />
+
+      <div class="actions">
+        <Button href="/following" variant="secondary">👥 Seguindo</Button>
+        <Button href="/player/{playerId}" variant="secondary">Ver perfil público</Button>
+      </div>
+
+      {#if !profile.verified}
+        <div class="upsell">
+          <p>
+            <strong>Quer aparecer no ranking institucional?</strong>
+            Jogue com seu e-mail <code>@ufop.edu.br</code> para competir no ranking da UFOP.
+          </p>
+          <Button href="/play">Jogar e verificar e-mail</Button>
+        </div>
+      {/if}
+    </Panel>
+
+    <Panel>
+      <h3 class="section-title">Histórico de partidas</h3>
+      <RunHistoryTable
+        {runs}
+        page={runsPage}
+        loading={runsLoading}
+        error={runsError}
+        onPageChange={(p) => runsPage = p}
+      />
+    </Panel>
+  {/if}
+</PageSection>
 
 <style>
   .muted  { color: var(--color-muted); }
   .danger { color: var(--color-danger); }
 
-  .stack { display: flex; flex-direction: column; gap: var(--space-md); }
+  .empty-state {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-md);
+  }
 
-  .course { color: var(--color-muted); margin: var(--space-xs) 0 0; }
+  .empty-state p,
+  .upsell p {
+    margin: 0;
+  }
+
+  .profile-name {
+    margin: 0;
+  }
+
+  .identity-line {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-sm);
+    margin-top: var(--space-xs);
+  }
+
+  .course { color: var(--color-muted); margin: 0; }
 
   .actions {
     display: flex;
@@ -156,6 +182,8 @@
 
   .upsell {
     margin-top: var(--space-md);
+    display: grid;
+    gap: var(--space-md);
     border-radius: var(--radius);
     background: var(--color-surface-alt);
     padding: var(--space-md);
