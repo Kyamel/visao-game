@@ -3,6 +3,7 @@
   import { page } from '$app/state';
   import Button from '$lib/components/Button.svelte';
   import GameViewport from '$lib/components/GameViewport.svelte';
+  import LoadingSpinner from '$lib/components/LoadingSpinner.svelte';
   import type { ReplayHandle } from '../../../game/createReplayRunner';
   import type { ReplayData } from '../../../game/types';
 
@@ -51,9 +52,7 @@
 
 <div class="play-root">
   {#if loading}
-    <div class="loading-state">
-      <p>Carregando replay…</p>
-    </div>
+    <LoadingSpinner label="Carregando replay..." size="lg" />
   {:else if errorMsg}
     <div class="error-state">
       <p>{errorMsg}</p>
@@ -76,12 +75,16 @@
     padding: var(--space-md);
   }
 
-  .loading-state,
   .error-state {
     display: flex;
     flex-direction: column;
     align-items: center;
     gap: var(--space-md);
     color: var(--color-muted);
+  }
+
+  .error-state p {
+    margin: 0;
+    text-align: center;
   }
 </style>

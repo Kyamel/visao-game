@@ -1,10 +1,14 @@
 <script lang="ts">
   import { onDestroy, onMount } from 'svelte';
   import GameViewport from '$lib/components/GameViewport.svelte';
+  import LoadingSpinner from '$lib/components/LoadingSpinner.svelte';
+  import Button from '$lib/components/Button.svelte';
   import type { GameHandle } from '../../game/createSpaceRunner';
 
   let container = $state<HTMLDivElement | null>(null);
   let gameHandle: GameHandle | null = null;
+  let loading = $state(true);
+  let errorMsg = $state('');
 
   function bindGameCanvas(node: HTMLDivElement) {
     container = node;
@@ -15,8 +19,14 @@
   }
 
   onMount(async () => {
-    const { createSpaceRunner } = await import('../../game/createSpaceRunner');
-    gameHandle = await createSpaceRunner(container!);
+    try {
+      const { createSpaceRunner } = await import('../../game/createSpaceRunner');
+      gameHandle = await createSpaceRunner(container!);
+    } catch (err) {
+      errorMsg = err instanceof Error ? err.message : 'Falha ao carregar o jogo.';
+    } finally {
+      loading = false;
+    }
   });
 
   onDestroy(() => {
@@ -29,7 +39,16 @@
 </svelte:head>
 
 <div class="play-root">
-  <GameViewport id="game-wrapper">
+  {#if loading}
+    <LoadingSpinner label="Carregando jogo..." size="lg" />
+  {:else if errorMsg}
+    <div class="error-state">
+      <p>{errorMsg}</p>
+      <Button href="/">Voltar para a campanha</Button>
+    </div>
+  {/if}
+
+  <GameViewport id="game-wrapper" hidden={loading || !!errorMsg}>
     <div data-game-canvas {@attach bindGameCanvas}></div>
   </GameViewport>
 </div>
@@ -42,5 +61,18 @@
     justify-content: center;
     background: var(--color-bg);
     padding: var(--space-md);
+  }
+
+  .error-state {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-md);
+    color: var(--color-muted);
+  }
+
+  .error-state p {
+    margin: 0;
+    text-align: center;
   }
 </style>
