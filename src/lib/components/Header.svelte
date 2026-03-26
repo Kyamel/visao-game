@@ -25,6 +25,7 @@
     <!-- Logo -->
     <a href="/" class="flex items-center gap-3 shrink-0">
       <img src="/visao/logo.png" alt="Visão Tecnologia e Sistemas" class="h-10 object-contain" />
+      <h1 class="text-center">Visão</h1>
     </a>
 
     <!-- Links -->
@@ -83,7 +84,14 @@
   </div>
 </nav>
 <style>
-    .dropdown-item {
+  .text-center{
+    text-align: center;
+    font-family: 'Montserrat Black', sans-serif;
+    font-weight: 900;
+    font-size: 1.5rem !important;
+    /* font-family: 'Franklin Gothic Medium', 'Arial Narrow', Arial, sans-serif; */
+  }
+  .dropdown-item {
     display: block;
     padding: 10px 16px;
     font-size: 14px;

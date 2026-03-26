@@ -10,6 +10,13 @@
   src: url('/src/lib/assets/fonts/AquireBold-8Ma60.otf') format('opentype');
 }
 
+@font-face {
+  font-family: 'Montserrat Black';
+  src: url('/fonts/Montserrat-Black.ttf') format('truetype');
+  font-weight: 900;
+  font-style: normal;
+}
+
 
 :root {
   font-family: 'Aquire', sans-serif;
