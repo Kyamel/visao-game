@@ -23,17 +23,17 @@
 
   const campaignSteps = [
     {
-      icon: '🎮',
+      icon: '/assets/images/jogue.svg',
       title: 'Jogue',
       desc: 'Use as setas do teclado para mover sua nave e destrua inimigos. O jogo fica progressivamente mais difícil.'
     },
     {
-      icon: '🏆',
+      icon: '/assets/images/pontue.svg',
       title: 'Pontue',
       desc: 'Acumule pontos destruindo inimigos e sobrevivendo. Colete power-ups para multiplicar seu score.'
     },
     {
-      icon: '⚔️',
+      icon: '/assets/images/dispute.svg',
       title: 'Dispute',
       desc: 'Salve seu score no ranking e compare com outros estudantes. Verifique seu e-mail UFOP para o ranking institucional.'
     }
@@ -89,7 +89,9 @@
     <div class="about__grid">
       {#each campaignSteps as step (step.title)}
         <article class="about-card">
-          <div class="about-card__icon">{step.icon}</div>
+          <div class="about-card__icon">
+            <img src={step.icon} alt={step.title} />
+          </div>
           <h3>{step.title}</h3>
           <p>{step.desc}</p>
         </article>
@@ -224,7 +226,17 @@
 
   .about-card__icon {
     margin-bottom: 12px;
-    font-size: 2rem;
+    width: 44px;
+    height: 44px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .about-card__icon img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
   }
 
   .about-card h3 {
