@@ -5,6 +5,9 @@
 -- - run_input_chunks: nova tabela para inputs em chunks
 -- - email_verification_tokens: muda timestamps de INTEGER para TEXT
 
+PRAGMA foreign_keys=OFF;
+--> statement-breakpoint
+
 -- =============================================================================
 -- 1. players — adiciona updated_at e migra timestamps INTEGER → TEXT
 -- =============================================================================
@@ -136,3 +139,6 @@ CREATE TABLE `run_input_chunks` (
   `created_at`   TEXT NOT NULL,
   FOREIGN KEY (`run_id`) REFERENCES `runs`(`id`)
 );
+--> statement-breakpoint
+
+PRAGMA foreign_keys=ON;
