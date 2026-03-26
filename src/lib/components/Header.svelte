@@ -18,93 +18,62 @@
   }
 </script>
 
-
-<!-- Main nav -->
 <nav class="site-nav">
-  <div class="container mx-auto px-4 flex items-center justify-between h-16 gap-4">
+  <Container>
+    <div class="site-nav__inner">
+      <a href="/" class="logo-link">
+        <img src="/assets/visao/logo.png" alt="Visão Tecnologia e Sistemas" class="logo-image" />
+        <span class="logo-text">Visão Júnior</span>
+      </a>
 
-    <!-- Logo -->
-    <a href="/" class="flex items-center gap-3 shrink-0">
-      <img src="/visao/logo.png" alt="Visão Tecnologia e Sistemas" class="h-10 object-contain" />
-      <h1 class="text-center">Visão</h1>
-    </a>
-
-    <!-- Links -->
-    <div class="flex items-center gap-1 flex-wrap">
-      {#each links as link (link.href)}
-      <div>
-        <a
-          href={link.href}
-          class="nav-link hidden sm:inline-block"
-          class:nav-link--active={current === link.href}
-        >
-          {link.label}
-        </a>
-      </div>
-      {/each}
-
-      <div class="relative inline-block">
-        <!-- Botão -->
-        <button
-          class="px-4 py-2 text-white rounded-md"
-          onclick={toggleDropdown}
-        >
-          Menu
-        </button>
-
-        <!-- Dropdown -->
-        {#if dropdownOpen}
-          <div class="absolute right-0 mt-2 w-48 bg-white rounded-md shadow-lg z-50">
-            
-            <a href="/play" class="dropdown-item" onclick={closeDropdown}>
-              Jogar
+      <div class="nav-actions">
+        <div class="nav-links">
+          {#each links as link (link.href)}
+            <a
+              href={link.href}
+              class="nav-link"
+              class:nav-link--active={current === link.href}
+            >
+              {link.label}
             </a>
+          {/each}
+        </div>
 
-            <a href="/leaderboard" class="dropdown-item" onclick={closeDropdown}>
-              Leaderboard
-            </a>
+        <div class="menu">
+          <button
+            class="menu-btn"
+            onclick={toggleDropdown}
+            aria-expanded={dropdownOpen}
+          >
+            Menu
+          </button>
 
-            <a href="/me" class="dropdown-item" onclick={closeDropdown}>
-              Meu Perfil
-            </a>
-            
-          </div>
           {#if dropdownOpen}
+            <div class="menu-panel">
+              <a href="/play" class="dropdown-item" onclick={closeDropdown}>
+                Jogar
+              </a>
+              <a href="/leaderboard" class="dropdown-item" onclick={closeDropdown}>
+                Leaderboard
+              </a>
+              <a href="/me" class="dropdown-item" onclick={closeDropdown}>
+                Meu Perfil
+              </a>
+            </div>
+
             <button
               type="button"
-              class="fixed inset-0 z-40 bg-transparent border-0 p-0 m-0"
+              class="menu-backdrop"
               aria-label="Fechar menu"
               onclick={closeDropdown}
             ></button>
           {/if}
-          
-        {/if}
+        </div>
       </div>
     </div>
-
-  </div>
+  </Container>
 </nav>
 <style>
-  .text-center{
-    text-align: center;
-    font-family: 'Montserrat Black', sans-serif;
-    font-weight: 900;
-    font-size: 1.5rem !important;
-    /* font-family: 'Franklin Gothic Medium', 'Arial Narrow', Arial, sans-serif; */
-  }
-  .dropdown-item {
-    display: block;
-    padding: 10px 16px;
-    font-size: 14px;
-    color: #333;
-    text-decoration: none;
-    transition: background 0.15s;
-  }
-
-  .dropdown-item:hover {
-    background: #f3f4f6;
-  }
-
   .site-nav {
     background: var(--color-nav);
   }
@@ -127,6 +96,21 @@
   .logo-image {
     height: 40px;
     object-fit: contain;
+  }
+
+  .logo-text {
+    font-family: 'AquireBold', 'Aquire', sans-serif;
+    font-weight: 900;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    font-size: 0.95rem;
+    color: var(--color-on-dark);
+  }
+
+  .nav-actions {
+    display: flex;
+    align-items: center;
+    gap: var(--space-sm);
   }
 
   .nav-links {
@@ -161,8 +145,65 @@
     background: var(--color-brand-hover);
     color: var(--color-on-brand);
   }
-  /* --bp-md = 768px */
+
+  .menu {
+    position: relative;
+  }
+
+  .menu-btn {
+    border: none;
+    border-radius: var(--radius-full);
+    padding: 8px 16px;
+    background: var(--color-white-alpha-10);
+    color: var(--color-on-dark);
+    font-size: var(--text-sm);
+    font-weight: var(--fw-bold);
+    cursor: pointer;
+    transition: background var(--transition-fast);
+  }
+
+  .menu-btn:hover {
+    background: var(--color-white-alpha-20);
+  }
+
+  .menu-panel {
+    position: absolute;
+    right: 0;
+    top: calc(100% + 8px);
+    min-width: 180px;
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    z-index: 50;
+    padding: 6px 0;
+  }
+
+  .dropdown-item {
+    display: block;
+    padding: 10px 16px;
+    font-size: 14px;
+    color: var(--color-text);
+    text-decoration: none;
+    transition: background var(--transition-fast), color var(--transition-fast);
+  }
+
+  .dropdown-item:hover {
+    background: var(--color-white-alpha-10);
+    color: #ffffff;
+  }
+
+  .menu-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 40;
+    background: transparent;
+    border: none;
+    padding: 0;
+    margin: 0;
+  }
+
   @media (max-width: 768px) {
-    .logo-link { display: none; }
+    .nav-links { display: none; }
   }
 </style>
