@@ -1,5 +1,6 @@
 import { resolve } from 'node:path';
 import { defineConfig } from 'vite';
+import { svelte } from '@sveltejs/vite-plugin-svelte';
 
 const standaloneHtml = `<!doctype html>
 <html lang="pt-BR">
@@ -7,83 +8,11 @@ const standaloneHtml = `<!doctype html>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Visão Challenge Standalone</title>
-    <style>
-      :root {
-        color-scheme: dark;
-        --game-width: 720;
-        --game-height: 1280;
-      }
-
-      * {
-        box-sizing: border-box;
-      }
-
-      html,
-      body {
-        margin: 0;
-        min-height: 100%;
-        background:
-          radial-gradient(circle at top, rgba(141, 179, 75, 0.1), transparent 28%),
-          #02060d;
-        font-family: Arial, sans-serif;
-      }
-
-      body {
-        display: grid;
-        place-items: center;
-        padding: 20px;
-      }
-
-      .shell {
-        position: relative;
-        width: min(
-          calc(var(--game-width) * 1px),
-          calc(100dvh * var(--game-width) / var(--game-height)),
-          calc(100vw - 40px)
-        );
-        aspect-ratio: var(--game-width) / var(--game-height);
-        border-radius: 24px;
-        overflow: hidden;
-        background: #07111f;
-        box-shadow:
-          0 28px 64px rgba(0, 0, 0, 0.65),
-          0 0 0 1px rgba(141, 179, 75, 0.12);
-      }
-
-      #game-root {
-        width: 100%;
-        height: 100%;
-      }
-
-      #game-root canvas {
-        display: block;
-        max-width: 100%;
-        max-height: 100%;
-      }
-
-      .fullscreen-btn {
-        position: absolute;
-        right: 10px;
-        bottom: 10px;
-        width: 42px;
-        height: 42px;
-        border: none;
-        border-radius: 10px;
-        background: rgba(0, 0, 0, 0.5);
-        color: #fff;
-        cursor: pointer;
-        font-size: 18px;
-      }
-    </style>
-    <script src="./assets/standalone.js" defer></script>
+    <link rel="stylesheet" href="./assets/standalone.css" />
+    <script src="./assets/standalone.js" defer><\/script>
   </head>
   <body>
-    <div class="shell" id="game-shell">
-      <div id="game-root"></div>
-      <button class="fullscreen-btn" id="fullscreen-btn" type="button" aria-label="Tela cheia">
-        ⛶
-      </button>
-    </div>
+    <div id="app"></div>
   </body>
 </html>
 `;
@@ -97,6 +26,7 @@ export default defineConfig({
     }
   },
   plugins: [
+    svelte(),
     {
       name: 'standalone-html-emitter',
       generateBundle() {
@@ -112,7 +42,7 @@ export default defineConfig({
     outDir: 'standalone-dist',
     emptyOutDir: true,
     lib: {
-      entry: resolve(__dirname, 'src/game/standalone.ts'),
+      entry: resolve(__dirname, 'src/game/standalone-entry.ts'),
       formats: ['iife'],
       name: 'VisaoGameStandalone',
       fileName: () => 'standalone.js'
@@ -120,6 +50,10 @@ export default defineConfig({
     rollupOptions: {
       output: {
         entryFileNames: 'assets/standalone.js',
+        assetFileNames: (assetInfo) => {
+          if (assetInfo.names?.some((n) => n.endsWith('.css'))) return 'assets/standalone.css';
+          return 'assets/[name][extname]';
+        },
         inlineDynamicImports: true
       }
     }

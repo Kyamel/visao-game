@@ -5,11 +5,13 @@
   let {
     id = undefined,
     hidden = false,
+    pageOffset = undefined as string | undefined,
     overlay = undefined,
     children
   }: {
     id?: string;
     hidden?: boolean;
+    pageOffset?: string;
     overlay?: Snippet;
     children: Snippet;
   } = $props();
@@ -48,7 +50,7 @@
   {id}
   class:viewport--hidden={hidden}
   class:viewport--fullscreen={isFullscreen}
-  style={`--game-width: ${GAME_WIDTH}; --game-height: ${GAME_HEIGHT};`}
+  style={`--game-width: ${GAME_WIDTH}; --game-height: ${GAME_HEIGHT};${pageOffset !== undefined ? ` --viewport-page-offset: ${pageOffset};` : ''}`}
   {@attach bindViewport}
 >
   <div class="viewport-stage">

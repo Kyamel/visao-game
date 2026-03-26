@@ -273,7 +273,12 @@ export class ReplayScene extends Phaser.Scene {
       .setDepth(52);
 
     btnBg.on('pointerup', () => {
-      window.history.back();
+      const onExit = this.registry.get('__onReplayExit') as (() => void) | undefined;
+      if (onExit) {
+        onExit();
+      } else {
+        window.history.back();
+      }
     });
 
     btnBg.on('pointerover', () => btnBg.setFillStyle(0x4a7a2a));

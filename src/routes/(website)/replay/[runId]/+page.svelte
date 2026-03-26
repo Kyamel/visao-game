@@ -4,8 +4,8 @@
   import Button from '$lib/components/Button.svelte';
   import GameViewport from '$lib/components/GameViewport.svelte';
   import LoadingSpinner from '$lib/components/LoadingSpinner.svelte';
-  import type { ReplayHandle } from '../../../game/createReplayRunner';
-  import type { ReplayData } from '../../../game/types';
+  import type { ReplayHandle } from '../../../../game/createReplayRunner';
+  import type { ReplayData } from '../../../../game/types';
 
   let container = $state<HTMLDivElement | null>(null);
   let handle: ReplayHandle | null = null;
@@ -32,7 +32,7 @@
       }
 
       const data: ReplayData = await res.json();
-      const { createReplayRunner } = await import('../../../game/createReplayRunner');
+      const { createReplayRunner } = await import('../../../../game/createReplayRunner');
       handle = await createReplayRunner(container!, data);
     } catch (err) {
       errorMsg = err instanceof Error ? err.message : 'Falha ao carregar replay.';

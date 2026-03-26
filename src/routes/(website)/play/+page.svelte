@@ -4,8 +4,8 @@
   import GameOverOverlay from '$lib/components/GameOverOverlay.svelte';
   import LoadingSpinner from '$lib/components/LoadingSpinner.svelte';
   import Button from '$lib/components/Button.svelte';
-  import type { GameHandle } from '../../game/createSpaceRunner';
-  import type { GameOverData } from '../../game/types';
+  import type { GameHandle } from '../../../game/createSpaceRunner';
+  import type { GameOverData } from '../../../game/types';
 
   let container = $state<HTMLDivElement | null>(null);
   let gameHandle: GameHandle | null = null;
@@ -30,7 +30,7 @@
 
   onMount(async () => {
     try {
-      const { createSpaceRunner } = await import('../../game/createSpaceRunner');
+      const { createSpaceRunner } = await import('../../../game/createSpaceRunner');
       gameHandle = await createSpaceRunner(container!, {
         onGameOver: (data) => {
           const previousBest = parseInt(localStorage.getItem('vj_best_score') ?? '0', 10);

@@ -10,9 +10,15 @@ export type ReplayHandle = {
   destroy: () => void;
 };
 
+export type ReplayHostOptions = {
+  assetBaseUrl?: string;
+  onExit?: () => void;
+};
+
 export async function createReplayRunner(
   container: HTMLElement,
-  data: ReplayData
+  data: ReplayData,
+  options: ReplayHostOptions = {}
 ): Promise<ReplayHandle> {
   const [
     { default: Phaser },
@@ -42,6 +48,12 @@ export async function createReplayRunner(
   // BootScene lê __nextScene para redirecionar para 'replay' em vez de 'start'
   phaserGame.registry.set('__nextScene', 'replay');
   phaserGame.registry.set('__nextSceneData', data);
+  if (options.assetBaseUrl) {
+    phaserGame.registry.set('__assetBaseUrl', options.assetBaseUrl);
+  }
+  if (options.onExit) {
+    phaserGame.registry.set('__onReplayExit', options.onExit);
+  }
 
   return {
     destroy: () => phaserGame.destroy(true)

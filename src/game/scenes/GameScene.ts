@@ -11,11 +11,13 @@ import { createEngineSession } from '$lib/engine/session';
 import { InputBits } from '$lib/engine/types';
 import type { EngineSession } from '$lib/engine/session';
 import type { EngineFrame, EngineEvent, RunContext } from '$lib/engine/types';
+import { ENGINE_VERSION, TICK_RATE, WORLD_W, WORLD_H, PLAYER_LIVES } from '$lib/engine/constants';
 import type { StartRunResponse, GameOverData } from '../types';
 import { startRun } from '../services';
 import { syncPool, enemyTexture, powerUpTexture } from '../rendering';
 import type { SpritePool } from '../rendering';
 import { uiFont, uiPx } from '../ui/metrics';
+import { saveOfflineReplay } from '../offlineReplayStore';
 
 export class GameScene extends Phaser.Scene {
   // Engine - fonte de verdade do jogo
@@ -125,8 +127,22 @@ export class GameScene extends Phaser.Scene {
   }
 
   private async beginRun() {
+    const isOffline = this.registry.get('__offline') === true;
     try {
-      this.runMeta = await startRun();
+      if (isOffline) {
+        const seed = (Math.random() * 0xffffffff >>> 0).toString(16).padStart(8, '0');
+        this.runMeta = {
+          runId: `offline-${seed}`,
+          seed,
+          engineVersion: ENGINE_VERSION,
+          tickRate: TICK_RATE,
+          config: { tickRate: TICK_RATE, worldWidth: WORLD_W, worldHeight: WORLD_H, playerLives: PLAYER_LIVES },
+          submitToken: '',
+          startedAt: new Date().toISOString()
+        };
+      } else {
+        this.runMeta = await startRun();
+      }
 
       const ctx: RunContext = {
         runId: this.runMeta.runId,
@@ -326,6 +342,7 @@ export class GameScene extends Phaser.Scene {
       frame.endReason === 'death' ? 'death'
       : frame.endReason === 'timeout' ? 'timeout'
       : 'finished';
+    const isOffline = this.registry.get('__offline') === true;
 
     const data: GameOverData = {
       score: Math.floor(frame.score),
@@ -337,6 +354,22 @@ export class GameScene extends Phaser.Scene {
       endReason
     };
 
+    if (isOffline) {
+      saveOfflineReplay({
+        id: this.runMeta.runId,
+        createdAt: new Date().toISOString(),
+        runId: this.runMeta.runId,
+        seed: this.runMeta.seed,
+        engineVersion: this.runMeta.engineVersion,
+        config: this.runMeta.config,
+        inputs: data.inputs,
+        finalTick: data.finalTick,
+        score: data.score,
+        duration: data.duration,
+        endReason: data.endReason
+      });
+    }
+
     const hostOnGameOver = this.registry.get('__hostOnGameOver') as
       | ((payload: GameOverData) => void)
       | undefined;
@@ -346,7 +379,10 @@ export class GameScene extends Phaser.Scene {
       return;
     }
 
-    this.scene.start('gameover', data);
+    this.cameras.main.fadeOut(180, 0, 0, 0);
+    this.cameras.main.once('camerafadeoutcomplete', () => {
+      this.scene.start('gameover', data);
+    });
   }
 
   // HUD
@@ -418,6 +454,18 @@ export class GameScene extends Phaser.Scene {
       .setOrigin(0, 0.5)
       .setDepth(21)
       .setVisible(false);
+
+    if (this.registry.get('__offline') === true) {
+      this.add
+        .text(GAME_WIDTH / 2, secondRowY, 'OFFLINE', {
+          fontFamily: 'Arial',
+          fontSize: uiFont(11),
+          fontStyle: 'bold',
+          color: '#ff9944'
+        })
+        .setOrigin(0.5, 0)
+        .setDepth(22);
+    }
   }
 
   // UI transiente (loading / erro)

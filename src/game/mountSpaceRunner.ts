@@ -3,10 +3,13 @@ import type { GameHostCallbacks } from './types';
 export type GameHandle = {
   destroy: () => void;
   restart: () => void;
+  pause: () => void;
+  resume: () => void;
 };
 
 export type GameHostOptions = GameHostCallbacks & {
   assetBaseUrl?: string;
+  offline?: boolean;
 };
 
 type SpaceRunnerRuntime = {
@@ -51,8 +54,14 @@ export function mountSpaceRunner(
     phaserGame.registry.set('__assetBaseUrl', options.assetBaseUrl);
   }
 
+  if (options.offline) {
+    phaserGame.registry.set('__offline', true);
+  }
+
   return {
     destroy: () => phaserGame.destroy(true),
-    restart: () => phaserGame.scene.start('game')
+    restart: () => phaserGame.scene.start('game'),
+    pause: () => phaserGame.pause(),
+    resume: () => phaserGame.resume()
   };
 }

@@ -29,11 +29,16 @@ export class GameOverScene extends Phaser.Scene {
 
     this.add.rectangle(GAME_WIDTH / 2, GAME_HEIGHT / 2, GAME_WIDTH, GAME_HEIGHT, 0x040a14, 0.88);
 
+    const isOffline =
+      this.registry.get('__offline') === true || data.runId.startsWith('offline-');
+
     const panel = this.add.graphics().setDepth(10);
     panel.fillStyle(0x07111f, 0.96);
-    panel.lineStyle(1, 0x8db34b, 0.18);
     panel.fillRoundedRect(panelX, panelY, panelW, panelH, uiPx(18));
-    panel.strokeRoundedRect(panelX, panelY, panelW, panelH, uiPx(18));
+    if (!isOffline) {
+      panel.lineStyle(1, 0x8db34b, 0.18);
+      panel.strokeRoundedRect(panelX, panelY, panelW, panelH, uiPx(18));
+    }
 
     this.add
       .text(panelX + uiPx(22), panelY + uiPx(24), 'FIM DA RUN', {
@@ -82,13 +87,20 @@ export class GameOverScene extends Phaser.Scene {
     }
 
     this.add
-      .text(cx, panelY + uiPx(214), 'No app com Svelte, o envio de score aparece como overlay HTML.', {
-        fontFamily: 'Arial',
-        fontSize: uiFont(13),
-        color: '#b5d0a0',
-        align: 'center',
-        wordWrap: { width: panelW - uiPx(44) }
-      })
+      .text(
+        cx,
+        panelY + uiPx(214),
+        isOffline
+          ? 'Modo offline — score não enviado ao servidor.'
+          : 'No app com Svelte, o envio de score aparece como overlay HTML.',
+        {
+          fontFamily: 'Arial',
+          fontSize: uiFont(13),
+          color: isOffline ? '#ff9944' : '#b5d0a0',
+          align: 'center',
+          wordWrap: { width: panelW - uiPx(44) }
+        }
+      )
       .setOrigin(0.5)
       .setDepth(11);
 
@@ -96,19 +108,21 @@ export class GameOverScene extends Phaser.Scene {
       x: cx,
       y: panelY + uiPx(284),
       width: panelW - uiPx(44),
-      label: 'Jogar de novo',
+      label: isOffline ? 'Jogar novamente' : 'Jogar de novo',
       primary: true,
       onClick: () => this.scene.start('game')
     });
 
-    this.createButton({
-      x: cx,
-      y: panelY + uiPx(336),
-      width: panelW - uiPx(44),
-      label: 'Voltar ao menu',
-      primary: false,
-      onClick: () => this.scene.start('start')
-    });
+    if (!isOffline) {
+      this.createButton({
+        x: cx,
+        y: panelY + uiPx(336),
+        width: panelW - uiPx(44),
+        label: 'Voltar ao menu',
+        primary: false,
+        onClick: () => this.scene.start('start')
+      });
+    }
   }
 
   private createButton(params: {
