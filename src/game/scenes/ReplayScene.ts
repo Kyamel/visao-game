@@ -137,20 +137,16 @@ export class ReplayScene extends Phaser.Scene {
       .setDepth(21)
       .setVisible(false);
 
-    // Badge REPLAY
+    // Badge REPLAY — abaixo do "menu" (mesma posição do OFFLINE no jogo)
     this.add
-      .rectangle(GAME_WIDTH - uiPx(10), uiPx(10), uiPx(112), uiPx(30), 0xcc2222, 0.85)
-      .setOrigin(1, 0)
-      .setDepth(30);
-    this.add
-      .text(GAME_WIDTH - uiPx(18), uiPx(14), '● REPLAY', {
+      .text(GAME_WIDTH / 2, secondRowY, 'REPLAY', {
         fontFamily: 'Arial',
         fontSize: uiFont(11),
-        color: '#ffffff',
-        fontStyle: 'bold'
+        fontStyle: 'bold',
+        color: '#ff4d4d'
       })
-      .setOrigin(1, 0)
-      .setDepth(31);
+      .setOrigin(0.5, 0)
+      .setDepth(22);
 
     this.lastTickAt = this.time.now;
   }
