@@ -8,7 +8,6 @@
     { href: resolve('/play'),        label: 'Jogar'       },
     { href: resolve('/leaderboard'), label: 'Leaderboard' },
     { href: resolve('/me'),          label: 'Meu Perfil'  },
-    { href: resolve('/following'),   label: 'Seguindo'    },
   ];
 </script>
 
@@ -63,7 +62,7 @@
 <nav class="site-nav">
   <div class="container mx-auto px-4 flex items-center justify-between h-16 gap-4">
 
-    <a href="/" class="flex items-center gap-3 shrink-0">
+    <a href="/" class="logo-link flex items-center gap-3 shrink-0">
       <img src="/assets/visao/logo.png" alt="Visão Tecnologia e Sistemas" class="h-10 object-contain" />
     </a>
 
@@ -86,7 +85,7 @@
   .topbar-icon {
     color: #ffffff;
     opacity: 0.8;
-    transition: opacity 0.15s;
+    transition: opacity var(--transition-fast);
   }
   .topbar-icon:hover { opacity: 1; }
 
@@ -95,25 +94,29 @@
   }
 
   .nav-link {
-    padding: 8px 16px;
-    border-radius: 9999px;
-    font-size: 0.875rem;
-    font-weight: 700;
+    padding: var(--space-sm) var(--space-md);
+    border-radius: var(--radius-full);
+    font-size: var(--text-sm);
+    font-weight: var(--fw-bold);
     letter-spacing: 0.025em;
     color: var(--color-on-dark-muted);
-    transition: background 0.15s, color 0.15s;
+    transition: background var(--transition-fast), color var(--transition-fast);
     text-decoration: none;
   }
   .nav-link:hover {
     color: #ffffff;
-    background: rgba(255, 255, 255, 0.1);
+    background: var(--color-white-alpha-10);
   }
   .nav-link--active {
     background: var(--color-brand);
-    color: #07110c;
+    color: var(--color-on-brand);
   }
   .nav-link--active:hover {
     background: var(--color-brand-hover);
-    color: #07110c;
+    color: var(--color-on-brand);
+  }
+  /* --bp-md = 768px */
+  @media (max-width: 768px) {
+    .logo-link { display: none; }
   }
 </style>

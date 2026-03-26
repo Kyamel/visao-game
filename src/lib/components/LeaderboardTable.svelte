@@ -112,28 +112,7 @@
     text-decoration: none;
   }
   .player-link:hover strong {
-    color: var(--color-brand, #8db34b);
+    color: var(--color-brand);
     text-decoration: underline;
-  }
-  .pagination {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 16px;
-    padding: 16px 0 4px;
-    font-size: .9rem;
-    color: var(--color-muted);
-  }
-  .pagination button {
-    background: rgba(255,255,255,.06);
-    border: 1px solid rgba(255,255,255,.1);
-    border-radius: 8px;
-    color: var(--color-text, #ddecc8);
-    padding: 6px 14px;
-    cursor: pointer;
-  }
-  .pagination button:disabled {
-    opacity: .35;
-    cursor: default;
   }
 </style>

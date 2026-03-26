@@ -3,44 +3,115 @@
 ═══════════════════════════════════════════════ */
 
 :root {
-  /* ── Brand ─────────────────────────────────── */
-  --color-brand:         #8db34b;
-  --color-brand-hover:   #799d3d;
-  --color-brand-light:   rgba(141, 179, 75, 0.18);
-  --color-brand-dark:    #b8de6b;
+  /* Brand */
+  --color-brand:              #8db34b;
+  --color-brand-hover:        #799d3d;
+  --color-brand-light:        rgba(141,179,75,0.18);
+  --color-brand-dark:         #b8de6b;
+  --color-on-brand:           #07110c;   /* text on brand-colored surfaces */
 
-  /* ── Chrome (nav / topbar — always dark) ───── */
-  --color-nav:           #111418;
-  --color-topbar:        #3d5a1c;
-  --color-on-dark:       rgba(255, 255, 255, 0.88);
-  --color-on-dark-muted: rgba(255, 255, 255, 0.55);
+  /* Brand alpha variants
+     Use these instead of inline rgba(141,179,75,…) */
+  --color-brand-alpha-5:      rgba(141,179,75,0.05);  /* hero card fill */
+  --color-brand-alpha-11:     rgba(141,179,75,0.11);  /* = --color-border */
+  --color-brand-alpha-12:     rgba(141,179,75,0.12);  /* game-wrapper ring */
+  --color-brand-alpha-18:     rgba(141,179,75,0.18);  /* = --color-brand-light */
+  --color-brand-alpha-22:     rgba(141,179,75,0.22);  /* avatar ring */
+  --color-brand-alpha-30:     rgba(141,179,75,0.30);  /* button-group border */
+  --color-brand-alpha-35:     rgba(141,179,75,0.35);  /* ghost btn border */
 
-  /* ── Page surfaces ─────────────────────────── */
-  --color-bg:            #0c110a;
-  --color-surface:       #151c11;
-  --color-surface-alt:   #1c2616;
-  --color-surface-raise: #22301a;
-  --color-text:          #ddecc8;
-  --color-muted:         #7d9468;
-  --color-border:        rgba(141, 179, 75, 0.11);
-  --color-input-bg:      #192215;
+  /* Chrome (nav / topbar — always dark) */
+  --color-nav:                #111418;
+  --color-topbar:             #3d5a1c;
+  --color-on-dark:            rgba(255,255,255,0.88);
+  --color-on-dark-muted:      rgba(255,255,255,0.55);
 
-  /* ── Shadows ────────────────────────────────── */
-  --shadow-sm:  0 2px 8px  rgba(0, 0, 0, 0.35);
-  --shadow:     0 6px 24px rgba(0, 0, 0, 0.45);
-  --shadow-lg:  0 20px 56px rgba(0, 0, 0, 0.55);
+  /* Page surfaces*/
+  --color-bg:                 #0c110a;
+  --color-surface:            #151c11;
+  --color-surface-alt:        #1c2616;
+  --color-surface-raise:      #22301a;
+  --color-text:               #ddecc8;
+  --color-muted:              #7d9468;
+  --color-border:             rgba(141,179,75,0.11);
+  --color-input-bg:           #192215;
 
-  /* ── Radius ─────────────────────────────────── */
-  --radius-sm:  8px;
-  --radius:     16px;
-  --radius-lg:  24px;
-  --radius-xl:  32px;
+  /* White alpha variants
+     Use these instead of inline rgba(255,255,255,…) */
+  --color-white-alpha-4:      rgba(255,255,255,0.04);
+  --color-white-alpha-6:      rgba(255,255,255,0.06);  /* subtle raised btn */
+  --color-white-alpha-8:      rgba(255,255,255,0.08);  /* hero card border, footer hr */
+  --color-white-alpha-10:     rgba(255,255,255,0.10);  /* pagination border */
+  --color-white-alpha-20:     rgba(255,255,255,0.20);  /* ghost link border */
+  --color-white-alpha-50:     rgba(255,255,255,0.50);  /* hero subtitle */
+  --color-white-alpha-75:     rgba(255,255,255,0.75);  /* hero body text */
 
-  /* ── Spacing ────────────────────────────────── */
-  --space-xs:   4px;
-  --space-sm:   8px;
-  --space-md:   16px;
-  --space-lg:   24px;
-  --space-xl:   40px;
-  --space-2xl:  64px;
+  /* Danger / Error */
+  --color-danger:             #e07070;
+  --color-danger-bg:          rgba(255,80,80,0.12);
+  --color-danger-border:      rgba(255,80,80,0.20);
+  --color-danger-bg-panel:    rgba(255,80,80,0.30);    /* error panel border */
+  --color-danger-hover:       rgba(255,80,80,0.25);    /* unfollow btn hover */
+
+  /* Game canvas */
+  --color-game-bg:            #07111f;
+
+  /* Shadows */
+  --shadow-sm:                0 2px  8px  rgba(0,0,0,0.35);
+  --shadow:                   0 6px  24px rgba(0,0,0,0.45);
+  --shadow-lg:                0 20px 56px rgba(0,0,0,0.55);
+  --shadow-game:              0 28px 64px rgba(0,0,0,0.65),
+                              0 0 0 1px var(--color-brand-alpha-12);
+
+  /* Radius */
+  --radius-sm:                8px;
+  --radius:                   16px;
+  --radius-lg:                24px;
+  --radius-xl:                32px;
+  --radius-full:              9999px;
+
+  /* Spacing */
+  --space-xs:                 4px;
+  --space-sm:                 8px;
+  --space-md:                 16px;
+  --space-lg:                 24px;
+  --space-xl:                 40px;
+  --space-2xl:                64px;
+
+  /* Semantic spacing */
+  --space-section:            56px;  /* vertical section padding */
+  --space-panel:              24px;  /* inner panel padding */
+  --space-section-heading:    24px;  /* margin-bottom below section heading */
+
+  /* Typography */
+  --text-xs:                  0.75rem;
+  --text-sm:                  0.875rem;
+  --text-base:                1rem;
+  --text-lg:                  1.125rem;
+  --text-xl:                  1.3rem;
+
+  --fw-bold:                  700;
+  --fw-black:                 800;
+  --fw-900:                   900;
+
+  --leading-tight:            1.05;
+  --leading-snug:             1.3;
+  --leading-base:             1.5;
+  --leading-relaxed:          1.65;
+
+  /* Transitions */
+  --transition-fast:          0.15s;
+  --transition-base:          0.20s;
+
+  /* Z-index */
+  --z-nav:                    100;
+  --z-overlay:                200;
+
+  /* Breakpoints (reference only — cannot be used in @media conditions)
+     Use the raw values in media queries and reference these for JS.
+  */
+  --bp-sm:                    640px;
+  --bp-md:                    768px;
+  --bp-lg:                    900px;
+  --bp-xl:                    1120px;
 }

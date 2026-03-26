@@ -124,6 +124,11 @@
             </div>
           </div>
 
+          <div style="margin-top:16px; display:flex; gap:10px; flex-wrap:wrap">
+            <a href="/following" class="btn btn--secondary">👥 Seguindo</a>
+            <a href="/player/{playerId}" class="btn btn--secondary">Ver perfil público</a>
+          </div>
+
           {#if !profile.verified}
             <div class="session-card" style="margin-top:16px">
               <p>
@@ -193,49 +198,3 @@
   {/if}
 </section>
 
-<style>
-  .stats-grid {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 10px;
-    margin-top: 12px;
-  }
-  .stat-card {
-    background: rgba(255,255,255,.05);
-    border: 1px solid rgba(255,255,255,.08);
-    border-radius: 10px;
-    padding: 10px 16px;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    min-width: 90px;
-  }
-  .stat-value {
-    font-size: 1.3rem;
-    font-weight: 700;
-    color: var(--color-brand, #8db34b);
-  }
-  .stat-label {
-    font-size: .75rem;
-    color: var(--color-muted);
-    margin-top: 2px;
-  }
-  .pagination {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 16px;
-    padding: 16px 0 4px;
-    font-size: .9rem;
-    color: var(--color-muted);
-  }
-  .pagination button {
-    background: rgba(255,255,255,.06);
-    border: 1px solid rgba(255,255,255,.1);
-    border-radius: 8px;
-    color: var(--color-text, #ddecc8);
-    padding: 6px 14px;
-    cursor: pointer;
-  }
-  .pagination button:disabled { opacity: .35; cursor: default; }
-</style>

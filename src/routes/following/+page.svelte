@@ -137,25 +137,3 @@
   {/if}
 </section>
 
-<style>
-  .player-link {
-    color: inherit;
-    text-decoration: none;
-  }
-  .player-link:hover strong {
-    color: var(--color-brand, #8db34b);
-    text-decoration: underline;
-  }
-  .unfollow-btn {
-    background: rgba(255,80,80,.12);
-    border: 1px solid rgba(255,80,80,.2);
-    border-radius: 6px;
-    color: #e07070;
-    padding: 3px 8px;
-    cursor: pointer;
-    font-size: .8rem;
-    transition: background .15s;
-  }
-  .unfollow-btn:hover:not(:disabled) { background: rgba(255,80,80,.25); }
-  .unfollow-btn:disabled { opacity: .4; cursor: default; }
-</style>
