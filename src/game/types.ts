@@ -1,4 +1,4 @@
-import type { EngineConfig, InputFrame } from '$lib/engine/types';
+import type { EngineConfig, InputFrame } from '../lib/engine/types';
 
 export type PowerUpType = 'shield' | 'double_fire' | 'double_score';
 

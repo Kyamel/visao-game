@@ -1,4 +1,7 @@
-<!doctype html>
+import { resolve } from 'node:path';
+import { defineConfig } from 'vite';
+
+const standaloneHtml = `<!doctype html>
 <html lang="pt-BR">
   <head>
     <meta charset="UTF-8" />
@@ -72,6 +75,7 @@
         font-size: 18px;
       }
     </style>
+    <script src="./assets/standalone.js" defer></script>
   </head>
   <body>
     <div class="shell" id="game-shell">
@@ -80,7 +84,44 @@
         ⛶
       </button>
     </div>
-
-    <script type="module" src="./standalone.ts"></script>
   </body>
 </html>
+`;
+
+export default defineConfig({
+  base: './',
+  publicDir: 'static',
+  resolve: {
+    alias: {
+      $lib: resolve(__dirname, 'src/lib')
+    }
+  },
+  plugins: [
+    {
+      name: 'standalone-html-emitter',
+      generateBundle() {
+        this.emitFile({
+          type: 'asset',
+          fileName: 'index.html',
+          source: standaloneHtml
+        });
+      }
+    }
+  ],
+  build: {
+    outDir: 'standalone-dist',
+    emptyOutDir: true,
+    lib: {
+      entry: resolve(__dirname, 'src/game/standalone.ts'),
+      formats: ['iife'],
+      name: 'VisaoGameStandalone',
+      fileName: () => 'standalone.js'
+    },
+    rollupOptions: {
+      output: {
+        entryFileNames: 'assets/standalone.js',
+        inlineDynamicImports: true
+      }
+    }
+  }
+});

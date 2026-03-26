@@ -1,14 +1,11 @@
 // $lib/game/createSpaceRunner.ts
-import type { GameHostCallbacks } from './types';
+import { mountSpaceRunner, type GameHandle, type GameHostOptions } from './mountSpaceRunner';
 
-export type GameHandle = {
-  destroy: () => void;
-  restart: () => void;
-};
+export type { GameHandle, GameHostOptions } from './mountSpaceRunner';
 
 export async function createSpaceRunner(
   container: HTMLElement,
-  callbacks: GameHostCallbacks = {}
+  options: GameHostOptions = {}
 ): Promise<GameHandle> {
   const [
     { default: Phaser },
@@ -26,28 +23,9 @@ export async function createSpaceRunner(
     import('./config')
   ]);
 
-  const phaserGame = new Phaser.Game({
-    type: Phaser.AUTO,
-    parent: container,
-    width: GAME_WIDTH,
-    height: GAME_HEIGHT,
-    backgroundColor: '#07111f',
-    dom: {
-      createContainer: true
-    },
-    scale: {
-      mode: Phaser.Scale.FIT,
-      autoCenter: Phaser.Scale.NO_CENTER
-    },
-    scene: [BootScene, StartScene, GameScene, GameOverScene]
-  });
-
-  if (callbacks.onGameOver) {
-    phaserGame.registry.set('__hostOnGameOver', callbacks.onGameOver);
-  }
-
-  return {
-    destroy: () => phaserGame.destroy(true),
-    restart: () => phaserGame.scene.start('game')
-  };
+  return mountSpaceRunner(
+    container,
+    { Phaser, GAME_WIDTH, GAME_HEIGHT, BootScene, StartScene, GameScene, GameOverScene },
+    options
+  );
 }
