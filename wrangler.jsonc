@@ -30,7 +30,7 @@
 		{
 			"binding": "D1",
 			"database_name": "visao-game-db",
-			"database_id": "your-database-id-here",
+			"database_id": "6164afa1-0658-474d-981f-c47ff7c50d13",
 			"migrations_dir": "drizzle"
 		}
 	]

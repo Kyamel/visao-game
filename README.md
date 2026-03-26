@@ -44,3 +44,10 @@ You can preview the production build with `npm run preview`.
 ## Paraglide Issue
 
 // @ts-ignore - Cloudflare Request type mismatch
+
+# Deplpoy
+```sh
+npm run build
+npx wrangler d1 migrations apply visao-game-db --remote
+npx wrangler deploy
+```
