@@ -6,12 +6,34 @@ import { RankingRepository } from '../repositories/ranking-repository';
 import { hashToken } from '../antiabuse/fingerprint';
 import { checkScoreSanity } from '../antiabuse/score-rules';
 import { compareClaimToSimulation, validateRun } from '../engine/validator';
+import { logRunValidation, summarizeInputs } from '../debug/run-validation-log';
 import type { SubmitRunInput } from '../validation/submit-run.schema';
 import type { SubmitRunResponse } from '../dto/run.dto';
 import { ENGINE_VERSION, type EngineConfig } from '../engine/types';
 
 export async function submitRunService(db: Db, input: SubmitRunInput): Promise<SubmitRunResponse> {
 	const { runId, submitToken, finalTick, inputs, playerInfo, clientSummary } = input;
+	const startedAt = performance.now();
+
+	const claim = {
+		finalTick,
+		score: clientSummary.score,
+		durationMs: clientSummary.durationMs,
+		reason: clientSummary.reason
+	} as const;
+
+	logRunValidation({
+		runId,
+		event: 'run_submit_received',
+		claim,
+		inputs: summarizeInputs(inputs),
+		player: {
+			playerId: input.playerId ?? null,
+			name: playerInfo.name,
+			course: playerInfo.course,
+			emailPresent: Boolean(playerInfo.email)
+		}
+	});
 
 	const run = await RunRepository.findPendingById(db, runId);
 	if (!run) throw error(400, 'Invalid runId or already submitted');
@@ -20,6 +42,15 @@ export async function submitRunService(db: Db, input: SubmitRunInput): Promise<S
 	if (tokenHash !== run.submit_token_hash) throw error(403, 'Invalid submit token');
 
 	if (run.engine_version !== ENGINE_VERSION) {
+		logRunValidation({
+			runId,
+			event: 'run_submit_rejected',
+			engineVersion: run.engine_version,
+			claim,
+			inputs: summarizeInputs(inputs),
+			reason: 'engine_version_mismatch',
+			totalMs: performance.now() - startedAt
+		});
 		return { success: false, validated: false };
 	}
 
@@ -28,28 +59,62 @@ export async function submitRunService(db: Db, input: SubmitRunInput): Promise<S
 		durationMs: clientSummary.durationMs,
 		startedAt: run.started_at
 	});
-	if (!sanity.ok) return { success: false, validated: false };
+	if (!sanity.ok) {
+		logRunValidation({
+			runId,
+			event: 'run_submit_rejected',
+			engineVersion: run.engine_version,
+			claim,
+			inputs: summarizeInputs(inputs),
+			reason: sanity.reason,
+			totalMs: performance.now() - startedAt
+		});
+		return { success: false, validated: false };
+	}
 
 	const config = JSON.parse(run.config_json) as EngineConfig;
+	const validationStartedAt = performance.now();
 
 	const validation = validateRun(
 		{ runId, seed: run.seed, engineVersion: run.engine_version, config },
 		inputs,
 		finalTick
 	);
-	if (!validation.valid) return { success: false, validated: false };
+	const validationMs = performance.now() - validationStartedAt;
+
+	if (!validation.valid) {
+		logRunValidation({
+			runId,
+			event: 'run_submit_rejected',
+			engineVersion: run.engine_version,
+			claim,
+			inputs: summarizeInputs(inputs),
+			reason: validation.reason,
+			validationMs,
+			totalMs: performance.now() - startedAt
+		});
+		return { success: false, validated: false };
+	}
 
 	const claimMatch = compareClaimToSimulation(
-		{
-			finalTick,
-			score: clientSummary.score,
-			durationMs: clientSummary.durationMs,
-			reason: clientSummary.reason
-		},
+		claim,
 		validation.result,
 		run.tick_rate || config.tickRate
 	);
-	if (!claimMatch.ok) return { success: false, validated: false };
+	if (!claimMatch.ok) {
+		logRunValidation({
+			runId,
+			event: 'run_submit_rejected',
+			engineVersion: run.engine_version,
+			claim,
+			inputs: summarizeInputs(inputs),
+			simulation: validation.result,
+			reason: claimMatch.reason,
+			validationMs,
+			totalMs: performance.now() - startedAt
+		});
+		return { success: false, validated: false };
+	}
 
 	const officialScore = validation.result.score;
 	const officialFinalTick = validation.result.finalTick;
@@ -102,6 +167,23 @@ export async function submitRunService(db: Db, input: SubmitRunInput): Promise<S
 	await PlayerRepository.updateBestScore(db, playerId, finalBest, player.play_count + 1);
 
 	const rank = (await RankingRepository.countAboveScore(db, finalBest)) + 1;
+
+	logRunValidation({
+		runId,
+		event: 'run_submit_validated',
+		engineVersion: run.engine_version,
+		claim,
+		inputs: summarizeInputs(inputs),
+		simulation: validation.result,
+		validationMs,
+		totalMs: performance.now() - startedAt,
+		player: {
+			playerId,
+			name,
+			course,
+			emailPresent: Boolean(email)
+		}
+	});
 
 	return {
 		success: true,
