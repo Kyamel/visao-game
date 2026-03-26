@@ -6,7 +6,7 @@
 <section class="hero-galaxy-bg">
 
   <!-- Decorative grid overlay -->
-  <div class="absolute inset-0 opacity-10"></div>
+  <div class="absolute inset-0 opacity-10 pointer-events-none"></div>
 
   <div class="relative container mx-auto px-4 py-20 lg:py-28">
     <div class="grid lg:grid-cols-2 gap-12 items-center">
