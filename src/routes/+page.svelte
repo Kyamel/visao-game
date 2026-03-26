@@ -1,84 +1,257 @@
+<script lang="ts">
+  import Button from '$lib/components/Button.svelte';
+  import Container from '$lib/components/Container.svelte';
+  import SectionHeading from '$lib/components/SectionHeading.svelte';
+
+  const highlightCards = [
+    {
+      label: 'Ranking geral',
+      title: 'Competição aberta',
+      sub: 'Qualquer estudante pode participar'
+    },
+    {
+      label: 'Ranking institucional',
+      title: '@ufop.edu.br',
+      sub: 'Verificado por e-mail universitário'
+    },
+    {
+      label: 'Por curso',
+      title: '4 cursos disputando',
+      sub: 'Eng. Computação, Produção, Elétrica e SI'
+    }
+  ];
+
+  const campaignSteps = [
+    {
+      icon: '🎮',
+      title: 'Jogue',
+      desc: 'Use as setas do teclado para mover sua nave e destrua inimigos. O jogo fica progressivamente mais difícil.'
+    },
+    {
+      icon: '🏆',
+      title: 'Pontue',
+      desc: 'Acumule pontos destruindo inimigos e sobrevivendo. Colete power-ups para multiplicar seu score.'
+    },
+    {
+      icon: '⚔️',
+      title: 'Dispute',
+      desc: 'Salve seu score no ranking e compare com outros estudantes. Verifique seu e-mail UFOP para o ranking institucional.'
+    }
+  ];
+</script>
+
 <svelte:head>
   <title>Visão Júnior Challenge — Campanha de Recrutamento</title>
 </svelte:head>
 
-<!-- Hero -->
-<section class="hero-galaxy-bg">
+<section class="hero">
+  <div class="hero__overlay"></div>
 
-  <!-- Decorative grid overlay -->
-  <div class="absolute inset-0 opacity-10"></div>
-
-  <div class="relative container mx-auto px-4 py-20 lg:py-28">
-    <div class="grid lg:grid-cols-2 gap-12 items-center">
-
-      <div>
-        <p class="text-xs font-extrabold tracking-widest uppercase text-[var(--color-brand)] mb-3">
-          Campanha de recrutamento · Visão Júnior
-        </p>
-        <h1 class="text-4xl lg:text-6xl font-black leading-[1.05] mb-5">
-          Prove seu valor<br />na batalha.
-        </h1>
-        <p class="text-white/75 text-lg max-w-md mb-8 leading-relaxed">
+  <Container width="wide">
+    <div class="hero__inner">
+      <div class="hero__copy">
+        <p class="hero__eyebrow">Campanha de recrutamento · Visão Júnior</p>
+        <h1>Prove seu valor na batalha.</h1>
+        <p class="hero__text">
           Destrua inimigos, enfrente o boss e coloque seu nome no ranking.
           Os melhores de cada curso entram no radar da Visão Júnior.
         </p>
-        <div class="flex flex-wrap gap-3">
-          <a href="/play"
-             class="inline-flex items-center gap-2 px-7 py-3.5 rounded-full bg-[var(--color-brand)] hover:bg-[var(--color-brand-hover)] text-[#07110c] font-extrabold transition-colors text-base">
-            Jogar agora →
-          </a>
-          <a href="/leaderboard"
-             class="inline-flex items-center gap-2 px-7 py-3.5 rounded-full border border-white/20 hover:bg-white/10 font-bold transition-colors text-base">
-            Ver ranking
-          </a>
+
+        <div class="hero__actions">
+          <Button href="/play" size="xl">Jogar agora →</Button>
+          <Button href="/leaderboard" variant="ghost" size="xl">Ver ranking</Button>
         </div>
       </div>
 
-      <!-- Stats cards -->
-      <div class="grid gap-4">
-        {#each [
-          { label: 'Ranking geral', title: 'Competição aberta', sub: 'Qualquer estudante pode participar' },
-          { label: 'Ranking institucional', title: '@ufop.edu.br', sub: 'Verificado por e-mail universitário' },
-          { label: 'Por curso', title: '4 cursos disputando', sub: 'Eng. Computação · Produção · Elétrica · SI' },
-        ] as card (card.label)}
-          <div class="rounded-2xl border border-white/8 bg-white/4 backdrop-blur-sm px-5 py-4"
-               style="background:rgba(141,179,75,0.05)">
-            <p class="text-[var(--color-brand)] text-xs font-bold uppercase tracking-widest mb-1">{card.label}</p>
-            <p class="font-extrabold text-lg">{card.title}</p>
-            <p class="text-white/50 text-sm mt-0.5">{card.sub}</p>
-          </div>
+      <div class="hero__cards">
+        {#each highlightCards as card (card.label)}
+          <article class="hero-card">
+            <p class="hero-card__label">{card.label}</p>
+            <p class="hero-card__title">{card.title}</p>
+            <p class="hero-card__text">{card.sub}</p>
+          </article>
         {/each}
       </div>
-
     </div>
-  </div>
+  </Container>
 </section>
 
-<!-- About -->
-<section class="py-16" style="background:var(--color-surface)">
-  <div class="container mx-auto px-4">
-    <div class="max-w-2xl mx-auto text-center mb-12">
-      <p class="text-xs font-extrabold tracking-widest uppercase text-[var(--color-brand)] mb-2">Sobre</p>
-      <h2 class="text-3xl lg:text-4xl font-black text-[var(--color-text)] mb-4">O que é a Visão Júnior Challenge?</h2>
-      <p class="text-[var(--color-muted)] leading-relaxed">
-        Uma competição gamificada onde estudantes de engenharia e sistemas de informação
-        disputam a maior pontuação em um jogo de navinha — a melhor forma de mostrar
-        foco, raciocínio rápido e determinação, qualidades que a Visão Júnior busca.
-      </p>
-    </div>
+<section class="about">
+  <Container>
+    <SectionHeading
+      eyebrow="Sobre"
+      title="O que é a Visão Júnior Challenge?"
+      description="Uma competição gamificada onde estudantes de engenharia e sistemas de informação disputam a maior pontuação em um jogo de navinha. A melhor forma de mostrar foco, raciocínio rápido e determinação."
+      align="center"
+      level={2}
+    />
 
-    <div class="grid md:grid-cols-3 gap-6">
-      {#each [
-        { icon: '🎮', title: 'Jogue', desc: 'Use as setas do teclado para mover sua nave e destrua inimigos. O jogo fica progressivamente mais difícil.' },
-        { icon: '🏆', title: 'Pontue', desc: 'Acumule pontos destruindo inimigos e sobrevivendo. Colete power-ups para multiplicar seu score.' },
-        { icon: '⚔️', title: 'Dispute', desc: 'Salve seu score no ranking e compare com outros estudantes. Verifique seu e-mail UFOP para o ranking institucional.' },
-      ] as step (step.title)}
-        <div class="rounded-2xl border border-[var(--color-border)] p-6" style="background:var(--color-surface-raise)">
-          <div class="text-3xl mb-3">{step.icon}</div>
-          <h3 class="font-extrabold text-lg text-[var(--color-text)] mb-2">{step.title}</h3>
-          <p class="text-[var(--color-muted)] text-sm leading-relaxed">{step.desc}</p>
-        </div>
+    <div class="about__grid">
+      {#each campaignSteps as step (step.title)}
+        <article class="about-card">
+          <div class="about-card__icon">{step.icon}</div>
+          <h3>{step.title}</h3>
+          <p>{step.desc}</p>
+        </article>
       {/each}
     </div>
-  </div>
+  </Container>
 </section>
+
+<style>
+  .hero {
+    position: relative;
+    min-height: 80vh;
+    overflow: hidden;
+    background-color: var(--color-bg);
+    background-image:
+      linear-gradient(135deg, rgba(12, 17, 10, 0.84) 0%, rgba(13, 26, 6, 0.42) 100%),
+      url('/assets/images/bg-galaxy.png');
+    background-size: cover;
+    background-position: 90% 60%;
+  }
+
+  .hero__overlay {
+    position: absolute;
+    inset: 0;
+    opacity: 0.12;
+    background-image:
+      linear-gradient(var(--color-white-alpha-8) 1px, transparent 1px),
+      linear-gradient(90deg, var(--color-white-alpha-8) 1px, transparent 1px);
+    background-size: 48px 48px;
+    mask-image: radial-gradient(circle at center, black 35%, transparent 90%);
+  }
+
+  .hero__inner {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 48px;
+    align-items: center;
+    padding: 80px 0 112px;
+  }
+
+  .hero__copy {
+    display: grid;
+    gap: var(--space-lg);
+  }
+
+  .hero__eyebrow {
+    margin: 0;
+    color: var(--color-brand);
+    font-size: var(--text-xs);
+    font-weight: var(--fw-black);
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+  }
+
+  .hero h1 {
+    margin: 0;
+    font-size: clamp(3rem, 7vw, 5rem);
+    line-height: var(--leading-tight);
+  }
+
+  .hero__text {
+    margin: 0;
+    max-width: 32rem;
+    color: var(--color-white-alpha-75);
+    font-size: var(--text-lg);
+    line-height: var(--leading-relaxed);
+  }
+
+  .hero__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  .hero__cards {
+    display: grid;
+    gap: var(--space-md);
+  }
+
+  .hero-card {
+    border: 1px solid var(--color-white-alpha-8);
+    border-radius: var(--radius);
+    padding: 20px;
+    background: var(--color-brand-alpha-5);
+    backdrop-filter: blur(14px);
+  }
+
+  .hero-card__label,
+  .hero-card__title,
+  .hero-card__text {
+    margin: 0;
+  }
+
+  .hero-card__label {
+    margin-bottom: 4px;
+    color: var(--color-brand);
+    font-size: var(--text-xs);
+    font-weight: var(--fw-bold);
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+  }
+
+  .hero-card__title {
+    font-size: var(--text-lg);
+    font-weight: var(--fw-black);
+  }
+
+  .hero-card__text {
+    margin-top: 4px;
+    color: var(--color-white-alpha-50);
+    font-size: var(--text-sm);
+  }
+
+  .about {
+    padding: 64px 0;
+    background: var(--color-surface);
+  }
+
+  .about__grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--space-lg);
+  }
+
+  .about-card {
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius);
+    padding: var(--space-lg);
+    background: var(--color-surface-raise);
+  }
+
+  .about-card__icon {
+    margin-bottom: 12px;
+    font-size: 2rem;
+  }
+
+  .about-card h3 {
+    margin: 0 0 8px;
+    font-size: var(--text-lg);
+  }
+
+  .about-card p {
+    margin: 0;
+    color: var(--color-muted);
+    font-size: var(--text-sm);
+    line-height: var(--leading-relaxed);
+  }
+
+  @media (max-width: 900px) {
+    .hero__inner,
+    .about__grid {
+      grid-template-columns: 1fr;
+    }
+
+    .hero {
+      min-height: auto;
+      background-position: center;
+    }
+
+    .hero__inner {
+      padding: 64px 0 80px;
+    }
+  }
+</style>

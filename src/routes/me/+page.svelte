@@ -1,33 +1,32 @@
 <script lang="ts">
+  import Button from '$lib/components/Button.svelte';
+  import PageSection from '$lib/components/PageSection.svelte';
+  import Panel from '$lib/components/Panel.svelte';
+  import SectionHeading from '$lib/components/SectionHeading.svelte';
+  import StatGrid from '$lib/components/StatGrid.svelte';
+  import RunHistoryTable from '$lib/components/RunHistoryTable.svelte';
+  import StatusChip from '$lib/components/StatusChip.svelte';
   import { COURSE_LABELS } from '$lib/constants';
-  import type { MeResponse } from '$lib/types';
+  import type { PlayerProfile, PaginatedRuns } from '$lib/types';
 
-  interface ProfileData extends MeResponse {
-    playerName: string;
-  }
-
-  let profile = $state<ProfileData | null>(null);
+  let playerId = $state<string | null>(null);
+  let profile = $state<PlayerProfile | null>(null);
   let loading = $state(true);
   let errorMsg = $state('');
 
-  async function load() {
+  let runs = $state<PaginatedRuns | null>(null);
+  let runsLoading = $state(false);
+  let runsError = $state('');
+  let runsPage = $state(1);
+
+  async function loadProfile() {
+    if (!playerId) { loading = false; return; }
     loading = true;
     errorMsg = '';
     try {
-      const stored = localStorage.getItem('vj_last_run');
-      if (!stored) { profile = null; return; }
-
-      const { runId, playerName, course } = JSON.parse(stored) as {
-        runId: string;
-        playerName: string;
-        course: string;
-      };
-
-      const res = await fetch(`/api/leaderboard/me?runId=${encodeURIComponent(runId)}`);
+      const res = await fetch(`/api/player/${playerId}`);
       if (!res.ok) throw new Error(`Erro ${res.status}`);
-
-      const data: MeResponse = await res.json();
-      profile = { ...data, playerName, course: data.course ?? course };
+      profile = await res.json() as PlayerProfile;
     } catch (err) {
       errorMsg = err instanceof Error ? err.message : 'Falha inesperada';
     } finally {
@@ -35,64 +34,161 @@
     }
   }
 
-  $effect(() => { load(); });
+  async function loadRuns() {
+    if (!playerId) return;
+    runsLoading = true;
+    runsError = '';
+    try {
+      const res = await fetch(`/api/player/${playerId}/runs?page=${runsPage}`);
+      if (!res.ok) throw new Error(`Erro ${res.status}`);
+      runs = await res.json() as PaginatedRuns;
+    } catch (err) {
+      runsError = err instanceof Error ? err.message : 'Falha inesperada';
+    } finally {
+      runsLoading = false;
+    }
+  }
+
+  function fmtDuration(secs: number) {
+    const h = Math.floor(secs / 3600);
+    const m = Math.floor((secs % 3600) / 60);
+    if (h > 0) return `${h}h ${m}m`;
+    if (m > 0) return `${m}m ${secs % 60}s`;
+    return `${secs}s`;
+  }
+
+  const stats = $derived(profile ? [
+    { value: `#${profile.rankGeral}`,                                 label: 'Rank geral'  },
+    { value: profile.bestScore.toLocaleString('pt-BR'),               label: 'Melhor score' },
+    { value: Math.round(profile.avgScore).toLocaleString('pt-BR'),    label: 'Score médio'  },
+    { value: fmtDuration(profile.totalPlaytimeSecs),                  label: 'Tempo total'  },
+    { value: String(profile.playCount),                               label: 'Partidas'     },
+  ] : []);
+
+  $effect(() => {
+    playerId = localStorage.getItem('vj_player_id');
+    loadProfile();
+    loadRuns();
+  });
+
+  $effect(() => {
+    void runsPage;
+    loadRuns();
+  });
 </script>
 
 <svelte:head>
   <title>Meu perfil — Visão Júnior</title>
 </svelte:head>
 
-<section class="section container">
-  <div class="section-heading">
-    <div>
-      <p class="eyebrow">Meu perfil</p>
-      <h1>Seu resultado na campanha.</h1>
-      <p>Seu último score registrado e posição no ranking.</p>
-    </div>
-  </div>
+<PageSection>
+  <SectionHeading
+    eyebrow="Meu perfil"
+    title="Seu resultado na campanha."
+    description="Seu último score registrado e posição no ranking."
+  />
 
   {#if loading}
-    <div class="panel"><p>Carregando perfil…</p></div>
+    <Panel><p class="muted">Carregando perfil…</p></Panel>
   {:else if errorMsg}
-    <div class="panel" style="border-color:rgba(255,80,80,.3)"><p style="color:#c0392b">{errorMsg}</p></div>
-  {:else if !profile}
-    <div class="panel">
-      <p>Você ainda não jogou ou não salvou um score.
-        <a href="/play" class="btn btn--primary" style="margin-left:12px">Jogar agora →</a>
-      </p>
-    </div>
+    <Panel variant="error"><p class="danger">{errorMsg}</p></Panel>
+  {:else if !playerId || !profile}
+    <Panel>
+      <div class="empty-state">
+        <p>Você ainda não jogou ou não salvou um score.</p>
+        <Button href="/play">Jogar agora →</Button>
+      </div>
+    </Panel>
   {:else}
-    <div class="panel">
-      <div class="profile-head">
-        <div>
-          <h2>{profile.name ?? profile.playerName}</h2>
-          <p style="color:var(--color-muted); margin:4px 0 0">
-            {COURSE_LABELS[profile.course] ?? profile.course}
-          </p>
-          <div class="stats-inline">
-            <span class="chip chip--verified">Rank geral #{profile.rankGeral}</span>
-            {#if profile.rankVerificado}
-              <span class="chip chip--verified">Rank UFOP #{profile.rankVerificado}</span>
-            {/if}
-            <span class="chip">
-              Melhor score {(profile.bestScore ?? 0).toLocaleString('pt-BR')}
-            </span>
-          </div>
-        </div>
+    <Panel>
+      <h2 class="profile-name">{profile.name}</h2>
+      <div class="identity-line">
+        <p class="course">
+          {COURSE_LABELS[profile.course as keyof typeof COURSE_LABELS] ?? profile.course}
+        </p>
+        {#if profile.verified}
+          <StatusChip variant="verified">Institucional UFOP</StatusChip>
+        {/if}
+      </div>
+
+      <StatGrid {stats} />
+
+      <div class="actions">
+        <Button href="/following" variant="secondary">👥 Seguindo</Button>
+        <Button href="/player/{playerId}" variant="secondary">Ver perfil público</Button>
       </div>
 
       {#if !profile.verified}
-        <div class="session-card">
+        <div class="upsell">
           <p>
             <strong>Quer aparecer no ranking institucional?</strong>
-            Jogue com seu e-mail <code style="color:var(--color-brand)">@ufop.edu.br</code>
-            para competir no ranking da UFOP.
+            Jogue com seu e-mail <code>@ufop.edu.br</code> para competir no ranking da UFOP.
           </p>
-          <a href="/play" class="btn btn--primary" style="margin-top:10px; display:inline-flex">
-            Jogar e verificar e-mail
-          </a>
+          <Button href="/play">Jogar e verificar e-mail</Button>
         </div>
       {/if}
-    </div>
+    </Panel>
+
+    <Panel>
+      <h3 class="section-title">Histórico de partidas</h3>
+      <RunHistoryTable
+        {runs}
+        page={runsPage}
+        loading={runsLoading}
+        error={runsError}
+        onPageChange={(p) => runsPage = p}
+      />
+    </Panel>
   {/if}
-</section>
+</PageSection>
+
+<style>
+  .muted  { color: var(--color-muted); }
+  .danger { color: var(--color-danger); }
+
+  .empty-state {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-md);
+  }
+
+  .empty-state p,
+  .upsell p {
+    margin: 0;
+  }
+
+  .profile-name {
+    margin: 0;
+  }
+
+  .identity-line {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-sm);
+    margin-top: var(--space-xs);
+  }
+
+  .course { color: var(--color-muted); margin: 0; }
+
+  .actions {
+    display: flex;
+    gap: var(--space-sm);
+    flex-wrap: wrap;
+    margin-top: var(--space-md);
+  }
+
+  .upsell {
+    margin-top: var(--space-md);
+    display: grid;
+    gap: var(--space-md);
+    border-radius: var(--radius);
+    background: var(--color-surface-alt);
+    padding: var(--space-md);
+  }
+  .upsell code { color: var(--color-brand); }
+
+  .section-title { margin: 0 0 var(--space-md); }
+</style>

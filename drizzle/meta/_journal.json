@@ -8,6 +8,34 @@
       "when": 1774294251722,
       "tag": "0000_needy_switch",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "6",
+      "when": 1742774400000,
+      "tag": "0001_architecture_refactor",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1774400774319,
+      "tag": "0002_yummy_piledriver",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "6",
+      "when": 1774479141590,
+      "tag": "0003_flowery_guardian",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "6",
+      "when": 1774482600000,
+      "tag": "0005_add_follows",
+      "breakpoints": true
     }
   ]
 }

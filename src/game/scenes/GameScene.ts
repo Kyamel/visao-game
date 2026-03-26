@@ -1,0 +1,480 @@
+// $lib/game/scenes/GameScene.ts
+//
+// Renderer puro da engine determinística.
+// TODA a lógica de jogo (colisões, spawns, score, power-ups, boss) está em step.ts.
+// GameScene lê o teclado, avança a engine, e renderiza o EngineFrame resultante.
+
+import Phaser from 'phaser';
+import { GAME_WIDTH, GAME_HEIGHT } from '../config';
+import { BOSS_SCORE_STEP } from '$lib/engine/constants';
+import { createEngineSession } from '$lib/engine/session';
+import { InputBits } from '$lib/engine/types';
+import type { EngineSession } from '$lib/engine/session';
+import type { EngineFrame, EngineEvent, RunContext } from '$lib/engine/types';
+import type { StartRunResponse, GameOverData } from '../types';
+import { startRun } from '../services';
+import { syncPool, enemyTexture, powerUpTexture } from '../rendering';
+import type { SpritePool } from '../rendering';
+
+export class GameScene extends Phaser.Scene {
+  // Engine - fonte de verdade do jogo
+  private session: EngineSession | null = null;
+
+  // Estado da cena
+  private isWaitingForRun = true;
+  private isGameOver = false;
+  private isPaused = false;
+
+  // Background
+  private stars!: Phaser.GameObjects.TileSprite;
+
+  // Player
+  private playerSprite!: Phaser.GameObjects.Image;
+  private shieldCircle!: Phaser.GameObjects.Arc;
+
+  // Pools de entidades - sincronizados com engine IDs a cada frame
+  private enemyPool: SpritePool = new Map();
+  private playerBulletPool: SpritePool = new Map();
+  private enemyBulletPool: SpritePool = new Map();
+  private powerUpPool: SpritePool = new Map();
+
+  // HUD
+  private hudScore!: Phaser.GameObjects.Text;
+  private hudLives!: Phaser.GameObjects.Text;
+  private hudBoss!: Phaser.GameObjects.Text;
+  private hudStatus!: Phaser.GameObjects.Text;
+  private pauseBtn!: Phaser.GameObjects.Text;
+  private bossBarFrame!: Phaser.GameObjects.Rectangle;
+  private bossBarFill!: Phaser.GameObjects.Rectangle;
+
+  // Pause overlay
+  private pauseOverlay?: Phaser.GameObjects.Container;
+
+  // Input
+  private cursors!: Phaser.Types.Input.Keyboard.CursorKeys;
+
+  // Dados da run
+  private runMeta: StartRunResponse | null = null;
+
+  // UI transiente (loading / erro)
+  private loadingText?: Phaser.GameObjects.Text;
+  private errorText?: Phaser.GameObjects.Text;
+  private retryZone?: Phaser.GameObjects.Zone;
+  private retryText?: Phaser.GameObjects.Text;
+  private retryBg?: Phaser.GameObjects.Graphics;
+
+  // Visibility handler (armazenado para poder remover no shutdown)
+  private onVisibilityChange = () => {
+    if (document.hidden && !this.isPaused && !this.isGameOver && !this.isWaitingForRun) {
+      this.togglePause();
+    }
+  };
+
+  constructor() {
+    super('game');
+  }
+
+  create() {
+    this.isWaitingForRun = true;
+    this.isGameOver = false;
+    this.isPaused = false;
+    this.session = null;
+
+    // Limpa pools de uma run anterior
+    this.enemyPool.clear();
+    this.playerBulletPool.clear();
+    this.enemyBulletPool.clear();
+    this.powerUpPool.clear();
+
+    // Background
+    this.stars = this.add
+      .tileSprite(GAME_WIDTH / 2, GAME_HEIGHT / 2, GAME_WIDTH, GAME_HEIGHT, 'starfield')
+      .setAlpha(0.92)
+      .setDepth(0);
+
+    // Shield visual (circulo em volta do jogador)
+    this.shieldCircle = this.add
+      .circle(0, 0, 34, 0x4488ff, 0.28)
+      .setDepth(9)
+      .setVisible(false);
+
+    // Player sprite
+    this.playerSprite = this.add
+      .image(GAME_WIDTH / 2, GAME_HEIGHT - 120, 'player')
+      .setDepth(10);
+
+    // HUD
+    this.createHud();
+
+    // Input
+    this.cursors = this.input.keyboard!.createCursorKeys();
+
+    // Pause via spacebar
+    this.input.keyboard!.on('keydown-SPACE', () => this.togglePause());
+
+    // Auto-pause on page hide
+    document.addEventListener('visibilitychange', this.onVisibilityChange);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      document.removeEventListener('visibilitychange', this.onVisibilityChange);
+    });
+
+    // Inicia run via API
+    this.showLoadingState('Iniciando run...');
+    void this.beginRun();
+  }
+
+  private async beginRun() {
+    try {
+      this.runMeta = await startRun();
+
+      const ctx: RunContext = {
+        runId: this.runMeta.runId,
+        seed: this.runMeta.seed,
+        engineVersion: this.runMeta.engineVersion,
+        config: this.runMeta.config
+      };
+
+      this.session = createEngineSession(ctx);
+
+      this.isWaitingForRun = false;
+      this.isGameOver = false;
+
+      this.hideTransientUi();
+      this.playMusic();
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'Falha ao iniciar a run.';
+      this.showErrorState(message);
+    }
+  }
+
+  update() {
+    this.stars.tilePositionY -= 1.4;
+
+    if (this.isWaitingForRun || this.isGameOver || !this.session || this.isPaused) return;
+
+    // Lê input do teclado -> bitmask da engine
+    const buttons = this.readButtons();
+
+    // Avança a simulação um tick
+    const frame = this.session.step(buttons);
+
+    // Renderiza o frame
+    this.renderFrame(frame);
+
+    // Dispara efeitos visuais e sons pelos EngineEvents
+    for (const ev of frame.events) {
+      this.handleEvent(ev);
+    }
+
+    // Fim de jogo
+    if (frame.endReason !== 'running') {
+      this.isGameOver = true;
+      this.doGameOver(frame);
+    }
+  }
+
+  // Pause
+
+  private togglePause() {
+    if (this.isGameOver || this.isWaitingForRun) return;
+
+    this.isPaused = !this.isPaused;
+    this.pauseBtn.setText(this.isPaused ? '▶' : '⏸');
+
+    const bgm = this.sound.get('bgm');
+
+    if (this.isPaused) {
+      if (bgm?.isPlaying) bgm.pause();
+      this.showPauseOverlay();
+    } else {
+      if (bgm && !bgm.isPlaying) bgm.resume();
+      this.pauseOverlay?.destroy();
+      this.pauseOverlay = undefined;
+    }
+  }
+
+  private showPauseOverlay() {
+    const cx = GAME_WIDTH / 2;
+    const cy = GAME_HEIGHT / 2;
+
+    const bg = this.add.rectangle(cx, cy, GAME_WIDTH, GAME_HEIGHT, 0x040a14, 0.7).setDepth(40);
+    const title = this.add
+      .text(cx, cy - 20, 'PAUSADO', {
+        fontFamily: 'Arial',
+        fontSize: '28px',
+        fontStyle: 'bold',
+        color: '#ddecc8'
+      })
+      .setOrigin(0.5)
+      .setDepth(41);
+    const hint = this.add
+      .text(cx, cy + 20, 'Clique em ⏸ para continuar', {
+        fontFamily: 'Arial',
+        fontSize: '13px',
+        color: '#8aaa6e'
+      })
+      .setOrigin(0.5)
+      .setDepth(41);
+
+    this.pauseOverlay = this.add.container(0, 0, [bg, title, hint]).setDepth(40);
+  }
+
+  // Input
+
+  private readButtons(): number {
+    let b = 0;
+    if (this.cursors.left.isDown)  b |= InputBits.Left;
+    if (this.cursors.right.isDown) b |= InputBits.Right;
+    if (this.cursors.up.isDown)    b |= InputBits.Up;
+    if (this.cursors.down.isDown)  b |= InputBits.Down;
+    return b;
+  }
+
+  // Rendering
+
+  private renderFrame(frame: EngineFrame) {
+    // Player
+    this.playerSprite.setPosition(frame.player.x, frame.player.y);
+    this.shieldCircle
+      .setPosition(frame.player.x, frame.player.y)
+      .setVisible(frame.player.shieldActive);
+
+    // Flash de invencibilidade - alterna alpha a cada 4 ticks
+    this.playerSprite.setAlpha(
+      frame.player.invincible && frame.tick % 8 < 4 ? 0.35 : 1
+    );
+
+    // Entidades - sincroniza pools com IDs da engine
+    syncPool(this, this.enemyPool, frame.enemies, (e) => enemyTexture(e.kind), 8);
+    syncPool(this, this.playerBulletPool, frame.playerBullets, 'playerBullet', 7);
+    syncPool(this, this.enemyBulletPool, frame.enemyBullets, 'enemyBullet', 7);
+    syncPool(this, this.powerUpPool, frame.powerUps, (p) => powerUpTexture(p.kind), 8);
+
+    // HUD
+    this.hudScore.setText(`Score: ${Math.floor(frame.score)}`);
+    this.hudLives.setText(`Vidas: ${frame.player.lives}`);
+
+    const boss = frame.enemies.find((e) => e.kind === 'boss');
+    if (boss) {
+      this.hudBoss.setText('Boss ativo!');
+      this.bossBarFrame.setVisible(true);
+      this.bossBarFill.setVisible(true);
+      this.bossBarFill.width =
+        (GAME_WIDTH - 40) * Phaser.Math.Clamp(boss.hp / boss.maxHp, 0, 1);
+    } else {
+      this.hudBoss.setText(`Boss em ${frame.nextBossScore}`);
+      this.bossBarFrame.setVisible(false);
+      this.bossBarFill.setVisible(false);
+    }
+
+    const buffs: string[] = [];
+    if (frame.player.shieldActive)      buffs.push('escudo');
+    if (frame.player.doubleFireActive)  buffs.push('tiro 2×');
+    if (frame.player.doubleScoreActive) buffs.push('score 2×');
+    this.hudStatus.setText(`Buffs: ${buffs.length ? buffs.join(' · ') : '—'}`);
+  }
+
+  //Eventos - sons e efeitos visuais
+
+  private handleEvent(ev: EngineEvent) {
+    switch (ev.kind) {
+      case 'shot':
+        this.sound.play('shoot', { volume: 0.12 });
+        break;
+
+      case 'player_hit':
+        this.sound.play('hit', { volume: 0.22 });
+        this.cameras.main.shake(90, 0.007);
+        break;
+
+      case 'enemy_destroyed': {
+        this.sound.play('explosion', { volume: ev.enemyKind === 'boss' ? 0.38 : 0.22 });
+        const r = ev.enemyKind === 'boss' ? 32 : 16;
+        const circle = this.add.circle(ev.x, ev.y, r, 0xff83cf, 0.8).setDepth(20);
+        this.tweens.add({
+          targets: circle,
+          alpha: 0,
+          scaleX: 2.5,
+          scaleY: 2.5,
+          duration: 220,
+          ease: 'Power2',
+          onComplete: () => circle.destroy()
+        });
+        break;
+      }
+
+      case 'powerup_collected':
+        this.sound.play('pickup', { volume: 0.2 });
+        break;
+
+      case 'boss_spawned':
+        this.sound.play('boss', { volume: 0.24 });
+        break;
+    }
+  }
+
+  // Fim de jogo
+
+  private doGameOver(frame: EngineFrame) {
+    this.sound.get('bgm')?.stop();
+
+    if (!this.runMeta || !this.session) {
+      this.scene.start('start');
+      return;
+    }
+
+    const tickRate = this.runMeta.tickRate || 60;
+    const endReason =
+      frame.endReason === 'death' ? 'death'
+      : frame.endReason === 'timeout' ? 'timeout'
+      : 'finished';
+
+    const data: GameOverData = {
+      score: Math.floor(frame.score),
+      duration: Math.max(1, Math.floor(this.session.getTick() / tickRate)),
+      runId: this.runMeta.runId,
+      submitToken: this.runMeta.submitToken,
+      inputs: this.session.getInputLog(),
+      finalTick: this.session.getTick(),
+      endReason
+    };
+
+    this.scene.start('gameover', data);
+  }
+
+  // HUD
+
+  private createHud() {
+    const S: Phaser.Types.GameObjects.Text.TextStyle = {
+      fontFamily: 'Arial',
+      fontSize: '18px',
+      color: '#f0f7e4',
+      fontStyle: 'bold'
+    };
+
+    this.add
+      .rectangle(GAME_WIDTH / 2, 44, GAME_WIDTH - 30, 58, 0x0b1426, 0.72)
+      .setStrokeStyle(1, 0x8db34b, 0.3)
+      .setDepth(20);
+
+    this.hudScore = this.add.text(24, 24, 'Score: 0', S).setDepth(21);
+    this.hudLives = this.add
+      .text(24, 48, 'Vidas: 3', { ...S, fontSize: '14px' })
+      .setDepth(21);
+    this.hudBoss = this.add
+      .text(GAME_WIDTH - 24, 24, `Boss em ${BOSS_SCORE_STEP}`, {
+        ...S,
+        fontSize: '14px'
+      })
+      .setOrigin(1, 0)
+      .setDepth(21);
+    this.hudStatus = this.add
+      .text(GAME_WIDTH - 24, 46, 'Buffs: —', {
+        fontFamily: 'Arial',
+        fontSize: '12px',
+        color: '#b5d0a0'
+      })
+      .setOrigin(1, 0)
+      .setDepth(21);
+
+    // Pause button — centro do HUD
+    this.pauseBtn = this.add
+      .text(GAME_WIDTH / 2, 36, '⏸', {
+        fontFamily: 'Arial',
+        fontSize: '20px',
+        color: '#ddecc8'
+      })
+      .setOrigin(0.5)
+      .setDepth(22)
+      .setInteractive({ useHandCursor: true })
+      .on('pointerover', () => this.pauseBtn.setAlpha(0.7))
+      .on('pointerout', () => this.pauseBtn.setAlpha(1))
+      .on('pointerup', () => this.togglePause());
+
+    this.bossBarFrame = this.add
+      .rectangle(GAME_WIDTH / 2, 82, GAME_WIDTH - 40, 10)
+      .setStrokeStyle(1, 0xff8ed8, 0.55)
+      .setDepth(21)
+      .setVisible(false);
+
+    this.bossBarFill = this.add
+      .rectangle(20, 82, GAME_WIDTH - 40, 8, 0xff8ed8, 0.9)
+      .setOrigin(0, 0.5)
+      .setDepth(21)
+      .setVisible(false);
+  }
+
+  // UI transiente (loading / erro)
+
+  private showLoadingState(message: string) {
+    this.hideTransientUi();
+    this.loadingText = this.add
+      .text(GAME_WIDTH / 2, GAME_HEIGHT / 2, message, {
+        fontFamily: 'Arial',
+        fontSize: '18px',
+        color: '#ddecc8'
+      })
+      .setOrigin(0.5)
+      .setDepth(50);
+  }
+
+  private showErrorState(message: string) {
+    this.hideTransientUi();
+
+    this.errorText = this.add
+      .text(GAME_WIDTH / 2, GAME_HEIGHT / 2 - 28, message, {
+        fontFamily: 'Arial',
+        fontSize: '15px',
+        color: '#ff8a8a',
+        align: 'center',
+        wordWrap: { width: GAME_WIDTH - 80 }
+      })
+      .setOrigin(0.5)
+      .setDepth(50);
+
+    this.retryBg = this.add.graphics().setDepth(50);
+    this.retryBg.fillStyle(0x7aa23c, 1);
+    this.retryBg.fillRoundedRect(GAME_WIDTH / 2 - 82, GAME_HEIGHT / 2 + 10, 164, 48, 999);
+
+    this.retryText = this.add
+      .text(GAME_WIDTH / 2, GAME_HEIGHT / 2 + 34, 'Tentar novamente', {
+        fontFamily: 'Arial',
+        fontSize: '15px',
+        fontStyle: 'bold',
+        color: '#07110c'
+      })
+      .setOrigin(0.5)
+      .setDepth(51);
+
+    this.retryZone = this.add
+      .zone(GAME_WIDTH / 2, GAME_HEIGHT / 2 + 34, 164, 48)
+      .setInteractive({ useHandCursor: true })
+      .setDepth(52);
+
+    this.retryZone.on('pointerup', () => {
+      void this.beginRun();
+    });
+  }
+
+  private hideTransientUi() {
+    this.loadingText?.destroy();
+    this.errorText?.destroy();
+    this.retryText?.destroy();
+    this.retryBg?.destroy();
+    this.retryZone?.destroy();
+
+    this.loadingText = undefined;
+    this.errorText = undefined;
+    this.retryText = undefined;
+    this.retryBg = undefined;
+    this.retryZone = undefined;
+  }
+
+  private playMusic() {
+    if (!this.sound.get('bgm')) {
+      this.sound.add('bgm', { loop: true, volume: 0.22 });
+    }
+    const bgm = this.sound.get('bgm');
+    if (bgm && !bgm.isPlaying) bgm.play();
+  }
+}

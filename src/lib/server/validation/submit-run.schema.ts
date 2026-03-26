@@ -1,0 +1,27 @@
+import { z } from 'zod';
+import { COURSES } from '$lib/constants';
+
+const inputFrameSchema = z.object({
+	tick: z.number().int().min(0),
+	buttons: z.number().int().min(0).max(15)
+});
+
+export const submitRunSchema = z.object({
+	runId: z.uuid(),
+	submitToken: z.uuid(),
+	finalTick: z.number().int().min(0),
+	inputs: z.array(inputFrameSchema),
+	playerId: z.uuid().nullable().optional(),
+	playerInfo: z.object({
+		name: z.string().min(1).max(64),
+		course: z.enum(COURSES),
+		email: z.email().nullable().optional()
+	}),
+	clientSummary: z.object({
+		score: z.number().int().min(0),
+		durationMs: z.number().int().min(0),
+		reason: z.enum(['death', 'finished', 'timeout'])
+	})
+});
+
+export type SubmitRunInput = z.infer<typeof submitRunSchema>;

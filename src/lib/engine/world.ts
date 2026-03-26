@@ -1,0 +1,77 @@
+import {
+	PLAYER_START_X,
+	PLAYER_START_Y,
+	PLAYER_LIVES,
+	BOSS_SCORE_STEP,
+	TICK_RATE,
+	WORLD_W,
+	WORLD_H
+} from './constants';
+import { createRng, cloneRng } from './rng';
+import type { WorldState, PlayerState } from './types';
+
+function initialPlayer(): PlayerState {
+	return {
+		x: PLAYER_START_X,
+		y: PLAYER_START_Y,
+		lives: PLAYER_LIVES,
+		invincibleUntilTick: 0,
+		shieldUntilTick: 0,
+		doubleFireUntilTick: 0,
+		doubleScoreUntilTick: 0,
+		lastShotTick: 0
+	};
+}
+
+/** Cria o WorldState inicial a partir de um seed hex (ex: "8a91d4c2") */
+export function createInitialWorld(seed: string): WorldState {
+	// Primeiro spawn após ~1s de grace period
+	const firstSpawnTick = TICK_RATE;
+
+	return {
+		tick: 0,
+		rng: createRng(seed),
+		nextId: 1,
+
+		player: initialPlayer(),
+		enemies: [],
+		playerBullets: [],
+		enemyBullets: [],
+		powerUps: [],
+
+		score: 0,
+		nextBossScore: BOSS_SCORE_STEP,
+
+		nextSpawnTick: firstSpawnTick,
+
+		endReason: 'running'
+	};
+}
+
+/**
+ * Snapshot profundo do WorldState — usado para checkpoints no replay.
+ * Usa JSON clone por simplicidade; a compressão acontece na camada de persistência.
+ */
+export function snapshotWorld(world: WorldState): WorldState {
+	return {
+		tick: world.tick,
+		rng: cloneRng(world.rng),
+		nextId: world.nextId,
+
+		player: { ...world.player },
+		enemies: world.enemies.map((e) => ({ ...e })),
+		playerBullets: world.playerBullets.map((b) => ({ ...b })),
+		enemyBullets: world.enemyBullets.map((b) => ({ ...b })),
+		powerUps: world.powerUps.map((p) => ({ ...p })),
+
+		score: world.score,
+		nextBossScore: world.nextBossScore,
+		nextSpawnTick: world.nextSpawnTick,
+		endReason: world.endReason
+	};
+}
+
+/** Informações mínimas do mundo necessárias para Phaser descrever o estado */
+export function worldBounds() {
+	return { width: WORLD_W, height: WORLD_H };
+}

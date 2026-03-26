@@ -1,13 +1,32 @@
 <script lang="ts">
   import { onDestroy, onMount } from 'svelte';
-  import type { GameHandle } from '$lib/game/createSpaceRunner';
+  import GameViewport from '$lib/components/GameViewport.svelte';
+  import LoadingSpinner from '$lib/components/LoadingSpinner.svelte';
+  import Button from '$lib/components/Button.svelte';
+  import type { GameHandle } from '../../game/createSpaceRunner';
 
-  let container: HTMLDivElement | null = null;
+  let container = $state<HTMLDivElement | null>(null);
   let gameHandle: GameHandle | null = null;
+  let loading = $state(true);
+  let errorMsg = $state('');
+
+  function bindGameCanvas(node: HTMLDivElement) {
+    container = node;
+
+    return () => {
+      if (container === node) container = null;
+    };
+  }
 
   onMount(async () => {
-    const { createSpaceRunner } = await import('$lib/game/createSpaceRunner');
-    gameHandle = await createSpaceRunner(container!);
+    try {
+      const { createSpaceRunner } = await import('../../game/createSpaceRunner');
+      gameHandle = await createSpaceRunner(container!);
+    } catch (err) {
+      errorMsg = err instanceof Error ? err.message : 'Falha ao carregar o jogo.';
+    } finally {
+      loading = false;
+    }
   });
 
   onDestroy(() => {
@@ -20,9 +39,18 @@
 </svelte:head>
 
 <div class="play-root">
-  <div class="game-wrapper" id="game-wrapper">
-    <div class="game-canvas" bind:this={container}></div>
-  </div>
+  {#if loading}
+    <LoadingSpinner label="Carregando jogo..." size="lg" />
+  {:else if errorMsg}
+    <div class="error-state">
+      <p>{errorMsg}</p>
+      <Button href="/">Voltar para a campanha</Button>
+    </div>
+  {/if}
+
+  <GameViewport id="game-wrapper" hidden={loading || !!errorMsg}>
+    <div data-game-canvas {@attach bindGameCanvas}></div>
+  </GameViewport>
 </div>
 
 <style>
@@ -32,37 +60,19 @@
     align-items: center;
     justify-content: center;
     background: var(--color-bg);
-    padding: 16px;
+    padding: var(--space-md);
   }
 
-  .game-wrapper {
-    position: relative;
-    width: min(420px, 100%);
-    aspect-ratio: 420 / 860;
-    border-radius: 24px;
-    overflow: hidden;
-    background: #07111f;
-    box-shadow:
-      0 28px 64px rgba(0, 0, 0, 0.65),
-      0 0 0 1px rgba(141, 179, 75, 0.12);
+  .error-state {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-md);
+    color: var(--color-muted);
   }
 
-  :global(#game-wrapper:fullscreen),
-  :global(#game-wrapper:-webkit-full-screen) {
-    width: 100dvw;
-    height: 100dvh;
-    border-radius: 0;
-    aspect-ratio: unset;
-  }
-
-  .game-canvas {
-    width: 100%;
-    height: 100%;
-  }
-
-  :global(.game-canvas canvas) {
-    display: block;
-    width: 100% !important;
-    height: 100% !important;
+  .error-state p {
+    margin: 0;
+    text-align: center;
   }
 </style>
