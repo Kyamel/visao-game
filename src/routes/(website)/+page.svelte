@@ -112,6 +112,35 @@
     background-size: cover;
     background-position: 90% 60%;
   }
+  .hero::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+
+  background-image: 
+    radial-gradient(white 1px, transparent 1px),
+    radial-gradient(white 1px, transparent 1px),
+    radial-gradient(white 2px, transparent 2px);
+
+  background-size: 
+    40px 40px,
+    60px 60px,
+    100px 100px;
+
+  background-position:
+    0 0,
+    20px 30px,
+    50px 80px;
+
+  opacity: 0.3;
+  animation: moveStars 60s linear infinite;
+
+  pointer-events: none;
+}
+@keyframes moveStars {
+  from { transform: translateY(0); }
+  to { transform: translateY(-200px); }
+}
 
   .hero__overlay {
     position: absolute;
