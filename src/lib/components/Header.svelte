@@ -30,22 +30,24 @@
     <!-- Links -->
     <div class="flex items-center gap-1 flex-wrap">
       {#each links as link (link.href)}
+      <div>
         <a
           href={link.href}
-          class="nav-link"
+          class="nav-link hidden sm:inline-block"
           class:nav-link--active={current === link.href}
         >
           {link.label}
         </a>
+      </div>
       {/each}
 
       <div class="relative inline-block">
         <!-- Botão -->
         <button
-          class="px-4 py-2 bg-blue-500 text-white rounded-md"
+          class="px-4 py-2 text-white rounded-md"
           onclick={toggleDropdown}
         >
-          Menua
+          Menu
         </button>
 
         <!-- Dropdown -->
@@ -63,15 +65,23 @@
             <a href="/me" class="dropdown-item" onclick={closeDropdown}>
               Meu Perfil
             </a>
-
+            
           </div>
+          {#if dropdownOpen}
+            <button
+              type="button"
+              class="fixed inset-0 z-40 bg-transparent border-0 p-0 m-0"
+              aria-label="Fechar menu"
+              onclick={closeDropdown}
+            ></button>
+          {/if}
+          
         {/if}
       </div>
     </div>
 
   </div>
 </nav>
-
 <style>
     .dropdown-item {
     display: block;
