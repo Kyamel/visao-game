@@ -46,6 +46,7 @@ export class ReplayScene extends Phaser.Scene {
   private hudScore!: Phaser.GameObjects.Text;
   private hudLives!: Phaser.GameObjects.Text;
   private hudTime!: Phaser.GameObjects.Text;
+  private hudStatus!: Phaser.GameObjects.Text;
   private bossBarFrame!: Phaser.GameObjects.Rectangle;
   private bossBarFill!: Phaser.GameObjects.Rectangle;
 
@@ -121,6 +122,14 @@ export class ReplayScene extends Phaser.Scene {
       .text(GAME_WIDTH - sidePad, topY, 'Tempo: 00:00:000', {
         ...textStyle,
         fontSize: uiFont(14)
+      })
+      .setOrigin(1, 0)
+      .setDepth(21);
+    this.hudStatus = this.add
+      .text(GAME_WIDTH - sidePad, secondRowY - uiPx(2), 'Buffs: —', {
+        fontFamily: 'Arial',
+        fontSize: uiFont(12),
+        color: '#b5d0a0'
       })
       .setOrigin(1, 0)
       .setDepth(21);
@@ -220,6 +229,12 @@ export class ReplayScene extends Phaser.Scene {
       this.bossBarFrame.setVisible(false);
       this.bossBarFill.setVisible(false);
     }
+
+    const buffs: string[] = [];
+    if (frame.player.shieldActive) buffs.push('escudo');
+    if (frame.player.doubleFireActive) buffs.push('tiro 2×');
+    if (frame.player.doubleScoreActive) buffs.push('score 2×');
+    this.hudStatus.setText(`Buffs: ${buffs.length ? buffs.join(' · ') : '—'}`);
   }
 
   private showReplayEnd() {

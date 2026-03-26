@@ -16,6 +16,7 @@ export class BootScene extends Phaser.Scene {
     this.load.image('playerBullet', assetUrl('sprites/player-bullet.svg'));
     this.load.image('enemyBullet', assetUrl('sprites/enemy-bullet.svg'));
     this.load.image('starfield', assetUrl('sprites/starfield.svg'));
+    this.load.image('joystick', assetUrl('sprites/joystick.svg'));
     this.load.image('powerupShield', assetUrl('sprites/powerup-shield.svg'));
     this.load.image('powerupDoubleFire', assetUrl('sprites/powerup-double-fire.svg'));
     this.load.image('powerupDoubleScore', assetUrl('sprites/powerup-double-score.svg'));
