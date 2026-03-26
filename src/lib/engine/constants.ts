@@ -67,6 +67,11 @@ export const ENEMY_FIRE_CD_MS_MIN   = 1100;  // cooldown mínimo de tiro inimigo
 export const ENEMY_FIRE_CD_MS_BASE  = 3200;  // cooldown base de tiro inimigo (ms)
 export const ENEMY_FIRE_CD_M_SCALE  = 260;   // redução por multiplicador
 
+// Boss — cadência de tiro (separada dos fighters)
+export const BOSS_FIRE_CD_MS_BASE   = 2800;  // cooldown base do boss (ms)
+export const BOSS_FIRE_CD_MS_MIN    = 1500;  // cooldown mínimo do boss (ms)
+export const BOSS_FIRE_CD_SEC_SCALE = 8;     // redução por segundo de jogo
+
 // Power-up drop chance
 export const FIGHTER_DROP_CHANCE  = 0.1;
 export const ASTEROID_DROP_CHANCE = 0.2;

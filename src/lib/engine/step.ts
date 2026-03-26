@@ -66,7 +66,10 @@ import {
 	ASTEROID_PROB_MAX,
 	ENEMY_FIRE_CD_MS_MIN,
 	ENEMY_FIRE_CD_MS_BASE,
-	ENEMY_FIRE_CD_M_SCALE
+	ENEMY_FIRE_CD_M_SCALE,
+	BOSS_FIRE_CD_MS_BASE,
+	BOSS_FIRE_CD_MS_MIN,
+	BOSS_FIRE_CD_SEC_SCALE
 } from './constants';
 import { rngFloat, rngInt, rngBool } from './rng';
 import { InputBits } from './types';
@@ -107,7 +110,7 @@ function isPlayerProtected(world: WorldState): boolean {
 }
 
 function getDifficultyMultiplier(elapsedSec: number): number {
-	return 1 + Math.pow(elapsedSec / 60, 1.4);
+	return 1 + Math.pow(elapsedSec / 30, 1.4);
 }
 
 // Sub-sistemas
@@ -298,7 +301,7 @@ function stepBossTrigger(world: WorldState, events: EngineEvent[]): void {
 	if (world.enemies.some(e => e.kind === 'boss')) return;
 
 	const elapsedSec  = world.tick / TICK_RATE;
-	const fireCdMs    = Math.max(450, 900 - Math.floor(elapsedSec * 6));
+	const fireCdMs    = Math.max(BOSS_FIRE_CD_MS_MIN, BOSS_FIRE_CD_MS_BASE - Math.floor(elapsedSec * BOSS_FIRE_CD_SEC_SCALE));
 	const fireCdTicks = Math.max(1, Math.round(fireCdMs / (1000 / TICK_RATE)));
 	const hp          = 18 + Math.floor(world.nextBossScore / 450);
 
