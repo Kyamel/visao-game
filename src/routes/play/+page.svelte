@@ -1,12 +1,12 @@
 <script lang="ts">
   import { onDestroy, onMount } from 'svelte';
-  import type { GameHandle } from '$lib/game/createSpaceRunner';
+  import type { GameHandle } from '../../game/createSpaceRunner';
 
   let container: HTMLDivElement | null = null;
   let gameHandle: GameHandle | null = null;
 
   onMount(async () => {
-    const { createSpaceRunner } = await import('$lib/game/createSpaceRunner');
+    const { createSpaceRunner } = await import('../../game/createSpaceRunner');
     gameHandle = await createSpaceRunner(container!);
   });
 

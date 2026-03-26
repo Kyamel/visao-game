@@ -1,5 +1,8 @@
 <script lang="ts">
   import { page } from '$app/state';
+  import Panel from '$lib/components/Panel.svelte';
+  import StatGrid from '$lib/components/StatGrid.svelte';
+  import RunHistoryTable from '$lib/components/RunHistoryTable.svelte';
   import { COURSE_LABELS } from '$lib/constants';
   import type { PlayerProfile, PaginatedRuns } from '$lib/types';
 
@@ -83,9 +86,14 @@
     return `${s}s`;
   }
 
-  function fmtDate(iso: string) {
-    return new Date(iso).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit' });
-  }
+  const stats = $derived(profile ? [
+    { value: `#${profile.rankGeral}`,                                 label: 'Rank geral'   },
+    { value: profile.bestScore.toLocaleString('pt-BR'),               label: 'Melhor score' },
+    { value: Math.round(profile.avgScore).toLocaleString('pt-BR'),    label: 'Score médio'  },
+    { value: fmtDuration(profile.totalPlaytimeSecs),                  label: 'Tempo total'  },
+    { value: String(profile.playCount),                               label: 'Partidas'     },
+    { value: String(profile.followerCount),                           label: 'Seguidores'   },
+  ] : []);
 
   $effect(() => {
     myPlayerId = localStorage.getItem('vj_player_id');
@@ -107,113 +115,57 @@
 
 <section class="section container">
   {#if profileLoading}
-    <div class="panel"><p>Carregando perfil…</p></div>
+    <Panel><p class="muted">Carregando perfil…</p></Panel>
   {:else if profileError}
-    <div class="panel" style="border-color:rgba(255,80,80,.3)"><p style="color:#c0392b">{profileError}</p></div>
+    <Panel variant="error"><p class="danger">{profileError}</p></Panel>
   {:else if profile}
-    <div class="panel">
-      <div class="profile-head">
-        <div style="flex:1">
-          <p class="eyebrow">Perfil do jogador</p>
-          <h2>{profile.name}</h2>
-          <p style="color:var(--color-muted); margin:4px 0 8px">
-            {COURSE_LABELS[profile.course as keyof typeof COURSE_LABELS] ?? profile.course}
-            {#if profile.verified}
-              <span class="chip chip--verified" style="margin-left:8px">Institucional UFOP</span>
-            {/if}
-          </p>
-
-          <div class="stats-grid">
-            <div class="stat-card">
-              <span class="stat-value">#{profile.rankGeral}</span>
-              <span class="stat-label">Rank geral</span>
-            </div>
-            <div class="stat-card">
-              <span class="stat-value">{profile.bestScore.toLocaleString('pt-BR')}</span>
-              <span class="stat-label">Melhor score</span>
-            </div>
-            <div class="stat-card">
-              <span class="stat-value">{Math.round(profile.avgScore).toLocaleString('pt-BR')}</span>
-              <span class="stat-label">Score médio</span>
-            </div>
-            <div class="stat-card">
-              <span class="stat-value">{fmtDuration(profile.totalPlaytimeSecs)}</span>
-              <span class="stat-label">Tempo total</span>
-            </div>
-            <div class="stat-card">
-              <span class="stat-value">{profile.playCount}</span>
-              <span class="stat-label">Partidas</span>
-            </div>
-            <div class="stat-card">
-              <span class="stat-value">{profile.followerCount}</span>
-              <span class="stat-label">Seguidores</span>
-            </div>
-          </div>
-
-          {#if myPlayerId && myPlayerId !== playerId}
-            <button
-              class="btn {profile.isFollowing ? 'btn--secondary' : 'btn--primary'}"
-              style="margin-top:16px"
-              disabled={followLoading}
-              onclick={toggleFollow}
-            >
-              {profile.isFollowing ? 'Deixar de seguir' : '+ Seguir'}
-            </button>
+    <div class="stack">
+      <Panel>
+        <p class="eyebrow">Perfil do jogador</p>
+        <h2>{profile.name}</h2>
+        <p class="course">
+          {COURSE_LABELS[profile.course as keyof typeof COURSE_LABELS] ?? profile.course}
+          {#if profile.verified}
+            <span class="chip chip--verified" style="margin-left:8px">Institucional UFOP</span>
           {/if}
-        </div>
-      </div>
-    </div>
+        </p>
 
-    <!-- Run history -->
-    <div class="panel" style="margin-top:16px">
-      <h3 style="margin:0 0 16px">Histórico de partidas</h3>
+        <StatGrid {stats} />
 
-      {#if runsLoading}
-        <p style="color:var(--color-muted)">Carregando partidas…</p>
-      {:else if runsError}
-        <p style="color:#c0392b">{runsError}</p>
-      {:else if !runs || runs.runs.length === 0}
-        <p style="color:var(--color-muted)">Nenhuma partida encontrada.</p>
-      {:else}
-        <div class="table-shell">
-          <table class="leaderboard-table">
-            <thead>
-              <tr>
-                <th>#</th>
-                <th>Score</th>
-                <th>Duração</th>
-                <th>Fim</th>
-                <th>Data</th>
-                <th></th>
-              </tr>
-            </thead>
-            <tbody>
-              {#each runs.runs as run, i (run.id)}
-                <tr>
-                  <td style="color:var(--color-muted)">{(runsPage - 1) * 50 + i + 1}</td>
-                  <td><strong>{run.score.toLocaleString('pt-BR')}</strong></td>
-                  <td style="color:var(--color-muted)">{fmtDuration(run.durationSecs)}</td>
-                  <td style="color:var(--color-muted); font-size:.85rem">{run.endReason}</td>
-                  <td style="color:var(--color-muted); font-size:.85rem">{fmtDate(run.finishedAt)}</td>
-                  <td>
-                    <a href="/replay/{run.id}" class="replay-btn" title="Ver replay">▶</a>
-                  </td>
-                </tr>
-              {/each}
-            </tbody>
-          </table>
-        </div>
-
-        {#if runs.total > 50}
-          {@const totalPages = Math.ceil(runs.total / 50)}
-          <div class="pagination">
-            <button disabled={runsPage <= 1} onclick={() => runsPage--}>← Anterior</button>
-            <span>Página {runsPage} de {totalPages}</span>
-            <button disabled={runsPage >= totalPages} onclick={() => runsPage++}>Próxima →</button>
-          </div>
+        {#if myPlayerId && myPlayerId !== playerId}
+          <button
+            class="btn {profile.isFollowing ? 'btn--secondary' : 'btn--primary'} follow-btn"
+            disabled={followLoading}
+            onclick={toggleFollow}
+          >
+            {profile.isFollowing ? 'Deixar de seguir' : '+ Seguir'}
+          </button>
         {/if}
-      {/if}
+      </Panel>
+
+      <Panel>
+        <h3 class="section-title">Histórico de partidas</h3>
+        <RunHistoryTable
+          {runs}
+          page={runsPage}
+          loading={runsLoading}
+          error={runsError}
+          onPageChange={(p) => runsPage = p}
+        />
+      </Panel>
     </div>
   {/if}
 </section>
 
+<style>
+  .muted  { color: var(--color-muted); }
+  .danger { color: var(--color-danger); }
+
+  .stack { display: flex; flex-direction: column; gap: var(--space-md); }
+
+  .course { color: var(--color-muted); margin: var(--space-xs) 0 0; }
+
+  .follow-btn { margin-top: var(--space-md); }
+
+  .section-title { margin: 0 0 var(--space-md); }
+</style>

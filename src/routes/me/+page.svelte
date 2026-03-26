@@ -1,4 +1,7 @@
 <script lang="ts">
+  import Panel from '$lib/components/Panel.svelte';
+  import StatGrid from '$lib/components/StatGrid.svelte';
+  import RunHistoryTable from '$lib/components/RunHistoryTable.svelte';
   import { COURSE_LABELS } from '$lib/constants';
   import type { PlayerProfile, PaginatedRuns } from '$lib/types';
 
@@ -7,9 +10,9 @@
   let loading = $state(true);
   let errorMsg = $state('');
 
+  let runs = $state<PaginatedRuns | null>(null);
   let runsLoading = $state(false);
   let runsError = $state('');
-  let runs = $state<PaginatedRuns | null>(null);
   let runsPage = $state(1);
 
   async function loadProfile() {
@@ -45,15 +48,18 @@
   function fmtDuration(secs: number) {
     const h = Math.floor(secs / 3600);
     const m = Math.floor((secs % 3600) / 60);
-    const s = secs % 60;
     if (h > 0) return `${h}h ${m}m`;
-    if (m > 0) return `${m}m ${s}s`;
-    return `${s}s`;
+    if (m > 0) return `${m}m ${secs % 60}s`;
+    return `${secs}s`;
   }
 
-  function fmtDate(iso: string) {
-    return new Date(iso).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit' });
-  }
+  const stats = $derived(profile ? [
+    { value: `#${profile.rankGeral}`,                                 label: 'Rank geral'  },
+    { value: profile.bestScore.toLocaleString('pt-BR'),               label: 'Melhor score' },
+    { value: Math.round(profile.avgScore).toLocaleString('pt-BR'),    label: 'Score médio'  },
+    { value: fmtDuration(profile.totalPlaytimeSecs),                  label: 'Tempo total'  },
+    { value: String(profile.playCount),                               label: 'Partidas'     },
+  ] : []);
 
   $effect(() => {
     playerId = localStorage.getItem('vj_player_id');
@@ -80,121 +86,81 @@
     </div>
   </div>
 
-  {#if loading}
-    <div class="panel"><p>Carregando perfil…</p></div>
-  {:else if errorMsg}
-    <div class="panel" style="border-color:rgba(255,80,80,.3)"><p style="color:#c0392b">{errorMsg}</p></div>
-  {:else if !playerId || !profile}
-    <div class="panel">
-      <p>Você ainda não jogou ou não salvou um score.
-        <a href="/play" class="btn btn--primary" style="margin-left:12px">Jogar agora →</a>
-      </p>
-    </div>
-  {:else}
-    <div class="panel">
-      <div class="profile-head">
-        <div>
-          <h2>{profile.name}</h2>
-          <p style="color:var(--color-muted); margin:4px 0 0">
-            {COURSE_LABELS[profile.course as keyof typeof COURSE_LABELS] ?? profile.course}
-            {#if profile.verified}
-              <span class="chip chip--verified" style="margin-left:8px">Institucional UFOP</span>
-            {/if}
-          </p>
-          <div class="stats-grid">
-            <div class="stat-card">
-              <span class="stat-value">#{profile.rankGeral}</span>
-              <span class="stat-label">Rank geral</span>
-            </div>
-            <div class="stat-card">
-              <span class="stat-value">{profile.bestScore.toLocaleString('pt-BR')}</span>
-              <span class="stat-label">Melhor score</span>
-            </div>
-            <div class="stat-card">
-              <span class="stat-value">{Math.round(profile.avgScore).toLocaleString('pt-BR')}</span>
-              <span class="stat-label">Score médio</span>
-            </div>
-            <div class="stat-card">
-              <span class="stat-value">{fmtDuration(profile.totalPlaytimeSecs)}</span>
-              <span class="stat-label">Tempo total</span>
-            </div>
-            <div class="stat-card">
-              <span class="stat-value">{profile.playCount}</span>
-              <span class="stat-label">Partidas</span>
-            </div>
-          </div>
-
-          <div style="margin-top:16px; display:flex; gap:10px; flex-wrap:wrap">
-            <a href="/following" class="btn btn--secondary">👥 Seguindo</a>
-            <a href="/player/{playerId}" class="btn btn--secondary">Ver perfil público</a>
-          </div>
-
-          {#if !profile.verified}
-            <div class="session-card" style="margin-top:16px">
-              <p>
-                <strong>Quer aparecer no ranking institucional?</strong>
-                Jogue com seu e-mail <code style="color:var(--color-brand)">@ufop.edu.br</code>
-                para competir no ranking da UFOP.
-              </p>
-              <a href="/play" class="btn btn--primary" style="margin-top:10px; display:inline-flex">
-                Jogar e verificar e-mail
-              </a>
-            </div>
+  <div class="stack">
+    {#if loading}
+      <Panel><p class="muted">Carregando perfil…</p></Panel>
+    {:else if errorMsg}
+      <Panel variant="error"><p class="danger">{errorMsg}</p></Panel>
+    {:else if !playerId || !profile}
+      <Panel>
+        <p>Você ainda não jogou ou não salvou um score.
+          <a href="/play" class="btn btn--primary" style="margin-left:12px">Jogar agora →</a>
+        </p>
+      </Panel>
+    {:else}
+      <Panel>
+        <h2>{profile.name}</h2>
+        <p class="course">
+          {COURSE_LABELS[profile.course as keyof typeof COURSE_LABELS] ?? profile.course}
+          {#if profile.verified}
+            <span class="chip chip--verified" style="margin-left:8px">Institucional UFOP</span>
           {/if}
-        </div>
-      </div>
-    </div>
+        </p>
 
-    <!-- Run history -->
-    <div class="panel" style="margin-top:16px">
-      <h3 style="margin:0 0 16px">Histórico de partidas</h3>
+        <StatGrid {stats} />
 
-      {#if runsLoading}
-        <p style="color:var(--color-muted)">Carregando partidas…</p>
-      {:else if runsError}
-        <p style="color:#c0392b">{runsError}</p>
-      {:else if !runs || runs.runs.length === 0}
-        <p style="color:var(--color-muted)">Nenhuma partida encontrada.</p>
-      {:else}
-        <div class="table-shell">
-          <table class="leaderboard-table">
-            <thead>
-              <tr>
-                <th>#</th>
-                <th>Score</th>
-                <th>Duração</th>
-                <th>Fim</th>
-                <th>Data</th>
-                <th></th>
-              </tr>
-            </thead>
-            <tbody>
-              {#each runs.runs as run, i (run.id)}
-                <tr>
-                  <td style="color:var(--color-muted)">{(runsPage - 1) * 50 + i + 1}</td>
-                  <td><strong>{run.score.toLocaleString('pt-BR')}</strong></td>
-                  <td style="color:var(--color-muted)">{fmtDuration(run.durationSecs)}</td>
-                  <td style="color:var(--color-muted); font-size:.85rem">{run.endReason}</td>
-                  <td style="color:var(--color-muted); font-size:.85rem">{fmtDate(run.finishedAt)}</td>
-                  <td>
-                    <a href="/replay/{run.id}" class="replay-btn" title="Ver replay">▶</a>
-                  </td>
-                </tr>
-              {/each}
-            </tbody>
-          </table>
+        <div class="actions">
+          <a href="/following" class="btn btn--secondary">👥 Seguindo</a>
+          <a href="/player/{playerId}" class="btn btn--secondary">Ver perfil público</a>
         </div>
 
-        {#if runs.total > 50}
-          {@const totalPages = Math.ceil(runs.total / 50)}
-          <div class="pagination">
-            <button disabled={runsPage <= 1} onclick={() => runsPage--}>← Anterior</button>
-            <span>Página {runsPage} de {totalPages}</span>
-            <button disabled={runsPage >= totalPages} onclick={() => runsPage++}>Próxima →</button>
+        {#if !profile.verified}
+          <div class="upsell">
+            <p>
+              <strong>Quer aparecer no ranking institucional?</strong>
+              Jogue com seu e-mail <code>@ufop.edu.br</code> para competir no ranking da UFOP.
+            </p>
+            <a href="/play" class="btn btn--primary">Jogar e verificar e-mail</a>
           </div>
         {/if}
-      {/if}
-    </div>
-  {/if}
+      </Panel>
+
+      <Panel>
+        <h3 class="section-title">Histórico de partidas</h3>
+        <RunHistoryTable
+          {runs}
+          page={runsPage}
+          loading={runsLoading}
+          error={runsError}
+          onPageChange={(p) => runsPage = p}
+        />
+      </Panel>
+    {/if}
+  </div>
 </section>
 
+<style>
+  .muted  { color: var(--color-muted); }
+  .danger { color: var(--color-danger); }
+
+  .stack { display: flex; flex-direction: column; gap: var(--space-md); }
+
+  .course { color: var(--color-muted); margin: var(--space-xs) 0 0; }
+
+  .actions {
+    display: flex;
+    gap: var(--space-sm);
+    flex-wrap: wrap;
+    margin-top: var(--space-md);
+  }
+
+  .upsell {
+    margin-top: var(--space-md);
+    border-radius: var(--radius);
+    background: var(--color-surface-alt);
+    padding: var(--space-md);
+  }
+  .upsell code { color: var(--color-brand); }
+
+  .section-title { margin: 0 0 var(--space-md); }
+</style>

@@ -2,6 +2,7 @@
   import { COURSE_LABELS } from '$lib/constants';
   import type { FollowingEntry } from '$lib/types';
   import { resolve } from '$app/paths';
+  import Panel from '$lib/components/Panel.svelte';
 
   let myPlayerId = $state<string | null>(null);
   let following = $state<FollowingEntry[]>([]);
@@ -69,25 +70,25 @@
   </div>
 
   {#if !myPlayerId && !loading}
-    <div class="panel">
+    <Panel>
       <p>Você precisa jogar pelo menos uma partida para seguir outros jogadores.
         <a href="/play" class="btn btn--primary" style="margin-left:12px">Jogar agora →</a>
       </p>
-    </div>
+    </Panel>
   {:else if loading}
-    <div class="panel"><p>Carregando…</p></div>
+    <Panel><p class="muted">Carregando…</p></Panel>
   {:else if errorMsg}
-    <div class="panel" style="border-color:rgba(255,80,80,.3)"><p style="color:#c0392b">{errorMsg}</p></div>
+    <Panel variant="error"><p class="danger">{errorMsg}</p></Panel>
   {:else if following.length === 0}
-    <div class="panel">
-      <p style="color:var(--color-muted)">Você ainda não segue ninguém.
+    <Panel>
+      <p class="muted">Você ainda não segue ninguém.
         Encontre jogadores no <a href="/leaderboard">Leaderboard</a> e clique no nome para ver o perfil.
       </p>
-    </div>
+    </Panel>
   {:else}
-    <div class="panel">
+    <Panel>
       <div class="table-shell">
-        <table class="leaderboard-table">
+        <table>
           <thead>
             <tr>
               <th>#</th>
@@ -108,7 +109,7 @@
                     <strong>{entry.name}</strong>
                   </a>
                 </td>
-                <td style="color:var(--color-muted); font-size:.9rem">
+                <td class="muted sm">
                   {COURSE_LABELS[entry.course] ?? entry.course}
                 </td>
                 <td>
@@ -119,7 +120,7 @@
                   {/if}
                 </td>
                 <td><strong>{entry.score.toLocaleString('pt-BR')}</strong></td>
-                <td style="color:var(--color-muted); font-size:.85rem">{fmtDate(entry.followedAt)}</td>
+                <td class="muted sm">{fmtDate(entry.followedAt)}</td>
                 <td>
                   <button
                     class="unfollow-btn"
@@ -133,7 +134,52 @@
           </tbody>
         </table>
       </div>
-    </div>
+    </Panel>
   {/if}
 </section>
 
+<style>
+  .muted  { color: var(--color-muted); }
+  .danger { color: var(--color-danger); }
+
+  .table-shell { overflow-x: auto; }
+
+  table { width: 100%; border-collapse: collapse; }
+  th, td {
+    padding: var(--space-md) var(--space-sm);
+    border-bottom: 1px solid var(--color-border);
+    text-align: left;
+  }
+  th { color: var(--color-muted); font-size: var(--text-sm); }
+  td.muted { color: var(--color-muted); }
+  td.sm { font-size: var(--text-sm); }
+
+  .rank-badge {
+    min-width: 34px; height: 34px;
+    border-radius: var(--radius-full);
+    background: var(--color-brand-light);
+    color: var(--color-brand-dark);
+    display: inline-grid;
+    place-items: center;
+    font-weight: var(--fw-900);
+  }
+
+  .player-link { color: inherit; text-decoration: none; }
+  .player-link:hover strong {
+    color: var(--color-brand);
+    text-decoration: underline;
+  }
+
+  .unfollow-btn {
+    background: var(--color-danger-bg);
+    border: 1px solid var(--color-danger-border);
+    border-radius: var(--radius-sm);
+    color: var(--color-danger);
+    padding: 3px var(--space-sm);
+    cursor: pointer;
+    font-size: var(--text-xs);
+    transition: background var(--transition-fast);
+  }
+  .unfollow-btn:hover:not(:disabled) { background: var(--color-danger-hover); }
+  .unfollow-btn:disabled { opacity: 0.4; cursor: default; }
+</style>

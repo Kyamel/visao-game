@@ -1,4 +1,4 @@
-import { COURSES, COURSE_LABELS } from '../../constants';
+import { COURSES, COURSE_LABELS } from '../../lib/constants';
 
 export function escAttr(s: string): string {
   return s

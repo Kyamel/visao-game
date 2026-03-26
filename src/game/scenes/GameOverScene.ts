@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { GAME_WIDTH, GAME_HEIGHT } from '../config';
-import { COURSES } from '../../constants';
+import { COURSES } from '../../lib/constants';
 import { submitRun } from '../services';
 import type { GameOverData } from '../types';
 import { buildGameOverHtml } from '../ui/templates';

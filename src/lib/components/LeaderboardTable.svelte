@@ -1,5 +1,6 @@
 <script lang="ts">
   import { resolve } from '$app/paths';
+  import Pagination from './Pagination.svelte';
   import type { TableRow } from '$lib/types';
 
   let {
@@ -22,23 +23,21 @@
 </script>
 
 <section class="panel">
-  <div class="section-heading">
+  <div class="heading">
     <div>
       <p class="eyebrow">Leaderboard</p>
       <h2>{title}</h2>
     </div>
     {#if total > 0}
-      <p style="color:var(--color-muted); font-size:.9rem; align-self:flex-end">
-        {total.toLocaleString('pt-BR')} jogadores
-      </p>
+      <p class="total">{total.toLocaleString('pt-BR')} jogadores</p>
     {/if}
   </div>
 
   {#if rows.length === 0}
-    <p style="color:var(--color-muted); padding: 16px 0">Nenhum resultado encontrado.</p>
+    <p class="empty">Nenhum resultado encontrado.</p>
   {:else}
     <div class="table-shell">
-      <table class="leaderboard-table">
+      <table>
         <thead>
           <tr>
             <th>#</th>
@@ -69,14 +68,12 @@
                       <strong>{row.publicIdentity?.name ?? row.playerName}</strong>
                     {/if}
                     {#if row.publicIdentity?.email}
-                      <small style="display:block; color:var(--color-muted); font-size:.8rem">
-                        {row.publicIdentity.email}
-                      </small>
+                      <small class="email">{row.publicIdentity.email}</small>
                     {/if}
                   </div>
                 </div>
               </td>
-              <td style="color:var(--color-muted); font-size:.9rem">{row.course}</td>
+              <td class="muted sm">{row.course}</td>
               <td>
                 {#if row.verifiedInstitutionalEmail}
                   <span class="chip chip--verified">Institucional</span>
@@ -87,7 +84,7 @@
               <td><strong>{row.score.toLocaleString('pt-BR')}</strong></td>
               <td>
                 {#if row.runId}
-                  <a href={resolve(`/replay/${row.runId}`)} class="replay-btn" title="Ver replay">▶</a>
+                  <a href={resolve(`/replay/${row.runId}`)} class="replay-link" title="Ver replay">▶</a>
                 {/if}
               </td>
             </tr>
@@ -96,23 +93,85 @@
       </table>
     </div>
 
-    {#if onPageChange && totalPages > 1}
-      <div class="pagination">
-        <button disabled={page <= 1} onclick={() => onPageChange(page - 1)}>← Anterior</button>
-        <span>Página {page} de {totalPages}</span>
-        <button disabled={page >= totalPages} onclick={() => onPageChange(page + 1)}>Próxima →</button>
-      </div>
+    {#if onPageChange}
+      <Pagination {page} {totalPages} onPageChange={onPageChange} />
     {/if}
   {/if}
 </section>
 
 <style>
-  .player-link {
-    color: inherit;
-    text-decoration: none;
+  .panel {
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow);
+    padding: var(--space-panel);
   }
+
+  .heading {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: var(--space-md);
+    margin-bottom: var(--space-lg);
+  }
+  .heading h2 { font-size: clamp(1.8rem, 4vw, 2.6rem); margin: 0; }
+  .total { color: var(--color-muted); font-size: var(--text-sm); }
+  .empty { color: var(--color-muted); padding: var(--space-md) 0; }
+
+  .table-shell { overflow-x: auto; }
+
+  table { width: 100%; border-collapse: collapse; }
+  th, td {
+    padding: var(--space-md) var(--space-sm);
+    border-bottom: 1px solid var(--color-border);
+    text-align: left;
+  }
+  th { color: var(--color-muted); font-size: var(--text-sm); }
+  td.muted { color: var(--color-muted); }
+  td.sm { font-size: var(--text-sm); }
+
+  .player-cell { display: flex; align-items: center; gap: var(--space-sm); }
+
+  .avatar {
+    width: 42px; height: 42px;
+    border-radius: 50%;
+    background: var(--color-surface-alt);
+    border: 2px solid var(--color-brand-alpha-22);
+  }
+
+  .email {
+    display: block;
+    color: var(--color-muted);
+    font-size: var(--text-xs);
+  }
+
+  .player-link { color: inherit; text-decoration: none; }
   .player-link:hover strong {
     color: var(--color-brand);
     text-decoration: underline;
   }
+
+  .rank-badge {
+    min-width: 34px; height: 34px;
+    border-radius: var(--radius-full);
+    background: var(--color-brand-light);
+    color: var(--color-brand-dark);
+    display: inline-grid;
+    place-items: center;
+    font-weight: var(--fw-900);
+  }
+
+  .replay-link {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 30px; height: 30px;
+    border-radius: var(--radius-sm);
+    background: var(--color-brand-light);
+    color: var(--color-brand-dark);
+    font-size: var(--text-sm);
+    transition: background var(--transition-fast);
+  }
+  .replay-link:hover { background: var(--color-brand-alpha-30); }
 </style>

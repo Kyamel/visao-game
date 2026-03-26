@@ -1,5 +1,6 @@
 <script lang="ts">
   import LeaderboardTable from '$lib/components/LeaderboardTable.svelte';
+  import Panel from '$lib/components/Panel.svelte';
   import { COURSES, COURSE_LABELS as courseLabels } from '$lib/constants';
   import type { LeaderboardResponse, TableRow } from '$lib/types';
 
@@ -76,29 +77,31 @@
     </div>
   </div>
 
-  <div class="panel filters-panel">
-    <div class="button-group">
-      <button class:active={mode === 'geral'}         onclick={() => setMode('geral')}>Geral</button>
-      <button class:active={mode === 'institucional'} onclick={() => setMode('institucional')}>Institucional verificado</button>
-      <button class:active={mode === 'curso'}         onclick={() => setMode('curso')}>Por curso</button>
-    </div>
+  <Panel>
+    <div class="filters">
+      <div class="btn-group">
+        <button class:active={mode === 'geral'}         onclick={() => setMode('geral')}>Geral</button>
+        <button class:active={mode === 'institucional'} onclick={() => setMode('institucional')}>Institucional verificado</button>
+        <button class:active={mode === 'curso'}         onclick={() => setMode('curso')}>Por curso</button>
+      </div>
 
-    {#if mode === 'curso'}
-      <label class="field">
-        <span>Curso</span>
-        <select onchange={(e) => setCourse((e.target as HTMLSelectElement).value as typeof course)} value={course}>
-          {#each COURSES as c (c)}
-            <option value={c}>{courseLabels[c]}</option>
-          {/each}
-        </select>
-      </label>
-    {/if}
-  </div>
+      {#if mode === 'curso'}
+        <label class="field">
+          <span>Curso</span>
+          <select onchange={(e) => setCourse((e.target as HTMLSelectElement).value as typeof course)} value={course}>
+            {#each COURSES as c (c)}
+              <option value={c}>{courseLabels[c]}</option>
+            {/each}
+          </select>
+        </label>
+      {/if}
+    </div>
+  </Panel>
 
   {#if loading}
-    <div class="panel"><p>Carregando ranking…</p></div>
+    <Panel><p class="muted">Carregando ranking…</p></Panel>
   {:else if errorMsg}
-    <div class="panel" style="border-color:rgba(255,80,80,.3)"><p style="color:#c0392b">{errorMsg}</p></div>
+    <Panel variant="error"><p class="danger">{errorMsg}</p></Panel>
   {:else}
     <LeaderboardTable
       {rows}
@@ -114,3 +117,44 @@
     />
   {/if}
 </section>
+
+<style>
+  .muted { color: var(--color-muted); }
+  .danger { color: var(--color-danger); }
+
+  .filters {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: var(--space-lg);
+    flex-wrap: wrap;
+  }
+
+  .btn-group { display: flex; gap: var(--space-sm); flex-wrap: wrap; }
+  .btn-group button {
+    border: 1px solid var(--color-brand-alpha-30);
+    background: var(--color-surface);
+    color: var(--color-muted);
+    padding: 12px var(--space-md);
+    border-radius: var(--radius-full);
+    font-weight: var(--fw-bold);
+    cursor: pointer;
+    transition: background var(--transition-fast), color var(--transition-fast);
+  }
+  .btn-group button.active { background: var(--color-brand); color: var(--color-on-brand); }
+
+  .field { display: grid; gap: var(--space-sm); min-width: 220px; }
+  .field span { font-size: var(--text-base); color: var(--color-muted); }
+  .field select {
+    width: 100%;
+    min-height: 48px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius);
+    padding: 0 14px;
+    background: var(--color-input-bg);
+    color: var(--color-text);
+  }
+
+  /* spacing between panels */
+  section > :global(*) + :global(*) { margin-top: var(--space-md); }
+</style>

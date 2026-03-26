@@ -1,8 +1,8 @@
 <script lang="ts">
   import { onDestroy, onMount } from 'svelte';
   import { page } from '$app/state';
-  import type { ReplayHandle } from '$lib/game/createReplayRunner';
-  import type { ReplayData } from '$lib/game/types';
+  import type { ReplayHandle } from '../../../game/createReplayRunner';
+  import type { ReplayData } from '../../../game/types';
 
   let container: HTMLDivElement | null = null;
   let handle: ReplayHandle | null = null;
@@ -21,7 +21,7 @@
       }
 
       const data: ReplayData = await res.json();
-      const { createReplayRunner } = await import('$lib/game/createReplayRunner');
+      const { createReplayRunner } = await import('../../../game/createReplayRunner');
       handle = await createReplayRunner(container!, data);
     } catch (err) {
       errorMsg = err instanceof Error ? err.message : 'Falha ao carregar replay.';
