@@ -86,6 +86,38 @@ describe('server run validation', () => {
 			TICK_RATE
 		);
 
+		const mismatchedFinalTick = compareClaimToSimulation(
+			{
+				finalTick: 601,
+				score: 379,
+				durationMs: 10000,
+				reason: 'timeout'
+			},
+			{
+				finalTick: 600,
+				score: 379,
+				reason: 'timeout',
+				hash: '66789032'
+			},
+			TICK_RATE
+		);
+
+		const mismatchedReason = compareClaimToSimulation(
+			{
+				finalTick: 600,
+				score: 379,
+				durationMs: 10000,
+				reason: 'death'
+			},
+			{
+				finalTick: 600,
+				score: 379,
+				reason: 'timeout',
+				hash: '66789032'
+			},
+			TICK_RATE
+		);
+
 		const mismatchedScore = compareClaimToSimulation(
 			{
 				finalTick: 600,
@@ -103,6 +135,8 @@ describe('server run validation', () => {
 		);
 
 		expect(zeroTickForgery).toEqual({ ok: false, reason: 'simulation_not_terminal' });
+		expect(mismatchedFinalTick).toEqual({ ok: false, reason: 'final_tick_mismatch' });
+		expect(mismatchedReason).toEqual({ ok: false, reason: 'reason_mismatch' });
 		expect(mismatchedScore).toEqual({ ok: false, reason: 'score_mismatch' });
 	});
 });
