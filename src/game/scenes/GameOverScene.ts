@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { GAME_WIDTH, GAME_HEIGHT } from '../config';
 import type { GameOverData } from '../types';
+import { updateLocalBestScore } from '../localBest';
 import { uiFont, uiPx } from '../ui/metrics';
 
 export class GameOverScene extends Phaser.Scene {
@@ -16,21 +17,15 @@ export class GameOverScene extends Phaser.Scene {
     const panelH = uiPx(360);
     const panelX = cx - panelW / 2;
     const panelY = cy - panelH / 2;
-    const previousBest = parseInt(localStorage.getItem('vj_best_score') ?? '0', 10);
-    const isPersonalBest = score > previousBest;
-
-    if (isPersonalBest) {
-      localStorage.setItem('vj_best_score', String(score));
-    }
+    const isOffline =
+      this.registry.get('__offline') === true || data.runId.startsWith('offline-');
+    const isPersonalBest = updateLocalBestScore(score, { offline: isOffline });
 
     this.add
       .tileSprite(GAME_WIDTH / 2, GAME_HEIGHT / 2, GAME_WIDTH, GAME_HEIGHT, 'starfield')
       .setAlpha(0.5);
 
     this.add.rectangle(GAME_WIDTH / 2, GAME_HEIGHT / 2, GAME_WIDTH, GAME_HEIGHT, 0x040a14, 0.88);
-
-    const isOffline =
-      this.registry.get('__offline') === true || data.runId.startsWith('offline-');
 
     const panel = this.add.graphics().setDepth(10);
     panel.fillStyle(0x07111f, 0.96);

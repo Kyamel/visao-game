@@ -6,6 +6,7 @@
   import Button from '$lib/components/Button.svelte';
   import type { GameHandle } from '../../../game/createSpaceRunner';
   import type { GameOverData } from '../../../game/types';
+  import { updateLocalBestScore } from '../../../game/localBest';
 
   let container = $state<HTMLDivElement | null>(null);
   let gameHandle: GameHandle | null = null;
@@ -33,11 +34,7 @@
       const { createSpaceRunner } = await import('../../../game/createSpaceRunner');
       gameHandle = await createSpaceRunner(container!, {
         onGameOver: (data) => {
-          const previousBest = parseInt(localStorage.getItem('vj_best_score') ?? '0', 10);
-          gameOverIsPersonalBest = data.score > previousBest;
-          if (gameOverIsPersonalBest) {
-            localStorage.setItem('vj_best_score', String(data.score));
-          }
+          gameOverIsPersonalBest = updateLocalBestScore(data.score);
           gameOverData = data;
         }
       });

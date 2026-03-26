@@ -4,6 +4,7 @@
   import StandaloneGameOver from '$lib/components/StandaloneGameOver.svelte';
   import type { GameHandle } from './createSpaceRunner';
   import type { ReplayHandle } from './createReplayRunner';
+  import { updateLocalBestScore } from './localBest';
   import {
     listOfflineReplays,
     getOfflineReplay,
@@ -38,11 +39,7 @@
   }
 
   function onGameOver(data: GameOverData) {
-    const previousBest = parseInt(localStorage.getItem('vj_best_score') ?? '0', 10);
-    gameOverIsPersonalBest = data.score > previousBest;
-    if (gameOverIsPersonalBest) {
-      localStorage.setItem('vj_best_score', String(data.score));
-    }
+    gameOverIsPersonalBest = updateLocalBestScore(data.score, { offline });
     gameOverData = data;
   }
 
@@ -134,9 +131,7 @@
 
 <div class="standalone-page">
   <GameViewport pageOffset="0px">
-    {#snippet children()}
-      <div data-game-canvas {@attach bindContainer}></div>
-    {/snippet}
+    <div data-game-canvas {@attach bindContainer}></div>
     {#snippet overlay()}
       <div class="toolbar">
         <button class="toolbar-btn" type="button" onclick={openReplayPanel}>Histórico</button>

@@ -7,7 +7,7 @@
 import Phaser from 'phaser';
 import { GAME_WIDTH, GAME_HEIGHT } from '../config';
 import { createReplaySession } from '$lib/engine/replay';
-import { TICK_RATE, BOSS_SCORE_STEP } from '$lib/engine/constants';
+import { TICK_RATE } from '$lib/engine/constants';
 import type { EngineFrame } from '$lib/engine/types';
 import type { ReplayData } from '../types';
 import { syncPool, enemyTexture, powerUpTexture } from '../rendering';
@@ -15,6 +15,18 @@ import type { SpritePool } from '../rendering';
 import { uiFont, uiPx } from '../ui/metrics';
 
 const MS_PER_TICK = 1000 / TICK_RATE;
+
+function formatHudTime(tick: number, tickRate: number) {
+  const safeRate = tickRate > 0 ? tickRate : TICK_RATE;
+  const totalMs = Math.floor((tick / safeRate) * 1000);
+  const minutes = Math.floor(totalMs / 60000);
+  const seconds = Math.floor((totalMs % 60000) / 1000);
+  const millis = totalMs % 1000;
+  const mm = String(minutes).padStart(2, '0');
+  const ss = String(seconds).padStart(2, '0');
+  const ms = String(millis).padStart(3, '0');
+  return `${mm}:${ss}:${ms}`;
+}
 
 export class ReplayScene extends Phaser.Scene {
   private frames: EngineFrame[] = [];
@@ -33,7 +45,7 @@ export class ReplayScene extends Phaser.Scene {
 
   private hudScore!: Phaser.GameObjects.Text;
   private hudLives!: Phaser.GameObjects.Text;
-  private hudBoss!: Phaser.GameObjects.Text;
+  private hudTime!: Phaser.GameObjects.Text;
   private bossBarFrame!: Phaser.GameObjects.Rectangle;
   private bossBarFill!: Phaser.GameObjects.Rectangle;
 
@@ -105,8 +117,8 @@ export class ReplayScene extends Phaser.Scene {
     this.hudLives = this.add
       .text(sidePad, secondRowY, 'Vidas: 3', { ...textStyle, fontSize: uiFont(14) })
       .setDepth(21);
-    this.hudBoss = this.add
-      .text(GAME_WIDTH - sidePad, topY, `Boss em ${BOSS_SCORE_STEP}`, {
+    this.hudTime = this.add
+      .text(GAME_WIDTH - sidePad, topY, 'Tempo: 00:00:000', {
         ...textStyle,
         fontSize: uiFont(14)
       })
@@ -199,16 +211,16 @@ export class ReplayScene extends Phaser.Scene {
     // HUD
     this.hudScore.setText(`Score: ${Math.floor(frame.score)}`);
     this.hudLives.setText(`Vidas: ${frame.player.lives}`);
+    const tickRate = this.replayData.config?.tickRate ?? TICK_RATE;
+    this.hudTime.setText(`Tempo: ${formatHudTime(frame.tick, tickRate)}`);
 
     const boss = frame.enemies.find((e) => e.kind === 'boss');
     if (boss) {
-      this.hudBoss.setText('Boss ativo!');
       this.bossBarFrame.setVisible(true);
       this.bossBarFill.setVisible(true);
       const maxW = GAME_WIDTH - 40;
       this.bossBarFill.width = maxW * Phaser.Math.Clamp(boss.hp / boss.maxHp, 0, 1);
     } else {
-      this.hudBoss.setText(`Boss em ${frame.nextBossScore}`);
       this.bossBarFrame.setVisible(false);
       this.bossBarFill.setVisible(false);
     }
