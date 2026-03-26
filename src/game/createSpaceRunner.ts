@@ -28,7 +28,7 @@ export async function createSpaceRunner(container: HTMLElement): Promise<GameHan
     },
     scale: {
       mode: Phaser.Scale.FIT,
-      autoCenter: Phaser.Scale.CENTER_BOTH
+      autoCenter: Phaser.Scale.NO_CENTER
     },
     scene: [BootScene, StartScene, GameScene, GameOverScene]
   });

@@ -12,6 +12,7 @@ import type { EngineFrame } from '$lib/engine/types';
 import type { ReplayData } from '../types';
 import { syncPool, enemyTexture, powerUpTexture } from '../rendering';
 import type { SpritePool } from '../rendering';
+import { uiFont, uiPx } from '../ui/metrics';
 
 const MS_PER_TICK = 1000 / TICK_RATE;
 
@@ -47,6 +48,14 @@ export class ReplayScene extends Phaser.Scene {
   }
 
   create() {
+    const sidePad = uiPx(24);
+    const topY = uiPx(24);
+    const secondRowY = uiPx(54);
+    const panelY = uiPx(50);
+    const panelH = uiPx(70);
+    const bossBarY = uiPx(98);
+    const bossBarW = GAME_WIDTH - sidePad * 2;
+
     // Pré-simula todos os frames
     const session = createReplaySession(
       {
@@ -81,50 +90,50 @@ export class ReplayScene extends Phaser.Scene {
 
     // HUD background
     this.add
-      .rectangle(GAME_WIDTH / 2, 44, GAME_WIDTH - 30, 58, 0x0b1426, 0.72)
+      .rectangle(GAME_WIDTH / 2, panelY, GAME_WIDTH - sidePad, panelH, 0x0b1426, 0.72)
       .setStrokeStyle(1, 0x8db34b, 0.3)
       .setDepth(20);
 
     const textStyle: Phaser.Types.GameObjects.Text.TextStyle = {
       fontFamily: 'Arial',
-      fontSize: '18px',
+      fontSize: uiFont(18),
       color: '#f0f7e4',
       fontStyle: 'bold'
     };
 
-    this.hudScore = this.add.text(24, 24, 'Score: 0', textStyle).setDepth(21);
+    this.hudScore = this.add.text(sidePad, topY, 'Score: 0', textStyle).setDepth(21);
     this.hudLives = this.add
-      .text(24, 48, 'Vidas: 3', { ...textStyle, fontSize: '14px' })
+      .text(sidePad, secondRowY, 'Vidas: 3', { ...textStyle, fontSize: uiFont(14) })
       .setDepth(21);
     this.hudBoss = this.add
-      .text(GAME_WIDTH - 24, 24, `Boss em ${BOSS_SCORE_STEP}`, {
+      .text(GAME_WIDTH - sidePad, topY, `Boss em ${BOSS_SCORE_STEP}`, {
         ...textStyle,
-        fontSize: '14px'
+        fontSize: uiFont(14)
       })
       .setOrigin(1, 0)
       .setDepth(21);
 
     this.bossBarFrame = this.add
-      .rectangle(GAME_WIDTH / 2, 82, GAME_WIDTH - 40, 10)
+      .rectangle(GAME_WIDTH / 2, bossBarY, bossBarW, uiPx(12))
       .setStrokeStyle(1, 0xff8ed8, 0.55)
       .setDepth(21)
       .setVisible(false);
 
     this.bossBarFill = this.add
-      .rectangle(20, 82, GAME_WIDTH - 40, 8, 0xff8ed8, 0.9)
+      .rectangle(sidePad, bossBarY, bossBarW, uiPx(10), 0xff8ed8, 0.9)
       .setOrigin(0, 0.5)
       .setDepth(21)
       .setVisible(false);
 
     // Badge REPLAY
     this.add
-      .rectangle(GAME_WIDTH - 8, 8, 80, 22, 0xcc2222, 0.85)
+      .rectangle(GAME_WIDTH - uiPx(10), uiPx(10), uiPx(112), uiPx(30), 0xcc2222, 0.85)
       .setOrigin(1, 0)
       .setDepth(30);
     this.add
-      .text(GAME_WIDTH - 14, 11, '● REPLAY', {
+      .text(GAME_WIDTH - uiPx(18), uiPx(14), '● REPLAY', {
         fontFamily: 'Arial',
-        fontSize: '11px',
+        fontSize: uiFont(11),
         color: '#ffffff',
         fontStyle: 'bold'
       })
@@ -208,13 +217,18 @@ export class ReplayScene extends Phaser.Scene {
   private showReplayEnd() {
     const cx = GAME_WIDTH / 2;
     const cy = GAME_HEIGHT / 2;
+    const panelW = Math.min(uiPx(320), GAME_WIDTH - uiPx(60));
+    const panelH = uiPx(240);
+    const buttonW = uiPx(180);
+    const buttonH = uiPx(52);
+    const buttonY = cy + uiPx(78);
 
-    this.add.rectangle(cx, cy, GAME_WIDTH, 200, 0x07111f, 0.92).setDepth(50);
+    this.add.rectangle(cx, cy, panelW, panelH, 0x07111f, 0.92).setDepth(50);
 
     this.add
-      .text(cx, cy - 56, 'FIM DO REPLAY', {
+      .text(cx, cy - uiPx(72), 'FIM DO REPLAY', {
         fontFamily: 'Arial',
-        fontSize: '22px',
+        fontSize: uiFont(22),
         color: '#8db34b',
         fontStyle: 'bold'
       })
@@ -223,18 +237,19 @@ export class ReplayScene extends Phaser.Scene {
 
     const name = this.replayData.playerName ?? 'Jogador';
     this.add
-      .text(cx, cy - 24, name, {
+      .text(cx, cy - uiPx(30), name, {
         fontFamily: 'Arial',
-        fontSize: '15px',
-        color: '#ddecc8'
+        fontSize: uiFont(15),
+        color: '#ddecc8',
+        wordWrap: { width: panelW - uiPx(40) }
       })
       .setOrigin(0.5)
       .setDepth(51);
 
     this.add
-      .text(cx, cy + 8, `Score: ${this.replayData.score.toLocaleString('pt-BR')}`, {
+      .text(cx, cy + uiPx(14), `Score: ${this.replayData.score.toLocaleString('pt-BR')}`, {
         fontFamily: 'Arial',
-        fontSize: '28px',
+        fontSize: uiFont(28),
         color: '#ffffff',
         fontStyle: 'bold'
       })
@@ -243,14 +258,14 @@ export class ReplayScene extends Phaser.Scene {
 
     // Botão voltar
     const btnBg = this.add
-      .rectangle(cx, cy + 60, 160, 44, 0x3a6520, 1)
+      .rectangle(cx, buttonY, buttonW, buttonH, 0x3a6520, 1)
       .setDepth(51)
       .setInteractive({ useHandCursor: true });
 
     this.add
-      .text(cx, cy + 60, '← Voltar', {
+      .text(cx, buttonY, '← Voltar', {
         fontFamily: 'Arial',
-        fontSize: '16px',
+        fontSize: uiFont(16),
         color: '#ffffff',
         fontStyle: 'bold'
       })

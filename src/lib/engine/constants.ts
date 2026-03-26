@@ -5,12 +5,12 @@ export const ENGINE_VERSION = '1.0.0';
 export const TICK_RATE = 60; // ticks/segundo
 
 // Mundo
-export const WORLD_W = 420;
-export const WORLD_H = 860;
+export const WORLD_W = 720;
+export const WORLD_H = 1280;
 
 // Jogador
-export const PLAYER_START_X = WORLD_W * 0.5; // 210
-export const PLAYER_START_Y = WORLD_H - 120;  // 740
+export const PLAYER_START_X = WORLD_W * 0.5; // 360
+export const PLAYER_START_Y = WORLD_H - 120; // 1160
 export const PLAYER_SPEED   = 150;            // px/s
 export const PLAYER_LIVES   = 3;
 export const PLAYER_R       = 26;             // raio de colisão (px)
@@ -49,7 +49,7 @@ export const BOSS_SCORE_STEP     = 5000;  // a cada N pontos um boss aparece
 export const BASE_PASSIVE_SCORE  = 8;      // pts/s no mínimo
 
 // Boss — spawn
-export const BOSS_SPAWN_X  = WORLD_W * 0.5; // 210
+export const BOSS_SPAWN_X  = WORLD_W * 0.5; // 360
 export const BOSS_SPAWN_Y  = 120;
 export const BOSS_SPAWN_VY = 15 / TICK_RATE; // px/tick ≈ 0.25
 

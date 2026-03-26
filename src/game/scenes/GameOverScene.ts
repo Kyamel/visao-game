@@ -4,6 +4,7 @@ import { COURSES } from '../../lib/constants';
 import { submitRun } from '../services';
 import type { GameOverData } from '../types';
 import { buildGameOverHtml } from '../ui/templates';
+import { UI_SCALE, uiPx } from '../ui/metrics';
 
 function loadStoredPlayer(): { name: string; course: string; email: string } {
   try {
@@ -45,7 +46,19 @@ export class GameOverScene extends Phaser.Scene {
     const { name: prevName, course: prevCourse, email: prevEmail } = loadStoredPlayer();
 
     const domEl = this.add.dom(GAME_WIDTH / 2, GAME_HEIGHT / 2);
-    domEl.createFromHTML(buildGameOverHtml({ score, duration, isPersonalBest, prevName, prevCourse, prevEmail }));
+    domEl.createFromHTML(
+      buildGameOverHtml({
+        score,
+        duration,
+        isPersonalBest,
+        prevName,
+        prevCourse,
+        prevEmail,
+        uiScale: UI_SCALE,
+        cardWidth: Math.min(uiPx(380), GAME_WIDTH - uiPx(48)),
+        cardMaxHeight: GAME_HEIGHT - uiPx(120)
+      })
+    );
     domEl.setOrigin(0.5);
 
     const root = domEl.node as HTMLDivElement;

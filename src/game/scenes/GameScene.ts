@@ -15,6 +15,7 @@ import type { StartRunResponse, GameOverData } from '../types';
 import { startRun } from '../services';
 import { syncPool, enemyTexture, powerUpTexture } from '../rendering';
 import type { SpritePool } from '../rendering';
+import { uiFont, uiPx } from '../ui/metrics';
 
 export class GameScene extends Phaser.Scene {
   // Engine - fonte de verdade do jogo
@@ -201,17 +202,19 @@ export class GameScene extends Phaser.Scene {
     const title = this.add
       .text(cx, cy - 20, 'PAUSADO', {
         fontFamily: 'Arial',
-        fontSize: '28px',
+        fontSize: uiFont(28),
         fontStyle: 'bold',
         color: '#ddecc8'
       })
       .setOrigin(0.5)
       .setDepth(41);
     const hint = this.add
-      .text(cx, cy + 20, 'Clique em ⏸ para continuar', {
+      .text(cx, cy + uiPx(26), 'Clique em ⏸ para continuar', {
         fontFamily: 'Arial',
-        fontSize: '13px',
-        color: '#8aaa6e'
+        fontSize: uiFont(13),
+        color: '#8aaa6e',
+        align: 'center',
+        wordWrap: { width: GAME_WIDTH - uiPx(120) }
       })
       .setOrigin(0.5)
       .setDepth(41);
@@ -345,33 +348,42 @@ export class GameScene extends Phaser.Scene {
   // HUD
 
   private createHud() {
+    const sidePad = uiPx(24);
+    const topY = uiPx(24);
+    const secondRowY = uiPx(54);
+    const panelY = uiPx(50);
+    const panelH = uiPx(70);
+    const pauseY = uiPx(36);
+    const bossBarY = uiPx(98);
+    const bossBarW = GAME_WIDTH - sidePad * 2;
+
     const S: Phaser.Types.GameObjects.Text.TextStyle = {
       fontFamily: 'Arial',
-      fontSize: '18px',
+      fontSize: uiFont(18),
       color: '#f0f7e4',
       fontStyle: 'bold'
     };
 
     this.add
-      .rectangle(GAME_WIDTH / 2, 44, GAME_WIDTH - 30, 58, 0x0b1426, 0.72)
+      .rectangle(GAME_WIDTH / 2, panelY, GAME_WIDTH - sidePad, panelH, 0x0b1426, 0.72)
       .setStrokeStyle(1, 0x8db34b, 0.3)
       .setDepth(20);
 
-    this.hudScore = this.add.text(24, 24, 'Score: 0', S).setDepth(21);
+    this.hudScore = this.add.text(sidePad, topY, 'Score: 0', S).setDepth(21);
     this.hudLives = this.add
-      .text(24, 48, 'Vidas: 3', { ...S, fontSize: '14px' })
+      .text(sidePad, secondRowY, 'Vidas: 3', { ...S, fontSize: uiFont(14) })
       .setDepth(21);
     this.hudBoss = this.add
-      .text(GAME_WIDTH - 24, 24, `Boss em ${BOSS_SCORE_STEP}`, {
+      .text(GAME_WIDTH - sidePad, topY, `Boss em ${BOSS_SCORE_STEP}`, {
         ...S,
-        fontSize: '14px'
+        fontSize: uiFont(14)
       })
       .setOrigin(1, 0)
       .setDepth(21);
     this.hudStatus = this.add
-      .text(GAME_WIDTH - 24, 46, 'Buffs: —', {
+      .text(GAME_WIDTH - sidePad, secondRowY - uiPx(2), 'Buffs: —', {
         fontFamily: 'Arial',
-        fontSize: '12px',
+        fontSize: uiFont(12),
         color: '#b5d0a0'
       })
       .setOrigin(1, 0)
@@ -379,9 +391,9 @@ export class GameScene extends Phaser.Scene {
 
     // Pause button — centro do HUD
     this.pauseBtn = this.add
-      .text(GAME_WIDTH / 2, 36, '⏸', {
+      .text(GAME_WIDTH / 2, pauseY, '⏸', {
         fontFamily: 'Arial',
-        fontSize: '20px',
+        fontSize: uiFont(22),
         color: '#ddecc8'
       })
       .setOrigin(0.5)
@@ -392,13 +404,13 @@ export class GameScene extends Phaser.Scene {
       .on('pointerup', () => this.togglePause());
 
     this.bossBarFrame = this.add
-      .rectangle(GAME_WIDTH / 2, 82, GAME_WIDTH - 40, 10)
+      .rectangle(GAME_WIDTH / 2, bossBarY, bossBarW, uiPx(12))
       .setStrokeStyle(1, 0xff8ed8, 0.55)
       .setDepth(21)
       .setVisible(false);
 
     this.bossBarFill = this.add
-      .rectangle(20, 82, GAME_WIDTH - 40, 8, 0xff8ed8, 0.9)
+      .rectangle(sidePad, bossBarY, bossBarW, uiPx(10), 0xff8ed8, 0.9)
       .setOrigin(0, 0.5)
       .setDepth(21)
       .setVisible(false);
@@ -411,7 +423,7 @@ export class GameScene extends Phaser.Scene {
     this.loadingText = this.add
       .text(GAME_WIDTH / 2, GAME_HEIGHT / 2, message, {
         fontFamily: 'Arial',
-        fontSize: '18px',
+        fontSize: uiFont(18),
         color: '#ddecc8'
       })
       .setOrigin(0.5)
@@ -424,22 +436,32 @@ export class GameScene extends Phaser.Scene {
     this.errorText = this.add
       .text(GAME_WIDTH / 2, GAME_HEIGHT / 2 - 28, message, {
         fontFamily: 'Arial',
-        fontSize: '15px',
+        fontSize: uiFont(15),
         color: '#ff8a8a',
         align: 'center',
-        wordWrap: { width: GAME_WIDTH - 80 }
+        wordWrap: { width: GAME_WIDTH - uiPx(80) }
       })
       .setOrigin(0.5)
       .setDepth(50);
 
+    const retryW = uiPx(164);
+    const retryH = uiPx(48);
+    const retryY = GAME_HEIGHT / 2 + uiPx(34);
+
     this.retryBg = this.add.graphics().setDepth(50);
     this.retryBg.fillStyle(0x7aa23c, 1);
-    this.retryBg.fillRoundedRect(GAME_WIDTH / 2 - 82, GAME_HEIGHT / 2 + 10, 164, 48, 999);
+    this.retryBg.fillRoundedRect(
+      GAME_WIDTH / 2 - retryW / 2,
+      retryY - retryH / 2,
+      retryW,
+      retryH,
+      999
+    );
 
     this.retryText = this.add
-      .text(GAME_WIDTH / 2, GAME_HEIGHT / 2 + 34, 'Tentar novamente', {
+      .text(GAME_WIDTH / 2, retryY, 'Tentar novamente', {
         fontFamily: 'Arial',
-        fontSize: '15px',
+        fontSize: uiFont(15),
         fontStyle: 'bold',
         color: '#07110c'
       })
@@ -447,7 +469,7 @@ export class GameScene extends Phaser.Scene {
       .setDepth(51);
 
     this.retryZone = this.add
-      .zone(GAME_WIDTH / 2, GAME_HEIGHT / 2 + 34, 164, 48)
+      .zone(GAME_WIDTH / 2, retryY, retryW, retryH)
       .setInteractive({ useHandCursor: true })
       .setDepth(52);
 

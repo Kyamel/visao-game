@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { GAME_WIDTH, GAME_HEIGHT } from '../config';
 import { BOSS_SCORE_STEP } from '$lib/engine/constants';
+import { uiFont, uiPx } from '../ui/metrics';
 
 export class StartScene extends Phaser.Scene {
   private stars!: Phaser.GameObjects.TileSprite;
@@ -10,6 +11,17 @@ export class StartScene extends Phaser.Scene {
   }
 
   create() {
+    const contentSide = uiPx(40);
+    const logoY = uiPx(120);
+    const titleY = uiPx(190);
+    const subtitleY = uiPx(244);
+    const cardY = uiPx(300);
+    const cardW = GAME_WIDTH - contentSide * 2;
+    const cardH = uiPx(122);
+    const buttonY = uiPx(490);
+    const buttonW = uiPx(240);
+    const buttonH = uiPx(64);
+
     this.stars = this.add
       .tileSprite(GAME_WIDTH / 2, GAME_HEIGHT / 2, GAME_WIDTH, GAME_HEIGHT, 'starfield')
       .setAlpha(0.92);
@@ -17,67 +29,70 @@ export class StartScene extends Phaser.Scene {
     this.add.rectangle(GAME_WIDTH / 2, GAME_HEIGHT / 2, GAME_WIDTH, GAME_HEIGHT, 0x040a14, 0.22);
 
     if (this.textures.exists('logo')) {
-      this.add.image(GAME_WIDTH / 2, 120, 'logo').setDisplaySize(180, 56).setOrigin(0.5);
+      this.add
+        .image(GAME_WIDTH / 2, logoY, 'logo')
+        .setDisplaySize(uiPx(180), uiPx(56))
+        .setOrigin(0.5);
     }
 
     this.add
-      .text(GAME_WIDTH / 2, 190, 'Visão Challenge', {
+      .text(GAME_WIDTH / 2, titleY, 'Visão Challenge', {
         fontFamily: 'Arial',
-        fontSize: '28px',
+        fontSize: uiFont(28),
         fontStyle: 'bold',
         color: '#ddecc8'
       })
       .setOrigin(0.5);
 
     this.add
-      .text(GAME_WIDTH / 2, 230, 'Destrua inimigos, enfrente o boss\ne salve seu score.', {
+      .text(GAME_WIDTH / 2, subtitleY, 'Destrua inimigos, enfrente o boss\ne salve seu score.', {
         fontFamily: 'Arial',
-        fontSize: '13px',
+        fontSize: uiFont(13),
         color: '#8aaa6e',
         align: 'center'
       })
       .setOrigin(0.5);
 
     // Instructions card
-    const cardX = 40;
-    const cardY = 280;
-    const cardW = GAME_WIDTH - 80;
-    const cardH = 92;
+    const cardX = contentSide;
 
     const gfx = this.add.graphics();
     gfx.fillStyle(0xffffff, 0.04);
-    gfx.fillRoundedRect(cardX, cardY, cardW, cardH, 14);
+    gfx.fillRoundedRect(cardX, cardY, cardW, cardH, uiPx(14));
     gfx.lineStyle(1, 0x8db34b, 0.18);
-    gfx.strokeRoundedRect(cardX, cardY, cardW, cardH, 14);
+    gfx.strokeRoundedRect(cardX, cardY, cardW, cardH, uiPx(14));
 
     const iStyle: Phaser.Types.GameObjects.Text.TextStyle = {
       fontFamily: 'Arial',
-      fontSize: '12px',
+      fontSize: uiFont(12),
       color: '#b5d0a0'
     };
 
-    this.add.text(cardX + 14, cardY + 14, '← → ↑ ↓   Mover nave', iStyle);
-    this.add.text(cardX + 14, cardY + 40, 'AUTO         Tiro automático', iStyle);
-    this.add.text(cardX + 14, cardY + 66, `${BOSS_SCORE_STEP} pts    Aparece um boss`, iStyle);
+    this.add.text(cardX + uiPx(16), cardY + uiPx(16), '← → ↑ ↓   Mover nave', iStyle);
+    this.add.text(cardX + uiPx(16), cardY + uiPx(50), 'AUTO         Tiro automático', iStyle);
+    this.add.text(cardX + uiPx(16), cardY + uiPx(84), `${BOSS_SCORE_STEP} pts    Aparece um boss`, iStyle);
 
     // Play button
-    const btnW = 200;
-    const btnH = 52;
     const btnX = GAME_WIDTH / 2;
-    const btnY = 450;
 
     const btnBg = this.add.graphics().setDepth(10);
     const drawBtn = (hover: boolean) => {
       btnBg.clear();
       btnBg.fillStyle(hover ? 0x9ec654 : 0x7aa23c, 1);
-      btnBg.fillRoundedRect(btnX - btnW / 2, btnY - btnH / 2, btnW, btnH, 14);
+      btnBg.fillRoundedRect(
+        btnX - buttonW / 2,
+        buttonY - buttonH / 2,
+        buttonW,
+        buttonH,
+        uiPx(14)
+      );
     };
     drawBtn(false);
 
     this.add
-      .text(btnX, btnY, '▶  JOGAR', {
+      .text(btnX, buttonY, '▶  JOGAR', {
         fontFamily: 'Arial',
-        fontSize: '20px',
+        fontSize: uiFont(20),
         fontStyle: 'bold',
         color: '#07110c'
       })
@@ -85,7 +100,7 @@ export class StartScene extends Phaser.Scene {
       .setDepth(11);
 
     this.add
-      .zone(btnX, btnY, btnW, btnH)
+      .zone(btnX, buttonY, buttonW, buttonH)
       .setInteractive({ useHandCursor: true })
       .setDepth(12)
       .on('pointerover', () => drawBtn(true))

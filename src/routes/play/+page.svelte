@@ -60,7 +60,8 @@
     align-items: center;
     justify-content: center;
     background: var(--color-bg);
-    padding: var(--space-md);
+    padding-block: var(--space-md);
+    padding-inline: clamp(20px, 6vw, 48px);
   }
 
   .error-state {
