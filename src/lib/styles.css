@@ -57,6 +57,7 @@ button, input, select, textarea { font: inherit; }
 .section-heading p  { color: var(--color-muted); max-width: 62ch; }
 
 .hero-galaxy-bg {
+  position: relative;
   min-height: 80vh;
   background-color: var(--color-bg);
   background-image:
