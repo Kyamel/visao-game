@@ -88,10 +88,8 @@
 
     <div class="about__grid">
       {#each campaignSteps as step (step.title)}
-        <article class="about-card">
-          <div class="about-card__icon">
-            <img src={step.icon} alt={step.title} />
-          </div>
+        <article class="about-card">  
+          <img src={step.icon} alt={step.title} class="h-18 mb-4 filter brightness-0 invert mx-auto"/>
           <h3>{step.title}</h3>
           <p>{step.desc}</p>
         </article>
@@ -260,12 +258,6 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-  }
-
-  .about-card__icon img {
-    width: 100%;
-    height: 100%;
-    object-fit: contain;
   }
 
   .about-card h3 {
