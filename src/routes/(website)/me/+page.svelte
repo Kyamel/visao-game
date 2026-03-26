@@ -117,7 +117,7 @@
         <Button href="/following" variant="secondary">📌 Seguindo</Button>
         <Button href="/followed" variant="secondary">👥 Seguidores</Button>
         <Button href="/player/{playerId}" variant="secondary">🌐 Perfil público</Button>
-      </div>follo
+      </div>
 
       {#if !profile.verified}
         <div class="upsell">
