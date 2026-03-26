@@ -10,13 +10,46 @@ import { createEngineSession } from '$lib/engine/session';
 import { InputBits } from '$lib/engine/types';
 import type { EngineSession } from '$lib/engine/session';
 import type { EngineFrame, EngineEvent, RunContext } from '$lib/engine/types';
-import { ENGINE_VERSION, TICK_RATE, WORLD_W, WORLD_H, PLAYER_LIVES } from '$lib/engine/constants';
+import {
+  ENGINE_VERSION,
+  TICK_RATE,
+  WORLD_W,
+  WORLD_H,
+  PLAYER_LIVES,
+  PLAYER_R,
+  FIGHTER_R,
+  ASTEROID_R,
+  BOSS_R,
+  EBULLET_R,
+  POWERUP_R
+} from '$lib/engine/constants';
 import type { StartRunResponse, GameOverData } from '../types';
 import { startRun } from '../services';
 import { syncPool, enemyTexture, powerUpTexture } from '../rendering';
 import type { SpritePool } from '../rendering';
 import { uiFont, uiPx } from '../ui/metrics';
 import { saveOfflineReplay } from '../offlineReplayStore';
+
+const LS_MUTE_KEY = 'vj_sound_muted';
+const LS_DEBUG_KEY = 'vj_debug_collision';
+
+function readPersistedBool(key: string, fallback: boolean): boolean {
+  try {
+    const raw = localStorage.getItem(key);
+    if (raw === null) return fallback;
+    return raw === '1' || raw === 'true';
+  } catch {
+    return fallback;
+  }
+}
+
+function writePersistedBool(key: string, value: boolean) {
+  try {
+    localStorage.setItem(key, value ? '1' : '0');
+  } catch {
+    // ignore storage errors
+  }
+}
 
 function formatHudTime(tick: number, tickRate: number) {
   const safeRate = tickRate > 0 ? tickRate : TICK_RATE;
@@ -63,6 +96,13 @@ export class GameScene extends Phaser.Scene {
 
   // Pause overlay
   private pauseOverlay?: Phaser.GameObjects.Container;
+  private pauseMuteLabel?: Phaser.GameObjects.Text;
+  private pauseHitboxLabel?: Phaser.GameObjects.Text;
+
+  // Debug collision
+  private showCollisionDebug = false;
+  private debugGraphics?: Phaser.GameObjects.Graphics;
+  private lastFrame?: EngineFrame;
 
   // Input
   private cursors!: Phaser.Types.Input.Keyboard.CursorKeys;
@@ -153,6 +193,15 @@ export class GameScene extends Phaser.Scene {
     this.isGameOver = false;
     this.isPaused = false;
     this.session = null;
+    const registryMute = this.registry.get('__mute') as boolean | undefined;
+    const storedMute = readPersistedBool(LS_MUTE_KEY, registryMute ?? this.sound.mute);
+    this.sound.mute = storedMute;
+    this.registry.set('__mute', storedMute);
+
+    const registryDebug = this.registry.get('__showCollisionDebug') === true;
+    const storedDebug = readPersistedBool(LS_DEBUG_KEY, registryDebug);
+    this.showCollisionDebug = storedDebug;
+    this.registry.set('__showCollisionDebug', storedDebug);
 
     // Limpa pools de uma run anterior
     this.enemyPool.clear();
@@ -179,6 +228,7 @@ export class GameScene extends Phaser.Scene {
 
     // HUD
     this.createHud();
+    this.debugGraphics = this.add.graphics().setDepth(25).setVisible(this.showCollisionDebug);
 
     // Input
     this.cursors = this.input.keyboard!.createCursorKeys();
@@ -287,6 +337,8 @@ export class GameScene extends Phaser.Scene {
       if (bgm && !bgm.isPlaying) bgm.resume();
       this.pauseOverlay?.destroy();
       this.pauseOverlay = undefined;
+      this.pauseMuteLabel = undefined;
+      this.pauseHitboxLabel = undefined;
     }
   }
 
@@ -324,7 +376,85 @@ export class GameScene extends Phaser.Scene {
     zone.on('pointerout',  () => { circle.clear(); circle.fillStyle(0x8db34b, 0.18); circle.lineStyle(2, 0x8db34b, 0.45); circle.fillCircle(cx, cy, r); circle.strokeCircle(cx, cy, r); });
     zone.on('pointerup',   () => this.togglePause());
 
-    this.pauseOverlay = this.add.container(0, 0, [bg, circle, triangle, zone]).setDepth(40);
+    const makeButton = (y: number, label: string, onClick: () => void) => {
+      const w = uiPx(220);
+      const h = uiPx(38);
+      const btnBg = this.add
+        .rectangle(cx, y, w, h, 0x0b1426, 0.92)
+        .setStrokeStyle(1, 0x8db34b, 0.28)
+        .setDepth(41);
+      const btnLabel = this.add
+        .text(cx, y, label, {
+          fontFamily: 'Arial',
+          fontSize: uiFont(13),
+          fontStyle: 'bold',
+          color: '#ddecc8'
+        })
+        .setOrigin(0.5)
+        .setDepth(42);
+      const btnZone = this.add
+        .zone(cx, y, w, h)
+        .setDepth(43)
+        .setInteractive({ useHandCursor: true });
+
+      btnZone.on('pointerover', () => btnBg.setFillStyle(0x132235, 0.95));
+      btnZone.on('pointerout', () => btnBg.setFillStyle(0x0b1426, 0.92));
+      btnZone.on('pointerup', onClick);
+
+      return { btnBg, btnLabel, btnZone };
+    };
+
+    const btnStartY = cy + uiPx(78);
+    const btnGap = uiPx(12);
+    const muteLabel = this.sound.mute ? 'Som: mutado' : 'Som: ligado';
+    const hitboxLabel = this.showCollisionDebug ? 'Colisões: ON' : 'Colisões: OFF';
+
+    const muteBtn = makeButton(btnStartY, muteLabel, () => {
+      this.sound.mute = !this.sound.mute;
+      this.registry.set('__mute', this.sound.mute);
+      writePersistedBool(LS_MUTE_KEY, this.sound.mute);
+      this.updatePauseOverlayLabels();
+    });
+    const hitboxBtn = makeButton(btnStartY + uiPx(38) + btnGap, hitboxLabel, () => {
+      this.showCollisionDebug = !this.showCollisionDebug;
+      this.registry.set('__showCollisionDebug', this.showCollisionDebug);
+      writePersistedBool(LS_DEBUG_KEY, this.showCollisionDebug);
+      if (this.debugGraphics) {
+        this.debugGraphics.setVisible(this.showCollisionDebug);
+        if (!this.showCollisionDebug) this.debugGraphics.clear();
+      }
+      if (this.showCollisionDebug && this.lastFrame) {
+        this.renderCollisionDebug(this.lastFrame);
+      }
+      this.updatePauseOverlayLabels();
+    });
+
+    this.pauseMuteLabel = muteBtn.btnLabel;
+    this.pauseHitboxLabel = hitboxBtn.btnLabel;
+
+    this.pauseOverlay = this.add
+      .container(0, 0, [
+        bg,
+        circle,
+        triangle,
+        zone,
+        muteBtn.btnBg,
+        muteBtn.btnLabel,
+        muteBtn.btnZone,
+        hitboxBtn.btnBg,
+        hitboxBtn.btnLabel,
+        hitboxBtn.btnZone
+      ])
+      .setDepth(40);
+  }
+
+  private updatePauseOverlayLabels() {
+    if (this.pauseMuteLabel) {
+      this.pauseMuteLabel.setText(this.sound.mute ? 'Som: mutado' : 'Som: ligado');
+    }
+    if (this.pauseHitboxLabel) {
+      this.pauseHitboxLabel.setText(this.showCollisionDebug ? 'Colisões: ON' : 'Colisões: OFF');
+    }
   }
 
   // Input
@@ -382,6 +512,7 @@ export class GameScene extends Phaser.Scene {
   // Rendering
 
   private renderFrame(frame: EngineFrame) {
+    this.lastFrame = frame;
     // Player
     this.playerSprite.setPosition(frame.player.x, frame.player.y);
     this.shieldCircle
@@ -421,6 +552,49 @@ export class GameScene extends Phaser.Scene {
     if (frame.player.doubleFireActive)  buffs.push('tiro 2×');
     if (frame.player.doubleScoreActive) buffs.push('score 2×');
     this.hudStatus.setText(`Buffs: ${buffs.length ? buffs.join(' · ') : '—'}`);
+
+    this.renderCollisionDebug(frame);
+  }
+
+  private renderCollisionDebug(frame: EngineFrame) {
+    if (!this.debugGraphics) return;
+    const g = this.debugGraphics;
+    g.clear();
+    if (!this.showCollisionDebug) return;
+
+    const draw = (x: number, y: number, r: number, color: number, alpha = 0.7) => {
+      g.lineStyle(1, color, alpha);
+      g.strokeCircle(x, y, r);
+    };
+
+    const enemyR = (kind: string) => {
+      if (kind === 'boss') return BOSS_R;
+      if (kind === 'asteroid') return ASTEROID_R;
+      return FIGHTER_R;
+    };
+
+    // Player
+    draw(frame.player.x, frame.player.y, PLAYER_R, 0x8db34b, 0.9);
+
+    // Enemies
+    for (const e of frame.enemies) {
+      draw(e.x, e.y, enemyR(e.kind), 0xff8ed8, 0.8);
+    }
+
+    // Player bullets
+    for (const b of frame.playerBullets) {
+      draw(b.x, b.y, EBULLET_R, 0xb8de6b, 0.7);
+    }
+
+    // Enemy bullets
+    for (const b of frame.enemyBullets) {
+      draw(b.x, b.y, EBULLET_R, 0xff6b6b, 0.7);
+    }
+
+    // Power-ups
+    for (const p of frame.powerUps) {
+      draw(p.x, p.y, POWERUP_R, 0x8db34b, 0.55);
+    }
   }
 
   //Eventos - sons e efeitos visuais
