@@ -8,20 +8,25 @@
   let loading = $state(true);
   let errorMsg = $state('');
   let rows = $state<TableRow[]>([]);
+  let total = $state(0);
+  let page = $state(1);
+  const perPage = 50;
 
   async function load() {
     loading = true;
     errorMsg = '';
     try {
       const apiMode = mode === 'institucional' ? 'verificado' : 'geral';
-      const res = await fetch(`/api/leaderboard?mode=${apiMode}`);
+      const res = await fetch(`/api/leaderboard?mode=${apiMode}&page=${page}`);
       if (!res.ok) throw new Error(`Erro ${res.status}`);
       const data: LeaderboardResponse = await res.json();
+      total = data.total ?? 0;
 
       if (mode === 'curso') {
         const courseData = data.courses?.find((c) => c.course === course);
         rows = (courseData?.top ?? []).map((p) => ({
           rank: p.rank,
+          playerId: p.playerId,
           playerName: p.name,
           course,
           score: p.score,
@@ -31,6 +36,7 @@
       } else {
         rows = data.individual.map((p) => ({
           rank: p.rank,
+          playerId: p.playerId,
           playerName: p.name,
           course: p.course,
           score: p.score,
@@ -45,9 +51,14 @@
     }
   }
 
+  function setMode(m: typeof mode) { mode = m; page = 1; }
+  function setCourse(c: typeof course) { course = c; page = 1; }
+  function handlePageChange(p: number) { page = p; }
+
   $effect(() => {
     void mode;
     void course;
+    void page;
     load();
   });
 </script>
@@ -67,15 +78,15 @@
 
   <div class="panel filters-panel">
     <div class="button-group">
-      <button class:active={mode === 'geral'}         onclick={() => (mode = 'geral')}>Geral</button>
-      <button class:active={mode === 'institucional'} onclick={() => (mode = 'institucional')}>Institucional verificado</button>
-      <button class:active={mode === 'curso'}         onclick={() => (mode = 'curso')}>Por curso</button>
+      <button class:active={mode === 'geral'}         onclick={() => setMode('geral')}>Geral</button>
+      <button class:active={mode === 'institucional'} onclick={() => setMode('institucional')}>Institucional verificado</button>
+      <button class:active={mode === 'curso'}         onclick={() => setMode('curso')}>Por curso</button>
     </div>
 
     {#if mode === 'curso'}
       <label class="field">
         <span>Curso</span>
-        <select bind:value={course}>
+        <select onchange={(e) => setCourse((e.target as HTMLSelectElement).value as typeof course)} value={course}>
           {#each COURSES as c (c)}
             <option value={c}>{courseLabels[c]}</option>
           {/each}
@@ -91,6 +102,10 @@
   {:else}
     <LeaderboardTable
       {rows}
+      {total}
+      {page}
+      {perPage}
+      onPageChange={mode === 'curso' ? undefined : handlePageChange}
       title={mode === 'curso'
         ? `Top ${courseLabels[course]}`
         : mode === 'institucional'

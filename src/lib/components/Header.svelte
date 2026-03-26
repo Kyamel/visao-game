@@ -8,6 +8,7 @@
     { href: resolve('/play'),        label: 'Jogar'       },
     { href: resolve('/leaderboard'), label: 'Leaderboard' },
     { href: resolve('/me'),          label: 'Meu Perfil'  },
+    { href: resolve('/following'),   label: 'Seguindo'    },
   ];
 </script>
 

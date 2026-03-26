@@ -6,26 +6,45 @@ import { RunRepository } from '../repositories/run-repository';
 import { COURSES } from '$lib/constants';
 import type { LeaderboardResponse, MyRankResponse } from '../dto/ranking.dto';
 
-export async function getLeaderboardService(db: Db, mode: string): Promise<LeaderboardResponse> {
+const PER_PAGE = 50;
+
+export async function getLeaderboardService(
+	db: Db,
+	mode: string,
+	page = 1
+): Promise<LeaderboardResponse> {
+	const offset = (page - 1) * PER_PAGE;
+
 	if (mode === 'geral') {
-		const data = await RankingRepository.getTopGeral(db);
+		const [data, total] = await Promise.all([
+			RankingRepository.getTopGeral(db, PER_PAGE, offset),
+			RankingRepository.countGeral(db)
+		]);
 		return {
 			mode: 'geral',
 			individual: data.map((p, i) => ({
-				rank: i + 1,
+				rank: offset + i + 1,
+				playerId: p.id,
 				name: p.name,
 				course: p.course,
 				score: p.best_score,
 				verified: Boolean(p.email_verified && p.email?.endsWith('@ufop.edu.br')),
 				runId: p.bestRunId
-			}))
+			})),
+			total,
+			page,
+			perPage: PER_PAGE
 		};
 	}
 
 	if (mode === 'verificado') {
-		const data = await RankingRepository.getTopVerified(db);
+		const [data, total] = await Promise.all([
+			RankingRepository.getTopVerified(db, PER_PAGE, offset),
+			RankingRepository.countVerified(db)
+		]);
 		const individual = data.map((p, i) => ({
-			rank: i + 1,
+			rank: offset + i + 1,
+			playerId: p.id,
 			name: p.name,
 			course: p.course,
 			score: p.best_score,
@@ -40,6 +59,7 @@ export async function getLeaderboardService(db: Db, mode: string): Promise<Leade
 					course,
 					top: top.map((p, i) => ({
 						rank: i + 1,
+						playerId: p.id,
 						name: p.name,
 						score: p.best_score,
 						verified: true as const,
@@ -49,7 +69,7 @@ export async function getLeaderboardService(db: Db, mode: string): Promise<Leade
 			})
 		);
 
-		return { mode: 'verificado', individual, courses };
+		return { mode: 'verificado', individual, courses, total, page, perPage: PER_PAGE };
 	}
 
 	throw error(400, `Invalid mode. Use geral or verificado`);
@@ -78,6 +98,7 @@ export async function getMyRankService(db: Db, runId: string): Promise<MyRankRes
 		verified: player.email_verified,
 		rankGeral,
 		rankVerificado,
-		runId: runId
+		runId,
+		playerId: player.id
 	};
 }

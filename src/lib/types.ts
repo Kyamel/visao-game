@@ -4,6 +4,7 @@ import type { Course } from './constants';
 
 export interface LeaderboardEntry {
   rank: number;
+  playerId: string;
   name: string;
   course: Course;
   score: number;
@@ -13,13 +14,16 @@ export interface LeaderboardEntry {
 
 export interface CourseTop {
   course: Course;
-  top: Array<{ rank: number; name: string; score: number; verified: boolean; runId?: string | null }>;
+  top: Array<{ rank: number; playerId: string; name: string; score: number; verified: boolean; runId?: string | null }>;
 }
 
 export interface LeaderboardResponse {
   mode: 'geral' | 'verificado';
   individual: LeaderboardEntry[];
   courses?: CourseTop[];
+  total: number;
+  page: number;
+  perPage: number;
 }
 
 export interface MeResponse {
@@ -31,6 +35,44 @@ export interface MeResponse {
   rankGeral: number;
   rankVerificado: number | null;
   runId?: string | null;
+  playerId: string;
+}
+
+// Player profile
+
+export interface PlayerProfile {
+  id: string;
+  name: string;
+  course: string;
+  verified: boolean;
+  bestScore: number;
+  avgScore: number;
+  totalPlaytimeSecs: number;
+  playCount: number;
+  rankGeral: number;
+  followerCount: number;
+  isFollowing: boolean;
+}
+
+export interface RunHistoryEntry {
+  id: string;
+  score: number;
+  durationSecs: number;
+  endReason: string;
+  finishedAt: string;
+}
+
+export interface PaginatedRuns {
+  runs: RunHistoryEntry[];
+  total: number;
+  page: number;
+  perPage: number;
+}
+
+// Following
+
+export interface FollowingEntry extends LeaderboardEntry {
+  followedAt: string;
 }
 
 // Run
@@ -65,6 +107,7 @@ export interface SubmitRunResponse {
 
 export interface TableRow {
   rank: number;
+  playerId?: string;
   playerName: string;
   course: string;
   score: number;

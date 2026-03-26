@@ -38,7 +38,7 @@ export async function submitRunService(db: Db, input: SubmitRunInput): Promise<S
 	const officialScore = validation.result.score || clientSummary.score;
 	const endReason = validation.result.reason || clientSummary.reason;
 
-	// Resolve jogador — cria ou atualiza pelo email
+	// Resolve jogador — prioridade: email > playerId cookie > criar novo
 	const { name, course, email } = playerInfo;
 	let playerId: string;
 
@@ -49,6 +49,15 @@ export async function submitRunService(db: Db, input: SubmitRunInput): Promise<S
 			await PlayerRepository.updateProfile(db, playerId, name, course);
 		} else {
 			const player = await PlayerRepository.create(db, { name, course, email });
+			playerId = player.id;
+		}
+	} else if (input.playerId) {
+		const existing = await PlayerRepository.findById(db, input.playerId);
+		if (existing) {
+			playerId = existing.id;
+			await PlayerRepository.updateProfile(db, playerId, name, course);
+		} else {
+			const player = await PlayerRepository.create(db, { name, course });
 			playerId = player.id;
 		}
 	} else {

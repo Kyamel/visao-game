@@ -91,6 +91,13 @@ export const runInputChunks = sqliteTable('run_input_chunks', {
 	created_at: text('created_at').notNull().$defaultFn(() => new Date().toISOString()),
 });
 
+export const follows = sqliteTable('follows', {
+	id: text('id').primaryKey().$defaultFn(() => crypto.randomUUID()),
+	follower_id: text('follower_id').notNull().references(() => players.id),
+	followed_id: text('followed_id').notNull().references(() => players.id),
+	created_at: text('created_at').notNull().$defaultFn(() => new Date().toISOString()),
+});
+
 export const emailVerificationTokens = sqliteTable('email_verification_tokens', {
 	id: text('id')
 		.primaryKey()

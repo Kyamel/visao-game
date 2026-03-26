@@ -37,6 +37,7 @@ export interface SubmitRunPayload {
   submitToken: string;
   finalTick: number;
   inputs: InputFrame[];
+  playerId?: string | null;
   playerInfo: {
     name: string;
     course: string;

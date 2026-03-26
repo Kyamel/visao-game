@@ -93,11 +93,13 @@ export class GameOverScene extends Phaser.Scene {
       localStorage.setItem('vj_last_run', JSON.stringify({ runId, playerName: name, course }));
 
       try {
-        const result = await submitRun({
+        const storedPlayerId = localStorage.getItem('vj_player_id') || null;
+      const result = await submitRun({
           runId: data.runId,
           submitToken: data.submitToken,
           finalTick: data.finalTick,
           inputs: data.inputs,
+          playerId: storedPlayerId,
           playerInfo: { name, course, email: email || null },
           clientSummary: {
             score: data.score,
@@ -116,6 +118,7 @@ export class GameOverScene extends Phaser.Scene {
         }
 
         resolvedPlayerId = result.result.playerId;
+        localStorage.setItem('vj_player_id', result.result.playerId);
 
         if (savingSectionEl) savingSectionEl.style.display = 'none';
         if (resultSectionEl) resultSectionEl.style.display = 'flex';

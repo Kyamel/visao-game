@@ -1,6 +1,6 @@
 <script lang="ts">
   import { onDestroy, onMount } from 'svelte';
-  import { page } from '$app/stores';
+  import { page } from '$app/state';
   import type { ReplayHandle } from '$lib/game/createReplayRunner';
   import type { ReplayData } from '$lib/game/types';
 
@@ -9,7 +9,7 @@
   let loading = $state(true);
   let errorMsg = $state('');
 
-  const runId = $derived($page.params.runId);
+  const runId = $derived(page.params.runId);
 
   onMount(async () => {
     try {

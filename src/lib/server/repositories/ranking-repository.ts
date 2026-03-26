@@ -1,7 +1,7 @@
 import type { Db } from '$lib/server/db/client';
 import { players, runs } from '$lib/server/db/schema';
 import type { InferSelectModel } from 'drizzle-orm';
-import { gt, and, eq, like, desc, inArray } from 'drizzle-orm';
+import { gt, and, eq, like, desc, inArray, count } from 'drizzle-orm';
 
 export type Player = InferSelectModel<typeof players>;
 export type PlayerWithRunId = Player & { bestRunId: string | null };
@@ -44,22 +44,32 @@ export const RankingRepository = {
 		return db.$count(players, and(isUfop, gt(players.best_score, score)));
 	},
 
-	async getTopGeral(db: Db, limit = 10): Promise<PlayerWithRunId[]> {
+	async countGeral(db: Db): Promise<number> {
+		return db.$count(players);
+	},
+
+	async countVerified(db: Db): Promise<number> {
+		return db.$count(players, isUfop);
+	},
+
+	async getTopGeral(db: Db, limit = 50, offset = 0): Promise<PlayerWithRunId[]> {
 		const top = await db
 			.select()
 			.from(players)
 			.orderBy(desc(players.best_score))
-			.limit(limit);
+			.limit(limit)
+			.offset(offset);
 		return withBestRunIds(db, top);
 	},
 
-	async getTopVerified(db: Db, limit = 10): Promise<PlayerWithRunId[]> {
+	async getTopVerified(db: Db, limit = 50, offset = 0): Promise<PlayerWithRunId[]> {
 		const top = await db
 			.select()
 			.from(players)
 			.where(isUfop)
 			.orderBy(desc(players.best_score))
-			.limit(limit);
+			.limit(limit)
+			.offset(offset);
 		return withBestRunIds(db, top);
 	},
 
@@ -71,5 +81,20 @@ export const RankingRepository = {
 			.orderBy(desc(players.best_score))
 			.limit(limit);
 		return withBestRunIds(db, top);
+	},
+
+	async getTopByIds(db: Db, ids: string[], limit = 50): Promise<PlayerWithRunId[]> {
+		if (ids.length === 0) return [];
+		const top = await db
+			.select()
+			.from(players)
+			.where(inArray(players.id, ids))
+			.orderBy(desc(players.best_score))
+			.limit(limit);
+		return withBestRunIds(db, top);
+	},
+
+	async getRankGeral(db: Db, score: number): Promise<number> {
+		return (await db.$count(players, gt(players.best_score, score))) + 1;
 	}
 };

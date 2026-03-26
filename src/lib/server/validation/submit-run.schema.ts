@@ -11,6 +11,7 @@ export const submitRunSchema = z.object({
 	submitToken: z.uuid(),
 	finalTick: z.number().int().min(0),
 	inputs: z.array(inputFrameSchema),
+	playerId: z.uuid().nullable().optional(),
 	playerInfo: z.object({
 		name: z.string().min(1).max(64),
 		course: z.enum(COURSES),

@@ -1,7 +1,7 @@
 import type { Db } from '$lib/server/db/client';
 import { runs, runInputChunks } from '$lib/server/db/schema';
 import type { InferSelectModel } from 'drizzle-orm';
-import { eq, isNull, and, asc } from 'drizzle-orm';
+import { eq, isNull, and, asc, desc, sql } from 'drizzle-orm';
 import type { InputFrame } from '$lib/engine/types';
 
 export type Run = InferSelectModel<typeof runs>;
@@ -66,6 +66,31 @@ export const RunRepository = {
 			input_count: inputs.length,
 			payload_json: JSON.stringify(inputs)
 		});
+	},
+
+	async findByPlayerId(db: Db, playerId: string, limit = 50, offset = 0): Promise<Run[]> {
+		return db
+			.select()
+			.from(runs)
+			.where(and(eq(runs.player_id, playerId), eq(runs.status, 'validated')))
+			.orderBy(desc(runs.finished_at))
+			.limit(limit)
+			.offset(offset);
+	},
+
+	async countByPlayerId(db: Db, playerId: string): Promise<number> {
+		return db.$count(runs, and(eq(runs.player_id, playerId), eq(runs.status, 'validated')));
+	},
+
+	async getPlayerStats(db: Db, playerId: string): Promise<{ avgScore: number; totalTicks: number }> {
+		const rows = await db
+			.select()
+			.from(runs)
+			.where(and(eq(runs.player_id, playerId), eq(runs.status, 'validated')));
+		if (rows.length === 0) return { avgScore: 0, totalTicks: 0 };
+		const totalScore = rows.reduce((s, r) => s + (r.official_score ?? 0), 0);
+		const totalTicks = rows.reduce((s, r) => s + (r.official_duration_ticks ?? 0), 0);
+		return { avgScore: Math.round(totalScore / rows.length), totalTicks };
 	},
 
 	async findReplayInputs(db: Db, runId: string): Promise<InputFrame[]> {
