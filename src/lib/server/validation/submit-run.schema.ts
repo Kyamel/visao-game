@@ -3,7 +3,7 @@ import { COURSES } from '$lib/constants';
 
 const inputFrameSchema = z.object({
 	tick: z.number().int().min(0),
-	buttons: z.number().int().min(0)
+	buttons: z.number().int().min(0).max(15)
 });
 
 export const submitRunSchema = z.object({

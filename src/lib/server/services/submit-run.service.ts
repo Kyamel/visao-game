@@ -5,10 +5,10 @@ import { RunRepository } from '../repositories/run-repository';
 import { RankingRepository } from '../repositories/ranking-repository';
 import { hashToken } from '../antiabuse/fingerprint';
 import { checkScoreSanity } from '../antiabuse/score-rules';
-import { validateRun } from '../engine/validator';
+import { compareClaimToSimulation, validateRun } from '../engine/validator';
 import type { SubmitRunInput } from '../validation/submit-run.schema';
 import type { SubmitRunResponse } from '../dto/run.dto';
-import { ENGINE_VERSION } from '../engine/types';
+import { ENGINE_VERSION, type EngineConfig } from '../engine/types';
 
 export async function submitRunService(db: Db, input: SubmitRunInput): Promise<SubmitRunResponse> {
 	const { runId, submitToken, finalTick, inputs, playerInfo, clientSummary } = input;
@@ -19,6 +19,10 @@ export async function submitRunService(db: Db, input: SubmitRunInput): Promise<S
 	const tokenHash = await hashToken(submitToken);
 	if (tokenHash !== run.submit_token_hash) throw error(403, 'Invalid submit token');
 
+	if (run.engine_version !== ENGINE_VERSION) {
+		return { success: false, validated: false };
+	}
+
 	const sanity = checkScoreSanity({
 		score: clientSummary.score,
 		durationMs: clientSummary.durationMs,
@@ -26,17 +30,30 @@ export async function submitRunService(db: Db, input: SubmitRunInput): Promise<S
 	});
 	if (!sanity.ok) return { success: false, validated: false };
 
-	// Reexecuta a engine — stub por enquanto, sera a fonte oficial quando implementada
+	const config = JSON.parse(run.config_json) as EngineConfig;
+
 	const validation = validateRun(
-		{ runId, seed: run.seed, engineVersion: ENGINE_VERSION, config: JSON.parse(run.config_json) },
+		{ runId, seed: run.seed, engineVersion: run.engine_version, config },
 		inputs,
 		finalTick
 	);
 	if (!validation.valid) return { success: false, validated: false };
 
-	// Score oficial vem da engine; enquanto for stub, usa o score do cliente
-	const officialScore = validation.result.score || clientSummary.score;
-	const endReason = validation.result.reason || clientSummary.reason;
+	const claimMatch = compareClaimToSimulation(
+		{
+			finalTick,
+			score: clientSummary.score,
+			durationMs: clientSummary.durationMs,
+			reason: clientSummary.reason
+		},
+		validation.result,
+		run.tick_rate || config.tickRate
+	);
+	if (!claimMatch.ok) return { success: false, validated: false };
+
+	const officialScore = validation.result.score;
+	const officialFinalTick = validation.result.finalTick;
+	const endReason = validation.result.reason;
 
 	// Resolve jogador — prioridade: email > playerId cookie > criar novo
 	const { name, course, email } = playerInfo;
@@ -69,11 +86,11 @@ export async function submitRunService(db: Db, input: SubmitRunInput): Promise<S
 	await RunRepository.markSubmitted(db, runId, {
 		player_id: playerId,
 		official_score: officialScore,
-		official_duration_ticks: finalTick,
+		official_duration_ticks: officialFinalTick,
 		client_score: clientSummary.score,
 		client_duration_ms: clientSummary.durationMs,
 		end_reason: endReason,
-		final_tick: finalTick,
+		final_tick: officialFinalTick,
 		final_state_hash: validation.result.hash
 	});
 
@@ -95,7 +112,7 @@ export async function submitRunService(db: Db, input: SubmitRunInput): Promise<S
 			bestScore: finalBest,
 			newBest,
 			reason: endReason,
-			durationTicks: finalTick,
+			durationTicks: officialFinalTick,
 			verified: player.email_verified,
 			playerId
 		}
