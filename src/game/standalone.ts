@@ -1,5 +1,5 @@
-import { createSpaceRunner } from '../src/game/createSpaceRunner';
-import { GAME_HEIGHT, GAME_WIDTH } from '../src/game/config';
+import { createSpaceRunner } from './createSpaceRunner';
+import { GAME_HEIGHT, GAME_WIDTH } from './config';
 
 const shell = document.querySelector<HTMLDivElement>('#game-shell');
 const root = document.querySelector<HTMLDivElement>('#game-root');

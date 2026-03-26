@@ -17,9 +17,6 @@ import { syncPool, enemyTexture, powerUpTexture } from '../rendering';
 import type { SpritePool } from '../rendering';
 import { uiFont, uiPx } from '../ui/metrics';
 
-const MS_PER_TICK = 1000 / 60;
-const MAX_CATCH_UP_STEPS = 4;
-
 export class GameScene extends Phaser.Scene {
   // Engine - fonte de verdade do jogo
   private session: EngineSession | null = null;
@@ -59,7 +56,6 @@ export class GameScene extends Phaser.Scene {
 
   // Dados da run
   private runMeta: StartRunResponse | null = null;
-  private accumulatedMs = 0;
 
   // UI transiente (loading / erro)
   private loadingText?: Phaser.GameObjects.Text;
@@ -84,7 +80,6 @@ export class GameScene extends Phaser.Scene {
     this.isGameOver = false;
     this.isPaused = false;
     this.session = null;
-    this.accumulatedMs = 0;
 
     // Limpa pools de uma run anterior
     this.enemyPool.clear();
@@ -153,39 +148,24 @@ export class GameScene extends Phaser.Scene {
     }
   }
 
-  update(_time: number, delta: number) {
-    this.stars.tilePositionY -= 1.4 * (delta / MS_PER_TICK);
+  update() {
+    this.stars.tilePositionY -= 1.4;
 
     if (this.isWaitingForRun || this.isGameOver || !this.session || this.isPaused) return;
 
     const buttons = this.readButtons();
-    this.accumulatedMs = Math.min(
-      this.accumulatedMs + delta,
-      MS_PER_TICK * MAX_CATCH_UP_STEPS
-    );
 
-    let frame: EngineFrame | null = null;
-    let steps = 0;
+    const frame = this.session.step(buttons);
 
-    while (this.accumulatedMs >= MS_PER_TICK && steps < MAX_CATCH_UP_STEPS) {
-      frame = this.session.step(buttons);
-      this.accumulatedMs -= MS_PER_TICK;
-      steps += 1;
+    this.renderFrame(frame);
 
-      for (const ev of frame.events) {
-        this.handleEvent(ev);
-      }
-
-      if (frame.endReason !== 'running') {
-        this.renderFrame(frame);
-        this.isGameOver = true;
-        this.doGameOver(frame);
-        return;
-      }
+    for (const ev of frame.events) {
+      this.handleEvent(ev);
     }
 
-    if (frame) {
-      this.renderFrame(frame);
+    if (frame.endReason !== 'running') {
+      this.isGameOver = true;
+      this.doGameOver(frame);
     }
   }
 
