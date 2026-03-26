@@ -1,28 +1,29 @@
-# Arquitetura
+# Deploy & Infraestrutura
 
 ## Diagrama do Sistema
 
 ```
 ┌────────────────────────────────────────────┐
 │              Browser / Mobile              │
-│   SvelteKit (Cloudflare Pages)             │
+│   SvelteKit (Cloudflare Workers)           │
 │   ┌─────────┐  ┌──────────────────────┐   │
-│   │  /home  │  │  /desafio (Phaser 3) │   │
+│   │  /home  │  │  /play (Phaser 3)    │   │
 │   └─────────┘  └──────────────────────┘   │
 └─────────────────────┬──────────────────────┘
                       │ fetch (JSON API)
 ┌─────────────────────▼──────────────────────┐
-│         Cloudflare Workers (API)            │
+│         Cloudflare Workers (API)           │
 │                                            │
 │  POST /api/run/start                       │
 │  POST /api/run/submit                      │
 │  GET  /api/leaderboard                     │
 │  GET  /api/leaderboard/me                  │
+│  GET  /api/run/:id/replay                  │
 │                                            │
 │  ┌────────────────┐  ┌──────────────────┐  │
 │  │   Services     │  │   Anti-Abuse     │  │
-│  │  (business     │  │  (rate limit +   │  │
-│  │   logic)       │  │   score rules)   │  │
+│  │  (business     │  │  (score rules)   │  │
+│  │   logic)       │  │                  │  │
 │  └───────┬────────┘  └──────────────────┘  │
 │          │ Drizzle ORM                     │
 └──────────┼─────────────────────────────────┘
@@ -33,40 +34,61 @@
 │                    │
 │  players           │
 │  runs              │
+│  run_input_chunks  │
 └────────────────────┘
 ```
 
-## Deploy & Infraestrutura
+---
+
+## Deploy
 
 ```
-Repositório Git (GitHub)
+Repositorio Git (GitHub)
         ↓
-Cloudflare Pages (build automático on push)
+Cloudflare Workers (SvelteKit adapter)
         ↓
-Cloudflare Workers (API serverless — mesmo projeto)
-        ↓
-Cloudflare D1 (banco SQLite edge — binding nativo)
-
-Domínio: desafio.visaojunior.com.br
-DNS:     CNAME → <projeto>.pages.dev (Cloudflare)
+Cloudflare D1 (SQLite)
 ```
 
-### Variáveis de Ambiente
+Dominio: `desafio.visaojunior.com.br`
 
-```env
-DB=           # Binding D1 (configurado no painel Cloudflare, não em .env)
-ADMIN_TOKEN=  # Token estático para rota /admin/export (RH)
-```
+---
 
-### Comandos principais
+## Comandos principais (npm)
 
 ```bash
 # Desenvolvimento local
-pnpm dev
+npm run dev
 
-# Aplicar migrations no D1 local
-pnpm drizzle-kit push
+# Preview com wrangler
+npm run preview
+
+# Build
+npm run build
 
 # Deploy
-pnpm build && wrangler pages deploy
+npm run deploy
+
+# Build standalone (modo offline)
+npm run build:standalone
+
+# Preview do standalone
+npm run preview:standalone
 ```
+
+---
+
+## Banco de Dados (D1)
+
+```bash
+# Gerar migrations
+npm run db:generate
+
+# Aplicar migrations no D1 local
+npm run db:d1:apply:local
+
+# Aplicar migrations no D1 remoto
+npm run db:d1:apply:remote
+```
+
+Bindings e configuracoes ficam em `wrangler.jsonc`.

@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { page } from '$app/state';
+  import { onMount } from 'svelte';
+  import { page } from '$app/stores';
   import Button from '$lib/components/Button.svelte';
   import PageSection from '$lib/components/PageSection.svelte';
   import Panel from '$lib/components/Panel.svelte';
@@ -14,7 +15,7 @@
     isFollowing: boolean;
   }
 
-  const playerId = $derived(page.params.playerId);
+  let playerId = $state('');
 
   let myPlayerId = $state<string | null>(null);
   let profile = $state<ProfileWithFollow | null>(null);
@@ -99,17 +100,22 @@
     { value: String(profile.followerCount),                           label: 'Seguidores'   },
   ] : []);
 
-  $effect(() => {
-    myPlayerId = localStorage.getItem('vj_player_id');
-    void playerId;
-    runsPage = 1;
-    loadProfile();
+  function handleRunsPageChange(p: number) {
+    runsPage = p;
     loadRuns();
-  });
+  }
 
-  $effect(() => {
-    void runsPage;
-    loadRuns();
+  onMount(() => {
+    myPlayerId = localStorage.getItem('vj_player_id');
+    const unsub = page.subscribe(($page) => {
+      const nextId = $page.params.playerId ?? '';
+      if (nextId === playerId) return;
+      playerId = nextId;
+      runsPage = 1;
+      loadProfile();
+      loadRuns();
+    });
+    return () => unsub();
   });
 </script>
 
@@ -142,6 +148,12 @@
 
       <StatGrid {stats} />
 
+      {#if myPlayerId && myPlayerId === playerId}
+        <div class="follow-links">
+          <Button href="/followed" variant="secondary">Ver seguidores</Button>
+        </div>
+      {/if}
+
       {#if myPlayerId && myPlayerId !== playerId}
         <div class="follow-btn">
           <Button
@@ -162,7 +174,7 @@
         page={runsPage}
         loading={runsLoading}
         error={runsError}
-        onPageChange={(p) => runsPage = p}
+        onPageChange={handleRunsPageChange}
       />
     </Panel>
   {/if}
@@ -187,6 +199,7 @@
   .course { color: var(--color-muted); margin: 0; }
 
   .follow-btn { margin-top: var(--space-md); }
+  .follow-links { margin-top: var(--space-md); }
 
   .section-title { margin: 0 0 var(--space-md); }
 </style>

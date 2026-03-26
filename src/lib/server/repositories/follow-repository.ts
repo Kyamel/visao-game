@@ -34,6 +34,14 @@ export const FollowRepository = {
 		return rows.map((r) => r.followed_id);
 	},
 
+	async getFollowerIds(db: Db, followedId: string): Promise<string[]> {
+		const rows = await db
+			.select()
+			.from(follows)
+			.where(eq(follows.followed_id, followedId));
+		return rows.map((r) => r.follower_id);
+	},
+
 	async getFollowerCount(db: Db, followedId: string): Promise<number> {
 		return db.$count(follows, eq(follows.followed_id, followedId));
 	}

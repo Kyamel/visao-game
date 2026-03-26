@@ -75,6 +75,11 @@ export interface FollowingEntry extends LeaderboardEntry {
   followedAt: string;
 }
 
+export interface FollowerEntry extends LeaderboardEntry {
+  followedAt: string;
+  isFollowing: boolean;
+}
+
 // Run
 
 export interface StartRunRequest {

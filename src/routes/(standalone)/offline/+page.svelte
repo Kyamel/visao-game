@@ -1,5 +1,5 @@
 <script lang="ts">
-  import StandaloneApp from '../../../game/StandaloneApp.svelte';
+  import StandaloneApp from '../../../game/Standalonegame.svelte';
 </script>
 
 <svelte:head>

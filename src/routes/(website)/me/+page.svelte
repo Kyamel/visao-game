@@ -114,9 +114,10 @@
       <StatGrid {stats} />
 
       <div class="actions">
-        <Button href="/following" variant="secondary">👥 Seguindo</Button>
-        <Button href="/player/{playerId}" variant="secondary">Ver perfil público</Button>
-      </div>
+        <Button href="/following" variant="secondary">📌 Seguindo</Button>
+        <Button href="/followed" variant="secondary">👥 Seguidores</Button>
+        <Button href="/player/{playerId}" variant="secondary">🌐 Perfil público</Button>
+      </div>follo
 
       {#if !profile.verified}
         <div class="upsell">

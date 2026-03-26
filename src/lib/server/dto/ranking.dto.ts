@@ -63,3 +63,9 @@ export type FollowingResponse = {
 	following: FollowingEntry[];
 	isFollowing: boolean;
 };
+
+export type FollowerEntry = RankingEntry & { followedAt: string; isFollowing: boolean };
+
+export type FollowersResponse = {
+	followers: FollowerEntry[];
+};

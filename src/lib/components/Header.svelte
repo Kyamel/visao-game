@@ -63,7 +63,7 @@
 <nav class="site-nav">
   <Container>
     <div class="site-nav__inner">
-      <a href="/" class="logo-link">
+      <a href="https://www.visaojunior.com.br/" class="logo-link">
         <img src="/assets/visao/logo.png" alt="Visão Tecnologia e Sistemas" class="logo-image" />
       </a>
 

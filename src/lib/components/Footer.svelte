@@ -32,8 +32,8 @@
       </div>
 
       <div class="footer__links">
-        <span class="footer__title">Campanha</span>
-        <a href="/" class="footer__link">Início</a>
+        <span class="footer__title">Navegação</span>
+        <a href="/" class="footer__link">Campanha</a>
         <a href="/play" class="footer__link">Jogar agora</a>
         <a href="/leaderboard" class="footer__link">Leaderboard</a>
         <a href="/me" class="footer__link">Meu perfil</a>
@@ -52,7 +52,7 @@
   </Container>
 
   <div class="footer__bar">
-    © {new Date().getFullYear()} Visão Tecnologia e Sistemas · Todos os direitos reservados
+    © {new Date().getFullYear()} Feito com 💚 por Visão Tecnologia e Sistemas
   </div>
 </footer>
 
