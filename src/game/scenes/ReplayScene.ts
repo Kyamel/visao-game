@@ -14,7 +14,7 @@ import { syncPool, enemyTexture, powerUpTexture } from '../rendering';
 import type { SpritePool } from '../rendering';
 import { uiFont, uiPx } from '../ui/metrics';
 
-const MS_PER_TICK = 1000 / TICK_RATE;
+const MAX_FRAME_DELTA_MS = 250;
 
 function formatHudTime(tick: number, tickRate: number) {
   const safeRate = tickRate > 0 ? tickRate : TICK_RATE;
@@ -31,7 +31,7 @@ function formatHudTime(tick: number, tickRate: number) {
 export class ReplayScene extends Phaser.Scene {
   private frames: EngineFrame[] = [];
   private frameIdx = 0;
-  private lastTickAt = 0;
+  private tickAccumulator = 0;
   private endShown = false;
 
   private stars!: Phaser.GameObjects.TileSprite;
@@ -157,11 +157,13 @@ export class ReplayScene extends Phaser.Scene {
       .setOrigin(0.5, 0)
       .setDepth(22);
 
-    this.lastTickAt = this.time.now;
+    this.tickAccumulator = 0;
   }
 
-  update(time: number) {
-    this.stars.tilePositionY -= 1.4;
+  update(_time: number, delta: number) {
+    const safeDelta = Math.min(delta, MAX_FRAME_DELTA_MS);
+    const starSpeedPerSec = 84; // 1.4 px/frame @ 60fps
+    this.stars.tilePositionY -= (safeDelta / 1000) * starSpeedPerSec;
 
     if (this.frameIdx >= this.frames.length) {
       if (!this.endShown) {
@@ -171,10 +173,29 @@ export class ReplayScene extends Phaser.Scene {
       return;
     }
 
-    if (time - this.lastTickAt < MS_PER_TICK) return;
-    this.lastTickAt += MS_PER_TICK;
+    const tickRate = this.replayData.config?.tickRate ?? TICK_RATE;
+    const msPerTick = 1000 / tickRate;
+    this.tickAccumulator += safeDelta;
 
-    this.renderFrame(this.frames[this.frameIdx++]);
+    const maxSteps = 5;
+    let steps = 0;
+
+    while (this.tickAccumulator >= msPerTick && steps < maxSteps) {
+      if (this.frameIdx >= this.frames.length) break;
+      this.renderFrame(this.frames[this.frameIdx++]);
+      this.tickAccumulator -= msPerTick;
+      steps += 1;
+    }
+
+    if (steps === maxSteps && this.tickAccumulator >= msPerTick) {
+      // Evita acumular atraso infinito se o frame time estiver ruim.
+      this.tickAccumulator = 0;
+    }
+
+    if (this.frameIdx >= this.frames.length && !this.endShown) {
+      this.endShown = true;
+      this.showReplayEnd();
+    }
   }
 
   private renderFrame(frame: EngineFrame) {
