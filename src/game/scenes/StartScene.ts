@@ -12,7 +12,7 @@ export class StartScene extends Phaser.Scene {
 
   create() {
     const contentSide = uiPx(40);
-    const logoY = uiPx(120);
+    const logoY = uiPx(60);
     const titleY = uiPx(190);
     const subtitleY = uiPx(244);
     const cardY = uiPx(300);
@@ -31,7 +31,7 @@ export class StartScene extends Phaser.Scene {
     if (this.textures.exists('logo')) {
       this.add
         .image(GAME_WIDTH / 2, logoY, 'logo')
-        .setDisplaySize(uiPx(180), uiPx(56))
+        .setDisplaySize(uiPx(120), uiPx(120))
         .setOrigin(0.5);
     }
 
