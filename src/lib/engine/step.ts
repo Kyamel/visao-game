@@ -124,15 +124,15 @@ function stepPlayerMovement(world: WorldState, buttons: number): void {
 	if (buttons & InputBits.Up)    dy -= 1;
 	if (buttons & InputBits.Down)  dy += 1;
 
-	if (dx !== 0 || dy !== 0) {
-		const norm = Math.hypot(dx, dy);
-		dx /= norm;
-		dy /= norm;
-	}
+	if (dx === 0 && dy === 0) return;
+	
+	const norm = Math.hypot(dx, dy);
+	dx /= norm;
+	dy /= norm;
 
-	const dist = (PLAYER_SPEED / TICK_RATE) * Math.hypot(dx, dy);
-	world.player.x = clamp(world.player.x + dx * dist, PLAYER_R, WORLD_W - PLAYER_R);
-	world.player.y = clamp(world.player.y + dy * dist, PLAYER_R, WORLD_H - PLAYER_R);
+	const speed = (PLAYER_SPEED / TICK_RATE);
+	world.player.x = clamp(world.player.x + dx * speed, PLAYER_R, WORLD_W - PLAYER_R);
+	world.player.y = clamp(world.player.y + dy * speed, PLAYER_R, WORLD_H - PLAYER_R);
 }
 
 function stepPlayerFire(world: WorldState, events: EngineEvent[]): void {

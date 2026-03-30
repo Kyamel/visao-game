@@ -113,7 +113,7 @@
   .hero::after {
   content: '';
   position: absolute;
-  inset: 0;
+  inset: -100px 0;
 
   background-image: 
     radial-gradient(white 1px, transparent 1px),
@@ -136,13 +136,13 @@
   pointer-events: none;
 }
 @keyframes moveStars {
-  from { transform: translateY(0); }
-  to { transform: translateY(-200px); }
+  from { transform: translateY(10px); }
+  to { transform: translateY(-100px); }
 }
 
   .hero__overlay {
     position: absolute;
-    inset: 0;
+    inset:   0;
     opacity: 0.12;
     background-image:
       linear-gradient(var(--color-white-alpha-8) 1px, transparent 1px),
@@ -249,15 +249,6 @@
     border-radius: var(--radius);
     padding: var(--space-lg);
     background: var(--color-surface-raise);
-  }
-
-  .about-card__icon {
-    margin-bottom: 12px;
-    width: 44px;
-    height: 44px;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
   }
 
   .about-card h3 {
