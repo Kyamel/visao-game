@@ -16,8 +16,8 @@
     },
     {
       label: 'Por curso',
-      title: '4 cursos disputando',
-      sub: 'Eng. Computação, Produção, Elétrica e SI'
+      title: '5 cursos disputando',
+      sub: 'Eng. Computação,Eng. Produção,Eng. Elétrica, Sistemas da Informação e Inteligência Artificial'
     }
   ];
 
