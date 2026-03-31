@@ -7,15 +7,46 @@
 import Phaser from 'phaser';
 import { GAME_WIDTH, GAME_HEIGHT } from '../config';
 import { createReplaySession } from '$lib/engine/replay';
-import { TICK_RATE, PLAYER_START_X, PLAYER_START_Y } from '$lib/engine/constants';
+import {
+  TICK_RATE,
+  PLAYER_START_X,
+  PLAYER_START_Y,
+  PLAYER_R,
+  FIGHTER_R,
+  ASTEROID_R,
+  BOSS_R,
+  EBULLET_R,
+  POWERUP_R
+} from '$lib/engine/constants';
 import { EnemyKind, EngineEventKind } from '$lib/engine/types';
-import type { EngineFrame } from '$lib/engine/types';
+import type { EngineFrame, EngineEvent } from '$lib/engine/types';
 import type { ReplayData } from '../types';
 import { syncPool, enemyTexture, powerUpTexture } from '../rendering';
 import type { SpritePool } from '../rendering';
 import { uiFont, uiPx } from '../ui/metrics';
 
 const MAX_FRAME_DELTA_MS = 250;
+const LS_MUTE_KEY = 'vj_sound_muted';
+const LS_DEBUG_KEY = 'vj_debug_collision';
+const LS_FPS_KEY = 'vj_show_fps';
+
+function readPersistedBool(key: string, fallback: boolean): boolean {
+  try {
+    const raw = localStorage.getItem(key);
+    if (raw === null) return fallback;
+    return raw === '1' || raw === 'true';
+  } catch {
+    return fallback;
+  }
+}
+
+function writePersistedBool(key: string, value: boolean) {
+  try {
+    localStorage.setItem(key, value ? '1' : '0');
+  } catch {
+    // ignore storage errors
+  }
+}
 
 function formatHudTime(tick: number, tickRate: number) {
   const safeRate = tickRate > 0 ? tickRate : TICK_RATE;
@@ -34,10 +65,25 @@ export class ReplayScene extends Phaser.Scene {
   private frameIdx = 0;
   private tickAccumulator = 0;
   private endShown = false;
+  private isPaused = false;
 
   private stars!: Phaser.GameObjects.TileSprite;
   private playerSprite!: Phaser.GameObjects.Image;
   private shieldCircle!: Phaser.GameObjects.Arc;
+  private pauseBtn!: Phaser.GameObjects.Text;
+  private debugGraphics?: Phaser.GameObjects.Graphics;
+  private showCollisionDebug = false;
+  private lastFrame?: EngineFrame;
+  private pauseOverlay?: Phaser.GameObjects.Container;
+  private pauseMuteLabel?: Phaser.GameObjects.Text;
+  private pauseHitboxLabel?: Phaser.GameObjects.Text;
+  private pauseFpsLabel?: Phaser.GameObjects.Text;
+  private statusBadge?: Phaser.GameObjects.Text;
+  private fpsText?: Phaser.GameObjects.Text;
+  private showFps = false;
+  private fpsAccumulator = 0;
+  private lastFpsValue = -1;
+  private hudSecondRowY = 0;
 
   private enemyPool: SpritePool = new Map();
   private playerBulletPool: SpritePool = new Map();
@@ -56,6 +102,7 @@ export class ReplayScene extends Phaser.Scene {
   private lastHudTimeBucket = -1;
 
   private replayData!: ReplayData;
+  private onPauseKey = () => this.togglePause();
 
   constructor() {
     super('replay');
@@ -66,13 +113,32 @@ export class ReplayScene extends Phaser.Scene {
   }
 
   create() {
+    this.isPaused = false;
+    this.tickAccumulator = 0;
+    const registryMute = this.registry.get('__mute') as boolean | undefined;
+    const storedMute = readPersistedBool(LS_MUTE_KEY, registryMute ?? this.sound.mute);
+    this.sound.mute = storedMute;
+    this.registry.set('__mute', storedMute);
+
+    const registryDebug = this.registry.get('__showCollisionDebug') === true;
+    const storedDebug = readPersistedBool(LS_DEBUG_KEY, registryDebug);
+    this.showCollisionDebug = storedDebug;
+    this.registry.set('__showCollisionDebug', storedDebug);
+
+    const registryFps = this.registry.get('__showFps') === true;
+    const storedFps = readPersistedBool(LS_FPS_KEY, registryFps);
+    this.showFps = storedFps;
+    this.registry.set('__showFps', storedFps);
+
     const sidePad = uiPx(24);
     const topY = uiPx(24);
     const secondRowY = uiPx(54);
     const panelY = uiPx(50);
     const panelH = uiPx(70);
+    const pauseY = uiPx(36);
     const bossBarY = uiPx(98);
     const bossBarW = GAME_WIDTH - sidePad * 2;
+    this.hudSecondRowY = secondRowY;
 
     // Pré-simula todos os frames
     const session = createReplaySession(
@@ -140,6 +206,20 @@ export class ReplayScene extends Phaser.Scene {
       .setOrigin(1, 0)
       .setDepth(21);
 
+    // Pause button — centro do HUD
+    this.pauseBtn = this.add
+      .text(GAME_WIDTH / 2, pauseY, '⏸', {
+        fontFamily: 'Arial',
+        fontSize: uiFont(22),
+        color: '#ddecc8'
+      })
+      .setOrigin(0.5)
+      .setDepth(22)
+      .setInteractive({ useHandCursor: true })
+      .on('pointerover', () => this.pauseBtn.setAlpha(0.7))
+      .on('pointerout', () => this.pauseBtn.setAlpha(1))
+      .on('pointerup', () => this.togglePause());
+
     this.bossBarFrame = this.add
       .rectangle(GAME_WIDTH / 2, bossBarY, bossBarW, uiPx(12))
       .setStrokeStyle(1, 0xff8ed8, 0.55)
@@ -153,7 +233,7 @@ export class ReplayScene extends Phaser.Scene {
       .setVisible(false);
 
     // Badge REPLAY — abaixo do "menu" (mesma posição do OFFLINE no jogo)
-    this.add
+    this.statusBadge = this.add
       .text(GAME_WIDTH / 2, secondRowY, 'REPLAY', {
         fontFamily: 'Arial',
         fontSize: uiFont(11),
@@ -163,13 +243,35 @@ export class ReplayScene extends Phaser.Scene {
       .setOrigin(0.5, 0)
       .setDepth(22);
 
-    this.tickAccumulator = 0;
+    this.fpsText = this.add
+      .text(0, secondRowY, '', {
+        fontFamily: 'Arial',
+        fontSize: uiFont(11),
+        fontStyle: 'bold',
+        color: '#8cc7ff'
+      })
+      .setDepth(22)
+      .setVisible(this.showFps);
+    this.positionFpsText();
+
+    this.debugGraphics = this.add.graphics().setDepth(25).setVisible(this.showCollisionDebug);
+    this.input.keyboard?.on('keydown-SPACE', this.onPauseKey);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      this.input.keyboard?.off('keydown-SPACE', this.onPauseKey);
+    });
+
+    this.playMusic();
   }
 
   update(_time: number, delta: number) {
     const safeDelta = Math.min(delta, MAX_FRAME_DELTA_MS);
+    this.updateFpsDisplay(safeDelta);
     const starSpeedPerSec = 84; // 1.4 px/frame @ 60fps
-    this.stars.tilePositionY -= (safeDelta / 1000) * starSpeedPerSec;
+    if (!this.isPaused) {
+      this.stars.tilePositionY -= (safeDelta / 1000) * starSpeedPerSec;
+    }
+
+    if (this.isPaused) return;
 
     if (this.frameIdx >= this.frames.length) {
       if (!this.endShown) {
@@ -205,6 +307,7 @@ export class ReplayScene extends Phaser.Scene {
   }
 
   private renderFrame(frame: EngineFrame) {
+    this.lastFrame = frame;
     // Player
     this.playerSprite.setPosition(frame.player.x, frame.player.y).setVisible(true);
 
@@ -223,21 +326,8 @@ export class ReplayScene extends Phaser.Scene {
     syncPool(this, this.enemyBulletPool, frame.enemyBullets, 'enemyBullet', 7);
     syncPool(this, this.powerUpPool, frame.powerUps, (p) => powerUpTexture(p.kind), 8);
 
-    // Explosion flash for destroyed enemies
     for (const ev of frame.events) {
-      if (ev.kind === EngineEventKind.EnemyDestroyed) {
-        const r = ev.enemyKind === EnemyKind.Boss ? 32 : 16;
-        const circle = this.add.circle(ev.x, ev.y, r, 0xff83cf, 0.8).setDepth(15);
-        this.tweens.add({
-          targets: circle,
-          alpha: 0,
-          scaleX: 2.5,
-          scaleY: 2.5,
-          duration: 220,
-          ease: 'Power2',
-          onComplete: () => circle.destroy()
-        });
-      }
+      this.handleEvent(ev);
     }
 
     // HUD
@@ -280,9 +370,12 @@ export class ReplayScene extends Phaser.Scene {
       this.lastHudStatus = status;
       this.hudStatus.setText(status);
     }
+
+    this.renderCollisionDebug(frame);
   }
 
   private showReplayEnd() {
+    this.sound.get('bgm')?.stop();
     const cx = GAME_WIDTH / 2;
     const cy = GAME_HEIGHT / 2;
     const panelW = Math.min(uiPx(320), GAME_WIDTH - uiPx(60));
@@ -351,5 +444,264 @@ export class ReplayScene extends Phaser.Scene {
 
     btnBg.on('pointerover', () => btnBg.setFillStyle(0x4a7a2a));
     btnBg.on('pointerout', () => btnBg.setFillStyle(0x3a6520));
+  }
+
+  // Pause
+
+  private togglePause() {
+    this.isPaused = !this.isPaused;
+    this.pauseBtn.setText(this.isPaused ? '▶' : '⏸');
+    if (this.isPaused) this.tickAccumulator = 0;
+
+    const bgm = this.sound.get('bgm');
+    if (this.isPaused) {
+      if (bgm?.isPlaying) bgm.pause();
+      this.showPauseOverlay();
+    } else {
+      if (bgm && !bgm.isPlaying) bgm.resume();
+      this.pauseOverlay?.destroy();
+      this.pauseOverlay = undefined;
+      this.pauseMuteLabel = undefined;
+      this.pauseHitboxLabel = undefined;
+      this.pauseFpsLabel = undefined;
+    }
+  }
+
+  private showPauseOverlay() {
+    const cx = GAME_WIDTH / 2;
+    const cy = GAME_HEIGHT / 2;
+    const r = uiPx(44);
+
+    const bg = this.add.rectangle(cx, cy, GAME_WIDTH, GAME_HEIGHT, 0x040a14, 0.55).setDepth(40);
+
+    const circle = this.add.graphics().setDepth(41);
+    circle.fillStyle(0x8db34b, 0.18);
+    circle.lineStyle(2, 0x8db34b, 0.45);
+    circle.fillCircle(cx, cy, r);
+    circle.strokeCircle(cx, cy, r);
+
+    const triSize = uiPx(22);
+    const triX = cx + uiPx(5);
+    const triangle = this.add.graphics().setDepth(41);
+    triangle.fillStyle(0xb8de6b, 1);
+    triangle.fillTriangle(
+      triX - triSize * 0.5, cy - triSize,
+      triX - triSize * 0.5, cy + triSize,
+      triX + triSize,       cy
+    );
+
+    const zone = this.add
+      .zone(cx, cy, r * 2, r * 2)
+      .setDepth(42)
+      .setInteractive({ useHandCursor: true });
+
+    zone.on('pointerover', () => { circle.clear(); circle.fillStyle(0x8db34b, 0.30); circle.lineStyle(2, 0x8db34b, 0.7); circle.fillCircle(cx, cy, r); circle.strokeCircle(cx, cy, r); });
+    zone.on('pointerout',  () => { circle.clear(); circle.fillStyle(0x8db34b, 0.18); circle.lineStyle(2, 0x8db34b, 0.45); circle.fillCircle(cx, cy, r); circle.strokeCircle(cx, cy, r); });
+    zone.on('pointerup',   () => this.togglePause());
+
+    const makeButton = (y: number, label: string, onClick: () => void) => {
+      const w = uiPx(220);
+      const h = uiPx(38);
+      const btnBg = this.add
+        .rectangle(cx, y, w, h, 0x0b1426, 0.92)
+        .setStrokeStyle(1, 0x8db34b, 0.28)
+        .setDepth(41);
+      const btnLabel = this.add
+        .text(cx, y, label, {
+          fontFamily: 'Arial',
+          fontSize: uiFont(13),
+          fontStyle: 'bold',
+          color: '#ddecc8'
+        })
+        .setOrigin(0.5)
+        .setDepth(42);
+      const btnZone = this.add
+        .zone(cx, y, w, h)
+        .setDepth(43)
+        .setInteractive({ useHandCursor: true });
+
+      btnZone.on('pointerover', () => btnBg.setFillStyle(0x132235, 0.95));
+      btnZone.on('pointerout', () => btnBg.setFillStyle(0x0b1426, 0.92));
+      btnZone.on('pointerup', onClick);
+
+      return { btnBg, btnLabel, btnZone };
+    };
+
+    const btnStartY = cy + uiPx(78);
+    const btnGap = uiPx(12);
+    const muteLabel = this.sound.mute ? 'Som: mutado' : 'Som: ligado';
+    const hitboxLabel = this.showCollisionDebug ? 'Colisões: ON' : 'Colisões: OFF';
+    const fpsLabel = this.showFps ? 'FPS: ON' : 'FPS: OFF';
+
+    const muteBtn = makeButton(btnStartY, muteLabel, () => {
+      this.sound.mute = !this.sound.mute;
+      this.registry.set('__mute', this.sound.mute);
+      writePersistedBool(LS_MUTE_KEY, this.sound.mute);
+      this.updatePauseOverlayLabels();
+    });
+    const hitboxBtn = makeButton(btnStartY + uiPx(38) + btnGap, hitboxLabel, () => {
+      this.showCollisionDebug = !this.showCollisionDebug;
+      this.registry.set('__showCollisionDebug', this.showCollisionDebug);
+      writePersistedBool(LS_DEBUG_KEY, this.showCollisionDebug);
+      if (this.debugGraphics) {
+        this.debugGraphics.setVisible(this.showCollisionDebug);
+        if (!this.showCollisionDebug) this.debugGraphics.clear();
+      }
+      if (this.showCollisionDebug && this.lastFrame) {
+        this.renderCollisionDebug(this.lastFrame);
+      }
+      this.updatePauseOverlayLabels();
+    });
+    const fpsBtn = makeButton(btnStartY + (uiPx(38) + btnGap) * 2, fpsLabel, () => {
+      this.showFps = !this.showFps;
+      this.registry.set('__showFps', this.showFps);
+      writePersistedBool(LS_FPS_KEY, this.showFps);
+      if (this.fpsText) {
+        this.fpsText.setVisible(this.showFps);
+        if (this.showFps) this.positionFpsText();
+      }
+      this.updatePauseOverlayLabels();
+    });
+
+    this.pauseMuteLabel = muteBtn.btnLabel;
+    this.pauseHitboxLabel = hitboxBtn.btnLabel;
+    this.pauseFpsLabel = fpsBtn.btnLabel;
+
+    this.pauseOverlay = this.add
+      .container(0, 0, [
+        bg,
+        circle,
+        triangle,
+        zone,
+        muteBtn.btnBg,
+        muteBtn.btnLabel,
+        muteBtn.btnZone,
+        hitboxBtn.btnBg,
+        hitboxBtn.btnLabel,
+        hitboxBtn.btnZone,
+        fpsBtn.btnBg,
+        fpsBtn.btnLabel,
+        fpsBtn.btnZone
+      ])
+      .setDepth(40);
+  }
+
+  private updatePauseOverlayLabels() {
+    if (this.pauseMuteLabel) {
+      this.pauseMuteLabel.setText(this.sound.mute ? 'Som: mutado' : 'Som: ligado');
+    }
+    if (this.pauseHitboxLabel) {
+      this.pauseHitboxLabel.setText(this.showCollisionDebug ? 'Colisões: ON' : 'Colisões: OFF');
+    }
+    if (this.pauseFpsLabel) {
+      this.pauseFpsLabel.setText(this.showFps ? 'FPS: ON' : 'FPS: OFF');
+    }
+  }
+
+  private updateFpsDisplay(deltaMs: number) {
+    if (!this.showFps || !this.fpsText) return;
+    this.fpsAccumulator += deltaMs;
+    if (this.fpsAccumulator < 250) return;
+    this.fpsAccumulator = 0;
+    const fps = Math.round(this.game.loop.actualFps);
+    if (fps !== this.lastFpsValue) {
+      this.lastFpsValue = fps;
+      this.fpsText.setText(`FPS ${fps}`);
+      this.positionFpsText();
+    }
+  }
+
+  private positionFpsText() {
+    if (!this.fpsText) return;
+    if (this.statusBadge) {
+      const gap = uiPx(8);
+      const bounds = this.statusBadge.getBounds();
+      this.fpsText.setOrigin(0, 0);
+      this.fpsText.setPosition(bounds.right + gap, this.hudSecondRowY);
+    } else {
+      this.fpsText.setOrigin(0.5, 0);
+      this.fpsText.setPosition(GAME_WIDTH / 2, this.hudSecondRowY);
+    }
+  }
+
+  private renderCollisionDebug(frame: EngineFrame) {
+    if (!this.debugGraphics) return;
+    const g = this.debugGraphics;
+    g.clear();
+    if (!this.showCollisionDebug) return;
+
+    const draw = (x: number, y: number, r: number, color: number, alpha = 0.7) => {
+      g.lineStyle(1, color, alpha);
+      g.strokeCircle(x, y, r);
+    };
+
+    const enemyR = (kind: EnemyKind) => {
+      if (kind === EnemyKind.Boss) return BOSS_R;
+      if (kind === EnemyKind.Asteroid) return ASTEROID_R;
+      return FIGHTER_R;
+    };
+
+    draw(frame.player.x, frame.player.y, PLAYER_R, 0x8db34b, 0.9);
+
+    for (const e of frame.enemies) {
+      draw(e.x, e.y, enemyR(e.kind), 0xff8ed8, 0.8);
+    }
+
+    for (const b of frame.playerBullets) {
+      draw(b.x, b.y, EBULLET_R, 0xb8de6b, 0.7);
+    }
+
+    for (const b of frame.enemyBullets) {
+      draw(b.x, b.y, EBULLET_R, 0xff6b6b, 0.7);
+    }
+
+    for (const p of frame.powerUps) {
+      draw(p.x, p.y, POWERUP_R, 0x8db34b, 0.55);
+    }
+  }
+
+  private handleEvent(ev: EngineEvent) {
+    switch (ev.kind) {
+      case EngineEventKind.Shot:
+        this.sound.play('shoot', { volume: 0.12 });
+        break;
+
+      case EngineEventKind.PlayerHit:
+        this.sound.play('hit', { volume: 0.22 });
+        this.cameras.main.shake(90, 0.007);
+        break;
+
+      case EngineEventKind.EnemyDestroyed: {
+        this.sound.play('explosion', { volume: ev.enemyKind === EnemyKind.Boss ? 0.38 : 0.22 });
+        const r = ev.enemyKind === EnemyKind.Boss ? 32 : 16;
+        const circle = this.add.circle(ev.x, ev.y, r, 0xff83cf, 0.8).setDepth(15);
+        this.tweens.add({
+          targets: circle,
+          alpha: 0,
+          scaleX: 2.5,
+          scaleY: 2.5,
+          duration: 220,
+          ease: 'Power2',
+          onComplete: () => circle.destroy()
+        });
+        break;
+      }
+
+      case EngineEventKind.PowerupCollected:
+        this.sound.play('pickup', { volume: 0.2 });
+        break;
+
+      case EngineEventKind.BossSpawned:
+        this.sound.play('boss', { volume: 0.24 });
+        break;
+    }
+  }
+
+  private playMusic() {
+    if (!this.sound.get('bgm')) {
+      this.sound.add('bgm', { loop: true, volume: 0.22 });
+    }
+    const bgm = this.sound.get('bgm');
+    if (bgm && !bgm.isPlaying) bgm.play();
   }
 }

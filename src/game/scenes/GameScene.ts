@@ -34,6 +34,7 @@ import { saveOfflineReplay } from '../offlineReplayStore';
 
 const LS_MUTE_KEY = 'vj_sound_muted';
 const LS_DEBUG_KEY = 'vj_debug_collision';
+const LS_FPS_KEY = 'vj_show_fps';
 
 function readPersistedBool(key: string, fallback: boolean): boolean {
   try {
@@ -96,6 +97,12 @@ export class GameScene extends Phaser.Scene {
   private pauseBtn!: Phaser.GameObjects.Text;
   private bossBarFrame!: Phaser.GameObjects.Rectangle;
   private bossBarFill!: Phaser.GameObjects.Rectangle;
+  private statusBadge?: Phaser.GameObjects.Text;
+  private fpsText?: Phaser.GameObjects.Text;
+  private showFps = false;
+  private fpsAccumulator = 0;
+  private lastFpsValue = -1;
+  private hudSecondRowY = 0;
   private lastHudScore = -1;
   private lastHudLives = -1;
   private lastHudStatus = '';
@@ -105,6 +112,7 @@ export class GameScene extends Phaser.Scene {
   private pauseOverlay?: Phaser.GameObjects.Container;
   private pauseMuteLabel?: Phaser.GameObjects.Text;
   private pauseHitboxLabel?: Phaser.GameObjects.Text;
+  private pauseFpsLabel?: Phaser.GameObjects.Text;
 
   // Debug collision
   private showCollisionDebug = false;
@@ -211,6 +219,11 @@ export class GameScene extends Phaser.Scene {
     this.showCollisionDebug = storedDebug;
     this.registry.set('__showCollisionDebug', storedDebug);
 
+    const registryFps = this.registry.get('__showFps') === true;
+    const storedFps = readPersistedBool(LS_FPS_KEY, registryFps);
+    this.showFps = storedFps;
+    this.registry.set('__showFps', storedFps);
+
     // Limpa pools de uma run anterior
     this.enemyPool.clear();
     this.playerBulletPool.clear();
@@ -309,6 +322,7 @@ export class GameScene extends Phaser.Scene {
 
   update(_time: number, delta: number) {
     const safeDelta = Math.min(delta, 250);
+    this.updateFpsDisplay(safeDelta);
     const starSpeedPerSec = 84; // 1.4 px/frame @ 60fps
     if (!this.isPaused) {
       this.stars.tilePositionY -= (safeDelta / 1000) * starSpeedPerSec;
@@ -377,6 +391,7 @@ export class GameScene extends Phaser.Scene {
       this.pauseOverlay = undefined;
       this.pauseMuteLabel = undefined;
       this.pauseHitboxLabel = undefined;
+      this.pauseFpsLabel = undefined;
     }
   }
 
@@ -446,6 +461,7 @@ export class GameScene extends Phaser.Scene {
     const btnGap = uiPx(12);
     const muteLabel = this.sound.mute ? 'Som: mutado' : 'Som: ligado';
     const hitboxLabel = this.showCollisionDebug ? 'Colisões: ON' : 'Colisões: OFF';
+    const fpsLabel = this.showFps ? 'FPS: ON' : 'FPS: OFF';
 
     const muteBtn = makeButton(btnStartY, muteLabel, () => {
       this.sound.mute = !this.sound.mute;
@@ -467,8 +483,24 @@ export class GameScene extends Phaser.Scene {
       this.updatePauseOverlayLabels();
     });
 
+    const fpsBtn = makeButton(
+      btnStartY + (uiPx(38) + btnGap) * 2,
+      fpsLabel,
+      () => {
+        this.showFps = !this.showFps;
+        this.registry.set('__showFps', this.showFps);
+        writePersistedBool(LS_FPS_KEY, this.showFps);
+        if (this.fpsText) {
+          this.fpsText.setVisible(this.showFps);
+          if (this.showFps) this.positionFpsText();
+        }
+        this.updatePauseOverlayLabels();
+      }
+    );
+
     this.pauseMuteLabel = muteBtn.btnLabel;
     this.pauseHitboxLabel = hitboxBtn.btnLabel;
+    this.pauseFpsLabel = fpsBtn.btnLabel;
 
     this.pauseOverlay = this.add
       .container(0, 0, [
@@ -481,7 +513,10 @@ export class GameScene extends Phaser.Scene {
         muteBtn.btnZone,
         hitboxBtn.btnBg,
         hitboxBtn.btnLabel,
-        hitboxBtn.btnZone
+        hitboxBtn.btnZone,
+        fpsBtn.btnBg,
+        fpsBtn.btnLabel,
+        fpsBtn.btnZone
       ])
       .setDepth(40);
   }
@@ -492,6 +527,35 @@ export class GameScene extends Phaser.Scene {
     }
     if (this.pauseHitboxLabel) {
       this.pauseHitboxLabel.setText(this.showCollisionDebug ? 'Colisões: ON' : 'Colisões: OFF');
+    }
+    if (this.pauseFpsLabel) {
+      this.pauseFpsLabel.setText(this.showFps ? 'FPS: ON' : 'FPS: OFF');
+    }
+  }
+
+  private updateFpsDisplay(deltaMs: number) {
+    if (!this.showFps || !this.fpsText) return;
+    this.fpsAccumulator += deltaMs;
+    if (this.fpsAccumulator < 250) return;
+    this.fpsAccumulator = 0;
+    const fps = Math.round(this.game.loop.actualFps);
+    if (fps !== this.lastFpsValue) {
+      this.lastFpsValue = fps;
+      this.fpsText.setText(`FPS ${fps}`);
+      this.positionFpsText();
+    }
+  }
+
+  private positionFpsText() {
+    if (!this.fpsText) return;
+    if (this.statusBadge) {
+      const gap = uiPx(8);
+      const bounds = this.statusBadge.getBounds();
+      this.fpsText.setOrigin(0, 0);
+      this.fpsText.setPosition(bounds.right + gap, this.hudSecondRowY);
+    } else {
+      this.fpsText.setOrigin(0.5, 0);
+      this.fpsText.setPosition(GAME_WIDTH / 2, this.hudSecondRowY);
     }
   }
 
@@ -762,6 +826,7 @@ export class GameScene extends Phaser.Scene {
     const pauseY = uiPx(36);
     const bossBarY = uiPx(98);
     const bossBarW = GAME_WIDTH - sidePad * 2;
+    this.hudSecondRowY = secondRowY;
 
     const S: Phaser.Types.GameObjects.Text.TextStyle = {
       fontFamily: 'Arial',
@@ -822,7 +887,7 @@ export class GameScene extends Phaser.Scene {
       .setVisible(false);
 
     if (this.registry.get('__offline') === true) {
-      this.add
+      this.statusBadge = this.add
         .text(GAME_WIDTH / 2, secondRowY, 'OFFLINE', {
           fontFamily: 'Arial',
           fontSize: uiFont(11),
@@ -832,6 +897,17 @@ export class GameScene extends Phaser.Scene {
         .setOrigin(0.5, 0)
         .setDepth(22);
     }
+
+    this.fpsText = this.add
+      .text(0, secondRowY, '', {
+        fontFamily: 'Arial',
+        fontSize: uiFont(11),
+        fontStyle: 'bold',
+        color: '#8cc7ff'
+      })
+      .setDepth(22)
+      .setVisible(this.showFps);
+    this.positionFpsText();
   }
 
   // UI transiente (loading / erro)
