@@ -31,28 +31,15 @@ import { syncPool, enemyTexture, powerUpTexture } from '../rendering';
 import type { SpritePool } from '../rendering';
 import { uiFont, uiPx } from '../ui/metrics';
 import { saveOfflineReplay } from '../offlineReplayStore';
+import {
+  readPersistedBoolAsync,
+  readPersistedBoolSync,
+  writePersistedBool
+} from '../persistedBool';
 
 const LS_MUTE_KEY = 'vj_sound_muted';
 const LS_DEBUG_KEY = 'vj_debug_collision';
 const LS_FPS_KEY = 'vj_show_fps';
-
-function readPersistedBool(key: string, fallback: boolean): boolean {
-  try {
-    const raw = localStorage.getItem(key);
-    if (raw === null) return fallback;
-    return raw === '1' || raw === 'true';
-  } catch {
-    return fallback;
-  }
-}
-
-function writePersistedBool(key: string, value: boolean) {
-  try {
-    localStorage.setItem(key, value ? '1' : '0');
-  } catch {
-    // ignore storage errors
-  }
-}
 
 function formatHudTime(tick: number, tickRate: number) {
   const safeRate = tickRate > 0 ? tickRate : TICK_RATE;
@@ -209,20 +196,54 @@ export class GameScene extends Phaser.Scene {
     this.isPaused = false;
     this.tickAccumulator = 0;
     this.session = null;
+
+    const applyMute = (value: boolean) => {
+      this.sound.mute = value;
+      this.registry.set('__mute', value);
+      this.updatePauseOverlayLabels();
+    };
+
+    const applyCollisionDebug = (value: boolean) => {
+      this.showCollisionDebug = value;
+      this.registry.set('__showCollisionDebug', value);
+      if (this.debugGraphics) {
+        this.debugGraphics.setVisible(this.showCollisionDebug);
+        if (!this.showCollisionDebug) this.debugGraphics.clear();
+      }
+      if (this.showCollisionDebug && this.lastFrame) {
+        this.renderCollisionDebug(this.lastFrame);
+      }
+      this.updatePauseOverlayLabels();
+    };
+
+    const applyFps = (value: boolean) => {
+      this.showFps = value;
+      this.registry.set('__showFps', value);
+      if (this.fpsText) {
+        this.fpsText.setVisible(this.showFps);
+        if (this.showFps) this.positionFpsText();
+      }
+      this.updatePauseOverlayLabels();
+    };
+
     const registryMute = this.registry.get('__mute') as boolean | undefined;
-    const storedMute = readPersistedBool(LS_MUTE_KEY, registryMute ?? this.sound.mute);
-    this.sound.mute = storedMute;
-    this.registry.set('__mute', storedMute);
+    const muteFallback = registryMute ?? this.sound.mute;
+    applyMute(readPersistedBoolSync(LS_MUTE_KEY, muteFallback));
+    void readPersistedBoolAsync(LS_MUTE_KEY, muteFallback).then((value) => {
+      if (value !== this.sound.mute) applyMute(value);
+    });
 
     const registryDebug = this.registry.get('__showCollisionDebug') === true;
-    const storedDebug = readPersistedBool(LS_DEBUG_KEY, registryDebug);
-    this.showCollisionDebug = storedDebug;
-    this.registry.set('__showCollisionDebug', storedDebug);
+    applyCollisionDebug(readPersistedBoolSync(LS_DEBUG_KEY, registryDebug));
+    void readPersistedBoolAsync(LS_DEBUG_KEY, registryDebug).then((value) => {
+      if (value !== this.showCollisionDebug) applyCollisionDebug(value);
+    });
 
     const registryFps = this.registry.get('__showFps') === true;
-    const storedFps = readPersistedBool(LS_FPS_KEY, registryFps);
-    this.showFps = storedFps;
-    this.registry.set('__showFps', storedFps);
+    applyFps(readPersistedBoolSync(LS_FPS_KEY, registryFps));
+    void readPersistedBoolAsync(LS_FPS_KEY, registryFps).then((value) => {
+      if (value !== this.showFps) applyFps(value);
+    });
 
     // Limpa pools de uma run anterior
     this.enemyPool.clear();
@@ -245,8 +266,7 @@ export class GameScene extends Phaser.Scene {
     // Player sprite
     this.playerSprite = this.add
       .image(PLAYER_START_X, PLAYER_START_Y, 'player')
-      .setDepth(10)
-      .setScale(0.6);
+      .setDepth(10);
 
     // HUD
     this.createHud();
