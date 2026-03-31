@@ -35,7 +35,7 @@ export class ReplayScene extends Phaser.Scene {
   private endShown = false;
 
   private stars!: Phaser.GameObjects.TileSprite;
-  private playerImg!: Phaser.GameObjects.Image;
+  private playerSprite!: Phaser.GameObjects.Image;
   private shieldCircle!: Phaser.GameObjects.Arc;
 
   private enemyPool: SpritePool = new Map();
@@ -97,9 +97,10 @@ export class ReplayScene extends Phaser.Scene {
       .setDepth(9)
       .setVisible(false);
 
-    this.playerImg = this.add
+    this.playerSprite = this.add
       .image(GAME_WIDTH / 2, GAME_HEIGHT - 120, 'player')
-      .setDepth(10);
+      .setDepth(10)
+      .setScale(0.5);
 
     // HUD background
     this.add
@@ -200,15 +201,15 @@ export class ReplayScene extends Phaser.Scene {
 
   private renderFrame(frame: EngineFrame) {
     // Player
-    this.playerImg.setPosition(frame.player.x, frame.player.y).setVisible(true);
+    this.playerSprite.setPosition(frame.player.x, frame.player.y).setVisible(true);
 
     const shieldOn = frame.player.shieldActive;
     this.shieldCircle.setPosition(frame.player.x, frame.player.y).setVisible(shieldOn);
 
     if (frame.player.invincible) {
-      this.playerImg.setAlpha(this.frameIdx % 8 < 4 ? 0.4 : 1);
+      this.playerSprite.setAlpha(this.frameIdx % 8 < 4 ? 0.4 : 1);
     } else {
-      this.playerImg.setAlpha(1);
+      this.playerSprite.setAlpha(1);
     }
 
     // Entities

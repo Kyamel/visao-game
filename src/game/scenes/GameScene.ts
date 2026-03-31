@@ -226,7 +226,8 @@ export class GameScene extends Phaser.Scene {
     // Player sprite
     this.playerSprite = this.add
       .image(GAME_WIDTH / 2, GAME_HEIGHT - 120, 'player')
-      .setDepth(10);
+      .setDepth(10)
+      .setScale(0.5);
 
     // HUD
     this.createHud();
