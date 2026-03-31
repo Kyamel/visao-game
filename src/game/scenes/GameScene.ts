@@ -611,10 +611,16 @@ export class GameScene extends Phaser.Scene {
     return b;
   }
 
+  private anim_movPlayer(tick: number){
+   const frameIndex = (Math.floor(tick / 8) % 3) + 1; 
+    this.playerSprite.setTexture(`player_${frameIndex}`);
+  }
+
   // Rendering
 
   private renderFrame(frame: EngineFrame) {
-    this.lastFrame = frame;
+    // this.lastFrame = frame;
+    this.anim_movPlayer(0.7*frame.tick);
     // Player
     this.playerSprite.setPosition(frame.player.x, frame.player.y);
     this.shieldCircle
@@ -718,6 +724,14 @@ export class GameScene extends Phaser.Scene {
   }
 
   //Eventos - sons e efeitos visuais
+
+  preload() {
+    // Carrega cada frame dando uma chave (key) e o caminho
+    this.load.svg('player_0', '/assets/sprites/animations/player/player_0.svg');
+    this.load.svg('player_1', '/assets/sprites/animations/player/player_1.svg');
+    this.load.svg('player_2', '/assets/sprites/animations/player/player_2.svg');
+    this.load.svg('player_3', '/assets/sprites/animations/player/player_3.svg');
+  }
 
   private handleEvent(ev: EngineEvent) {
     switch (ev.kind) {
