@@ -2,8 +2,8 @@
 // Qualquer ajuste de game-feel começa aqui.
 
 export const ENGINE_VERSION = '1.0.0';
-export const TICK_RATE = 60; // ticks/segundo
-// Ajuste de "game feel" após corrigir o loop por tempo real.
+export const TICK_RATE = 60;                                // ticks/segundo
+
 // Aumente/diminua para deixar tudo mais rápido/lento de forma consistente.
 export const FEEL_SCALE = 2.0;
 const scaleMs = (v: number) => Math.max(1, Math.round(v / FEEL_SCALE));
@@ -14,17 +14,17 @@ export const WORLD_W = 720;
 export const WORLD_H = 1280;
 
 // Jogador
-export const PLAYER_START_X = WORLD_W * 0.5; // 360
-export const PLAYER_START_Y = WORLD_H - 120; // 1160
-export const PLAYER_SPEED   = 150 * FEEL_SCALE;            // px/s
+export const PLAYER_START_X = WORLD_W * 0.5;                // 360
+export const PLAYER_START_Y = WORLD_H - 120;                // 1160
+export const PLAYER_SPEED   = 150 * FEEL_SCALE;             // px/s
 export const PLAYER_LIVES   = 3;
-export const PLAYER_R       = 26;             // raio de colisão (px)
-export const PLAYER_FIRE_CD = scaleTicks(24); // ticks entre tiros (400 ms @ 60 fps)
+export const PLAYER_R       = 26;                           // raio de colisão (px)
+export const PLAYER_FIRE_CD = scaleTicks(24);               // ticks entre tiros (400 ms @ 60 fps)
 
 // Balas do jogador
 export const PLAYER_BULLET_VY    = -(260 * FEEL_SCALE) / TICK_RATE; // px/tick
-export const PLAYER_BULLET_OFFSET_Y = 28;             // acima do centro do jogador
-export const PLAYER_DOUBLE_FIRE_OFFSET_X = 12;       // balas laterais no duplo tiro
+export const PLAYER_BULLET_OFFSET_Y = 28;                   // acima do centro do jogador
+export const PLAYER_DOUBLE_FIRE_OFFSET_X = 12;              // balas laterais no duplo tiro
 
 // Inimigos — raios de colisão
 export const FIGHTER_R  = 16;
@@ -33,49 +33,49 @@ export const BOSS_R     = 36;
 
 // Balas inimigas
 export const EBULLET_R            = 6;
-export const FIGHTER_BULLET_SPEED = 120 * FEEL_SCALE; // px/s
-export const BOSS_BULLET_SPEED    = 145 * FEEL_SCALE; // px/s
-export const ENEMY_BULLET_OFFSET_Y = 24; // abaixo do centro do inimigo
+export const FIGHTER_BULLET_SPEED = 120 * FEEL_SCALE;       // px/s
+export const BOSS_BULLET_SPEED    = 145 * FEEL_SCALE;       // px/s
+export const ENEMY_BULLET_OFFSET_Y = 24;                    // abaixo do centro do inimigo
 
 // Power-ups
-export const POWERUP_R        = 16;
-export const POWERUP_VY       = (65 * FEEL_SCALE) / TICK_RATE; // px/tick — cai para baixo
-export const POWERUP_DURATION = 360;              // ticks = 6 s
+export const POWERUP_R  = 16;
+export const POWERUP_VY = (65 * FEEL_SCALE) / TICK_RATE;    // px/tick — cai para baixo
+export const POWERUP_DURATION = 360;                        // ticks = 6 s
 
 // Invencibilidade após dano (ticks)
-export const HIT_INVINCIBILITY = 96; // 1600 ms
+export const HIT_INVINCIBILITY = 96;                        // 1600 ms
 
 // Pontuação
 export const FIGHTER_POINTS      = 80;
 export const ASTEROID_POINTS     = 120;
 export const BOSS_POINTS         = 900;
-export const BOSS_BONUS          = 700;     // bônus extra ao matar o boss
-export const BOSS_SCORE_STEP     = 5000;  // a cada N pontos um boss aparece
-export const BASE_PASSIVE_SCORE  = 8;      // pts/s no mínimo
+export const BOSS_BONUS          = 700;                     // bônus extra ao matar o boss
+export const BOSS_SCORE_STEP     = 5000;                    // a cada N pontos um boss aparece
+export const BASE_PASSIVE_SCORE  = 8;                       // pts/s no mínimo
 
 // Boss — spawn
-export const BOSS_SPAWN_X  = WORLD_W * 0.5; // 360
+export const BOSS_SPAWN_X  = WORLD_W * 0.5;                 // 360
 export const BOSS_SPAWN_Y  = 120;
 export const BOSS_SPAWN_VY = (15 * FEEL_SCALE) / TICK_RATE; // px/tick
 
 // Spawn de inimigos regulares — dificuldade dinâmica
-export const SPAWN_INTERVAL_MS_MIN  = scaleMs(600);   // intervalo mínimo entre spawns (ms)
-export const SPAWN_INTERVAL_MS_BASE = scaleMs(2200);  // intervalo base (ms)
-export const SPAWN_INTERVAL_M_SCALE = scaleMs(200);   // redução por unidade de multiplicador
-export const ENEMY_SPEED_BASE       = 85 * FEEL_SCALE;    // velocidade base dos inimigos (px/s)
-export const ENEMY_SPEED_M_SCALE    = 11 * FEEL_SCALE;    // aceleração por unidade de multiplicador
-export const ENEMY_DRIFT_MAX        = 30 * FEEL_SCALE;    // velocidade horizontal máxima (px/s)
-export const ASTEROID_PROB_BASE     = 0.12;  // chance inicial de ser asteroide
-export const ASTEROID_PROB_M_SCALE  = 0.05;  // crescimento por multiplicador
-export const ASTEROID_PROB_MAX      = 0.45;  // chance máxima de ser asteroide
-export const ENEMY_FIRE_CD_MS_MIN   = scaleMs(1100);  // cooldown mínimo de tiro inimigo (ms)
-export const ENEMY_FIRE_CD_MS_BASE  = scaleMs(3200);  // cooldown base de tiro inimigo (ms)
-export const ENEMY_FIRE_CD_M_SCALE  = scaleMs(260);   // redução por multiplicador
+export const SPAWN_INTERVAL_MS_MIN  = scaleMs(600);         // intervalo mínimo entre spawns (ms)
+export const SPAWN_INTERVAL_MS_BASE = scaleMs(2200);        // intervalo base (ms)
+export const SPAWN_INTERVAL_M_SCALE = scaleMs(200);         // redução por unidade de multiplicador
+export const ENEMY_SPEED_BASE       = 85 * FEEL_SCALE;      // velocidade base dos inimigos (px/s)
+export const ENEMY_SPEED_M_SCALE    = 11 * FEEL_SCALE;      // aceleração por unidade de multiplicador
+export const ENEMY_DRIFT_MAX        = 30 * FEEL_SCALE;      // velocidade horizontal máxima (px/s)
+export const ASTEROID_PROB_BASE     = 0.12;                 // chance inicial de ser asteroide
+export const ASTEROID_PROB_M_SCALE  = 0.05;                 // crescimento por multiplicador
+export const ASTEROID_PROB_MAX      = 0.45;                 // chance máxima de ser asteroide
+export const ENEMY_FIRE_CD_MS_MIN   = scaleMs(1100);        // cooldown mínimo de tiro inimigo (ms)
+export const ENEMY_FIRE_CD_MS_BASE  = scaleMs(3200);        // cooldown base de tiro inimigo (ms)
+export const ENEMY_FIRE_CD_M_SCALE  = scaleMs(260);         // redução por multiplicador
 
 // Boss — cadência de tiro (separada dos fighters)
-export const BOSS_FIRE_CD_MS_BASE   = scaleMs(2800);  // cooldown base do boss (ms)
-export const BOSS_FIRE_CD_MS_MIN    = scaleMs(1500);  // cooldown mínimo do boss (ms)
-export const BOSS_FIRE_CD_SEC_SCALE = 8 / FEEL_SCALE; // redução por segundo de jogo
+export const BOSS_FIRE_CD_MS_BASE   = scaleMs(2800);        // cooldown base do boss (ms)
+export const BOSS_FIRE_CD_MS_MIN    = scaleMs(1500);        // cooldown mínimo do boss (ms)
+export const BOSS_FIRE_CD_SEC_SCALE = 8 / FEEL_SCALE;       // redução por segundo de jogo
 
 // Power-up drop chance
 export const FIGHTER_DROP_CHANCE  = 0.1;
@@ -88,4 +88,4 @@ export const BULLET_OFFSCREEN     = 60;
 export const POWERUP_OFFSCREEN_Y  = WORLD_H + 60;
 
 // Timeout
-export const MAX_TICKS = TICK_RATE * 60 * 30; // 30 min
+export const MAX_TICKS = TICK_RATE * 60 * 30;               // 30 min

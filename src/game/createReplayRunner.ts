@@ -46,6 +46,12 @@ export async function createReplayRunner(
     scene: [BootScene, ReplayScene]
   });
 
+  const rendererType =
+    phaserGame.renderer?.type === Phaser.WEBGL ? 'webgl'
+    : phaserGame.renderer?.type === Phaser.CANVAS ? 'canvas'
+    : 'unknown';
+  console.info(`[phaser] renderer: ${rendererType}`);
+
   // BootScene lê __nextScene para redirecionar para 'replay' em vez de 'start'
   phaserGame.registry.set('__nextScene', 'replay');
   phaserGame.registry.set('__nextSceneData', data);

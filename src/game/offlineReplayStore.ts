@@ -1,4 +1,4 @@
-import type { EngineConfig, InputFrame } from '$lib/engine/types';
+import type { EngineConfig, InputFrame, RunEndReason } from '$lib/engine/types';
 import type { ReplayData } from './types';
 
 export type OfflineReplayEntry = {
@@ -12,7 +12,7 @@ export type OfflineReplayEntry = {
   finalTick: number;
   score: number;
   duration: number;
-  endReason: 'death' | 'timeout' | 'finished';
+  endReason: RunEndReason;
   playerName: string | null;
   course: string | null;
 };
@@ -23,7 +23,7 @@ export type OfflineReplayMeta = {
   createdAt: string;
   score: number;
   duration: number;
-  endReason: 'death' | 'timeout' | 'finished';
+  endReason: RunEndReason;
   playerName: string | null;
 };
 

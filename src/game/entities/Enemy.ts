@@ -1,10 +1,9 @@
 import Phaser from 'phaser';
-
-export type EnemyKind = 'fighter' | 'asteroid' | 'boss';
+import { EnemyKind } from '$lib/engine/types';
 
 export class Enemy extends Phaser.Physics.Arcade.Sprite {
   public hp = 1;
-  public kind: EnemyKind = 'fighter';
+  public kind: EnemyKind = EnemyKind.Fighter;
   public points = 80;
   public fireCooldownMs = 1600;
   public lastShotAt = 0;
@@ -27,13 +26,13 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
     this.hp = hp;
     this.points = points;
     this.lastShotAt = 0;
-    this.collisionDamage = kind === 'boss' ? 2 : 1;
+    this.collisionDamage = kind === EnemyKind.Boss ? 2 : 1;
     this.enableBody(true, x, y, true, true);
     this.setVelocity(velocityX, velocityY);
     this.setActive(true);
     this.setVisible(true);
 
-    if (kind === 'boss') {
+    if (kind === EnemyKind.Boss) {
       this.setScale(1.25);
       this.setSize(this.width * 0.8, this.height * 0.8);
     } else {
@@ -43,7 +42,7 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
   }
 
   canShoot(time: number): boolean {
-    return this.kind !== 'asteroid' && time >= this.lastShotAt + this.fireCooldownMs;
+    return this.kind !== EnemyKind.Asteroid && time >= this.lastShotAt + this.fireCooldownMs;
   }
 
   registerShot(time: number) {

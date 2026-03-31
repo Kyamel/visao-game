@@ -7,7 +7,8 @@ import {
 	validateRun,
 	type ClientRunClaim
 } from '$lib/server/engine/validator';
-import type { RunContext } from '$lib/engine/types';
+import { EndReason } from '$lib/engine/types';
+import type { RunContext, RunEndReason } from '$lib/engine/types';
 
 function createContext(): RunContext {
 	return {
@@ -23,7 +24,7 @@ function createContext(): RunContext {
 	};
 }
 
-function buildMatchingClaim(finalTick: number, score: number, reason: 'death' | 'timeout'): ClientRunClaim {
+function buildMatchingClaim(finalTick: number, score: number, reason: RunEndReason): ClientRunClaim {
 	return {
 		finalTick,
 		score,
@@ -46,7 +47,7 @@ describe('server run validation', () => {
 
 		expect(result.finalTick).toBe(session.getTick());
 		expect(result.score).toBe(Math.floor(session.snapshot().score));
-		expect(['death', 'timeout', 'finished']).toContain(result.reason);
+		expect([EndReason.Death, EndReason.Timeout, EndReason.Finished]).toContain(result.reason);
 	});
 
 	it('rejects inputs that appear after the claimed final tick', () => {
@@ -60,7 +61,7 @@ describe('server run validation', () => {
 		const result = {
 			finalTick: 600,
 			score: 379,
-			reason: 'timeout',
+			reason: EndReason.Timeout,
 			hash: 'abc12345'
 		} as const;
 
@@ -75,12 +76,12 @@ describe('server run validation', () => {
 				finalTick: 0,
 				score: 100,
 				durationMs: 1000,
-				reason: 'finished'
+				reason: EndReason.Finished
 			},
 			{
 				finalTick: 0,
 				score: 0,
-				reason: 'finished',
+				reason: EndReason.Finished,
 				hash: 'deadbeef'
 			},
 			TICK_RATE
@@ -91,12 +92,12 @@ describe('server run validation', () => {
 				finalTick: 601,
 				score: 379,
 				durationMs: 10000,
-				reason: 'timeout'
+				reason: EndReason.Timeout
 			},
 			{
 				finalTick: 600,
 				score: 379,
-				reason: 'timeout',
+				reason: EndReason.Timeout,
 				hash: '66789032'
 			},
 			TICK_RATE
@@ -107,12 +108,12 @@ describe('server run validation', () => {
 				finalTick: 600,
 				score: 379,
 				durationMs: 10000,
-				reason: 'death'
+				reason: EndReason.Death
 			},
 			{
 				finalTick: 600,
 				score: 379,
-				reason: 'timeout',
+				reason: EndReason.Timeout,
 				hash: '66789032'
 			},
 			TICK_RATE
@@ -123,12 +124,12 @@ describe('server run validation', () => {
 				finalTick: 600,
 				score: 9999,
 				durationMs: 10000,
-				reason: 'timeout'
+				reason: EndReason.Timeout
 			},
 			{
 				finalTick: 600,
 				score: 379,
-				reason: 'timeout',
+				reason: EndReason.Timeout,
 				hash: '66789032'
 			},
 			TICK_RATE

@@ -8,6 +8,7 @@ import {
 	WORLD_H
 } from './constants';
 import { createRng, cloneRng } from './rng';
+import { EndReason } from './types';
 import type { WorldState, PlayerState } from './types';
 
 function initialPlayer(): PlayerState {
@@ -44,7 +45,7 @@ export function createInitialWorld(seed: string): WorldState {
 
 		nextSpawnTick: firstSpawnTick,
 
-		endReason: 'running'
+		endReason: EndReason.Running
 	};
 }
 

@@ -14,6 +14,7 @@
     type OfflineReplayMeta
   } from './offlineReplayStore';
   import type { GameOverData } from './types';
+  import { EndReason } from '$lib/engine/types';
 
   let {
     assetBaseUrl = undefined,
@@ -106,10 +107,10 @@
     replays = listOfflineReplays();
   }
 
-  function formatReason(reason: string) {
-    if (reason === 'death') return 'Derrota';
-    if (reason === 'timeout') return 'Tempo esgotado';
-    if (reason === 'finished') return 'Finalizado';
+  function formatReason(reason: EndReason) {
+    if (reason === EndReason.Death) return 'Derrota';
+    if (reason === EndReason.Timeout) return 'Tempo esgotado';
+    if (reason === EndReason.Finished) return 'Finalizado';
     return reason;
   }
 

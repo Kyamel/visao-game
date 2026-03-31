@@ -10,6 +10,7 @@
 
 import { step } from './step';
 import { createInitialWorld } from './world';
+import { EndReason } from './types';
 import type { RunContext, InputFrame, SimulationResult, WorldState } from './types';
 
 /**
@@ -28,7 +29,7 @@ export function simulate(
 	let buttons = 0;
 	let inputIdx = 0;
 
-	while (world.endReason === 'running' && world.tick < finalTick) {
+	while (world.endReason === EndReason.Running && world.tick < finalTick) {
 		// Aplica mudanças de input para o tick atual
 		while (inputIdx < inputs.length && inputs[inputIdx].tick <= world.tick) {
 			buttons = inputs[inputIdx].buttons;
@@ -41,7 +42,7 @@ export function simulate(
 	return {
 		finalTick: world.tick,
 		score: Math.floor(world.score),
-		reason: world.endReason === 'running' ? 'finished' : world.endReason,
+		reason: world.endReason === EndReason.Running ? EndReason.Finished : world.endReason,
 		hash: computeStateHash(world)
 	};
 }

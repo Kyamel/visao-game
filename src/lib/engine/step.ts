@@ -72,12 +72,10 @@ import {
 	BOSS_FIRE_CD_SEC_SCALE
 } from './constants';
 import { rngFloat, rngInt, rngBool } from './rng';
-import { InputBits } from './types';
+import { InputBits, EnemyKind, EngineEventKind, PowerUpKind, EndReason } from './types';
 import type {
 	WorldState,
 	EnemyState,
-	EnemyKind,
-	PowerUpKind,
 	EngineFrame,
 	EngineEvent
 } from './types';
@@ -99,8 +97,8 @@ function circlesOverlap(
 }
 
 function enemyRadius(kind: EnemyKind): number {
-	if (kind === 'boss') return BOSS_R;
-	if (kind === 'asteroid') return ASTEROID_R;
+	if (kind === EnemyKind.Boss) return BOSS_R;
+	if (kind === EnemyKind.Asteroid) return ASTEROID_R;
 	return FIGHTER_R;
 }
 
@@ -149,7 +147,7 @@ function stepPlayerFire(world: WorldState, events: EngineEvent[]): void {
 	}
 
 	world.player.lastShotTick = world.tick;
-	events.push({ kind: 'shot' });
+	events.push({ kind: EngineEventKind.Shot });
 }
 
 function stepMoveEntities(world: WorldState): void {
@@ -178,12 +176,21 @@ function stepCollisions(world: WorldState, events: EngineEvent[]): void {
 			if (enemy.hp <= 0) {
 				removeE.add(enemy.id);
 				const mult  = world.player.doubleScoreUntilTick > world.tick ? 2 : 1;
-				const bonus = enemy.kind === 'asteroid' ? 20 : enemy.kind === 'boss' ? BOSS_BONUS : 0;
+				const bonus =
+					enemy.kind === EnemyKind.Asteroid ? 20
+					: enemy.kind === EnemyKind.Boss ? BOSS_BONUS
+					: 0;
 				world.score += (enemy.points + bonus) * mult;
 
-				events.push({ kind: 'enemy_destroyed', enemyId: enemy.id, enemyKind: enemy.kind, x: enemy.x, y: enemy.y });
+				events.push({
+					kind: EngineEventKind.EnemyDestroyed,
+					enemyId: enemy.id,
+					enemyKind: enemy.kind,
+					x: enemy.x,
+					y: enemy.y
+				});
 
-				if (enemy.kind === 'boss') {
+				if (enemy.kind === EnemyKind.Boss) {
 					world.nextBossScore += BOSS_SCORE_STEP;
 				} else {
 					trySpawnPowerUp(world, enemy);
@@ -200,21 +207,21 @@ function stepCollisions(world: WorldState, events: EngineEvent[]): void {
 			if (!circlesOverlap(world.player.x, world.player.y, PLAYER_R, enemy.x, enemy.y, enemyRadius(enemy.kind))) continue;
 
 			removeE.add(enemy.id);
-			const damage = enemy.kind === 'boss' ? 2 : 1;
+			const damage = enemy.kind === EnemyKind.Boss ? 2 : 1;
 			applyDamageToPlayer(world, damage, events);
-			if (world.endReason !== 'running') break;
+			if (world.endReason !== EndReason.Running) break;
 		}
 	}
 
 	// 3. Jogador × balas inimigas
-	if (!isPlayerProtected(world) && world.endReason === 'running') {
+	if (!isPlayerProtected(world) && world.endReason === EndReason.Running) {
 		for (const bullet of world.enemyBullets) {
 			if (removeEB.has(bullet.id)) continue;
 			if (!circlesOverlap(world.player.x, world.player.y, PLAYER_R, bullet.x, bullet.y, EBULLET_R)) continue;
 
 			removeEB.add(bullet.id);
 			applyDamageToPlayer(world, bullet.damage, events);
-			if (world.endReason !== 'running') break;
+			if (world.endReason !== EndReason.Running) break;
 		}
 	}
 
@@ -225,7 +232,7 @@ function stepCollisions(world: WorldState, events: EngineEvent[]): void {
 
 		removePU.add(pu.id);
 		applyPowerUp(world, pu.kind);
-		events.push({ kind: 'powerup_collected', powerKind: pu.kind });
+		events.push({ kind: EngineEventKind.PowerupCollected, powerKind: pu.kind });
 	}
 
 	// Filtra entidades removidas
@@ -237,7 +244,7 @@ function stepCollisions(world: WorldState, events: EngineEvent[]): void {
 
 function stepEnemyFire(world: WorldState, events: EngineEvent[]): void {
 	for (const enemy of world.enemies) {
-		if (enemy.kind === 'asteroid') continue;
+		if (enemy.kind === EnemyKind.Asteroid) continue;
 		if (world.tick - enemy.lastShotTick < enemy.fireCdTicks) continue;
 
 		const dx = world.player.x - enemy.x;
@@ -245,7 +252,8 @@ function stepEnemyFire(world: WorldState, events: EngineEvent[]): void {
 		const dist = Math.hypot(dx, dy);
 		if (dist === 0) continue;
 
-		const speed = (enemy.kind === 'boss' ? BOSS_BULLET_SPEED : FIGHTER_BULLET_SPEED) / TICK_RATE;
+		const speed =
+			(enemy.kind === EnemyKind.Boss ? BOSS_BULLET_SPEED : FIGHTER_BULLET_SPEED) / TICK_RATE;
 
 		world.enemyBullets.push({
 			id: world.nextId++,
@@ -253,11 +261,11 @@ function stepEnemyFire(world: WorldState, events: EngineEvent[]): void {
 			y: enemy.y + ENEMY_BULLET_OFFSET_Y,
 			vx: (dx / dist) * speed,
 			vy: (dy / dist) * speed,
-			damage: enemy.kind === 'boss' ? 2 : 1
+			damage: enemy.kind === EnemyKind.Boss ? 2 : 1
 		});
 
 		enemy.lastShotTick = world.tick;
-		events.push({ kind: 'shot' });
+		events.push({ kind: EngineEventKind.Shot });
 	}
 }
 
@@ -272,7 +280,7 @@ function stepEnemySpawn(world: WorldState): void {
 	world.nextSpawnTick = world.tick + intervalTicks;
 
 	const isAsteroid  = rngBool(world.rng, Math.min(ASTEROID_PROB_MAX, ASTEROID_PROB_BASE + m * ASTEROID_PROB_M_SCALE));
-	const kind: EnemyKind = isAsteroid ? 'asteroid' : 'fighter';
+	const kind: EnemyKind = isAsteroid ? EnemyKind.Asteroid : EnemyKind.Fighter;
 
 	const speedPxS    = ENEMY_SPEED_BASE + m * ENEMY_SPEED_M_SCALE;
 	const fireCdMs    = Math.max(ENEMY_FIRE_CD_MS_MIN, ENEMY_FIRE_CD_MS_BASE - m * ENEMY_FIRE_CD_M_SCALE);
@@ -298,7 +306,7 @@ function stepEnemySpawn(world: WorldState): void {
 
 function stepBossTrigger(world: WorldState, events: EngineEvent[]): void {
 	if (world.score < world.nextBossScore) return;
-	if (world.enemies.some(e => e.kind === 'boss')) return;
+	if (world.enemies.some(e => e.kind === EnemyKind.Boss)) return;
 
 	const elapsedSec  = world.tick / TICK_RATE;
 	const fireCdMs    = Math.max(BOSS_FIRE_CD_MS_MIN, BOSS_FIRE_CD_MS_BASE - Math.floor(elapsedSec * BOSS_FIRE_CD_SEC_SCALE));
@@ -307,7 +315,7 @@ function stepBossTrigger(world: WorldState, events: EngineEvent[]): void {
 
 	world.enemies.push({
 		id: world.nextId++,
-		kind: 'boss',
+		kind: EnemyKind.Boss,
 		x: BOSS_SPAWN_X,
 		y: BOSS_SPAWN_Y,
 		vx: 0,
@@ -319,7 +327,7 @@ function stepBossTrigger(world: WorldState, events: EngineEvent[]): void {
 		lastShotTick: 0
 	});
 
-	events.push({ kind: 'boss_spawned', hp });
+	events.push({ kind: EngineEventKind.BossSpawned, hp });
 }
 
 function stepPassiveScore(world: WorldState): void {
@@ -354,31 +362,31 @@ function applyDamageToPlayer(world: WorldState, amount: number, events: EngineEv
 	world.player.lives -= amount;
 	world.player.invincibleUntilTick = world.tick + HIT_INVINCIBILITY;
 
-	events.push({ kind: 'player_hit', lives: world.player.lives });
+	events.push({ kind: EngineEventKind.PlayerHit, lives: world.player.lives });
 
 	if (world.player.lives <= 0) {
 		world.player.lives = 0;
-		world.endReason = 'death';
-		events.push({ kind: 'game_over', reason: 'death' });
+		world.endReason = EndReason.Death;
+		events.push({ kind: EngineEventKind.GameOver, reason: EndReason.Death });
 	}
 }
 
 function applyPowerUp(world: WorldState, kind: PowerUpKind): void {
 	const until = world.tick + POWERUP_DURATION;
-	if (kind === 'shield')       world.player.shieldUntilTick       = until;
-	else if (kind === 'double_fire')  world.player.doubleFireUntilTick  = until;
-	else                         world.player.doubleScoreUntilTick  = until;
+	if (kind === PowerUpKind.Shield)       world.player.shieldUntilTick       = until;
+	else if (kind === PowerUpKind.DoubleFire)  world.player.doubleFireUntilTick  = until;
+	else                                 world.player.doubleScoreUntilTick  = until;
 }
 
 function trySpawnPowerUp(world: WorldState, enemy: EnemyState): void {
-	const chance = enemy.kind === 'asteroid' ? ASTEROID_DROP_CHANCE : FIGHTER_DROP_CHANCE;
+	const chance = enemy.kind === EnemyKind.Asteroid ? ASTEROID_DROP_CHANCE : FIGHTER_DROP_CHANCE;
 	if (!rngBool(world.rng, chance)) return;
 
 	const roll = rngFloat(world.rng);
 	const kind: PowerUpKind =
-		roll < 0.33 ? 'shield' :
-		roll < 0.66 ? 'double_fire' :
-		'double_score';
+		roll < 0.33 ? PowerUpKind.Shield :
+		roll < 0.66 ? PowerUpKind.DoubleFire :
+		PowerUpKind.DoubleScore;
 
 	world.powerUps.push({
 		id: world.nextId++,
@@ -425,7 +433,7 @@ function buildFrame(world: WorldState, events: EngineEvent[]): EngineFrame {
  */
 export function step(world: WorldState, buttons: number): EngineFrame {
 	// Partida já encerrada — retorna frame estático sem avançar
-	if (world.endReason !== 'running') {
+	if (world.endReason !== EndReason.Running) {
 		return buildFrame(world, []);
 	}
 
@@ -436,7 +444,7 @@ export function step(world: WorldState, buttons: number): EngineFrame {
 	stepMoveEntities(world);
 	stepCollisions(world, events);
 
-	if (world.endReason === 'running') {
+	if (world.endReason === EndReason.Running) {
 		stepEnemyFire(world, events);
 		stepEnemySpawn(world);
 		stepBossTrigger(world, events);
@@ -447,11 +455,10 @@ export function step(world: WorldState, buttons: number): EngineFrame {
 	// Incrementa tick ao final — tick representa o estado APÓS este step
 	world.tick++;
 
-	if (world.endReason === 'running' && world.tick >= MAX_TICKS) {
-		world.endReason = 'timeout';
-		events.push({ kind: 'game_over', reason: 'timeout' });
+	if (world.endReason === EndReason.Running && world.tick >= MAX_TICKS) {
+		world.endReason = EndReason.Timeout;
+		events.push({ kind: EngineEventKind.GameOver, reason: EndReason.Timeout });
 	}
 
 	return buildFrame(world, events);
 }
-

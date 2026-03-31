@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { COURSES } from '$lib/constants';
+import { EndReason } from '$lib/engine/types';
 
 const inputFrameSchema = z.object({
 	tick: z.number().int().min(0),
@@ -20,7 +21,7 @@ export const submitRunSchema = z.object({
 	clientSummary: z.object({
 		score: z.number().int().min(0),
 		durationMs: z.number().int().min(0),
-		reason: z.enum(['death', 'finished', 'timeout'])
+		reason: z.enum([EndReason.Death, EndReason.Finished, EndReason.Timeout])
 	})
 });
 
