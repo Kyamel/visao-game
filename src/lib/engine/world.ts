@@ -2,7 +2,7 @@ import {
 	PLAYER_START_X,
 	PLAYER_START_Y,
 	PLAYER_LIVES,
-	BOSS_SCORE_STEP,
+	bossScoreForAppearance,
 	TICK_RATE,
 	WORLD_W,
 	WORLD_H
@@ -33,6 +33,7 @@ export function createInitialWorld(seed: string): WorldState {
 		tick: 0,
 		rng: createRng(seed),
 		nextId: 1,
+		bossCount: 0,
 
 		player: initialPlayer(),
 		enemies: [],
@@ -41,7 +42,7 @@ export function createInitialWorld(seed: string): WorldState {
 		powerUps: [],
 
 		score: 0,
-		nextBossScore: BOSS_SCORE_STEP,
+		nextBossScore: bossScoreForAppearance(0),
 
 		nextSpawnTick: firstSpawnTick,
 
@@ -58,6 +59,7 @@ export function snapshotWorld(world: WorldState): WorldState {
 		tick: world.tick,
 		rng: cloneRng(world.rng),
 		nextId: world.nextId,
+		bossCount: world.bossCount,
 
 		player: { ...world.player },
 		enemies: world.enemies.map((e) => ({ ...e })),

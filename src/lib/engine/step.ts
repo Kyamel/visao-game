@@ -40,13 +40,13 @@ import {
 	ASTEROID_POINTS,
 	BOSS_POINTS,
 	BOSS_BONUS,
-	BOSS_SCORE_STEP,
 	BASE_PASSIVE_SCORE,
 	FIGHTER_DROP_CHANCE,
 	ASTEROID_DROP_CHANCE,
 	BOSS_SPAWN_X,
 	BOSS_SPAWN_Y,
 	BOSS_SPAWN_VY,
+	bossScoreForAppearance,
 	ENEMY_OFFSCREEN_Y,
 	ENEMY_OFFSCREEN_X,
 	BULLET_OFFSCREEN,
@@ -191,7 +191,8 @@ function stepCollisions(world: WorldState, events: EngineEvent[]): void {
 				});
 
 				if (enemy.kind === EnemyKind.Boss) {
-					world.nextBossScore += BOSS_SCORE_STEP;
+					// Primeiro boss aos 5k, depois a cada 10k.
+					world.nextBossScore = bossScoreForAppearance(world.bossCount);
 				} else {
 					trySpawnPowerUp(world, enemy);
 				}
@@ -316,6 +317,7 @@ function stepBossTrigger(world: WorldState, events: EngineEvent[]): void {
 	world.enemies.push({
 		id: world.nextId++,
 		kind: EnemyKind.Boss,
+		bossVariant: world.bossCount % 4,
 		x: BOSS_SPAWN_X,
 		y: BOSS_SPAWN_Y,
 		vx: 0,
@@ -326,6 +328,7 @@ function stepBossTrigger(world: WorldState, events: EngineEvent[]): void {
 		fireCdTicks,
 		lastShotTick: 0
 	});
+	world.bossCount += 1;
 
 	events.push({ kind: EngineEventKind.BossSpawned, hp });
 }
@@ -411,7 +414,15 @@ function buildFrame(world: WorldState, events: EngineEvent[]): EngineFrame {
 			doubleFireActive:  world.player.doubleFireUntilTick > world.tick,
 			doubleScoreActive: world.player.doubleScoreUntilTick > world.tick
 		},
-		enemies:       world.enemies.map(e  => ({ id: e.id, kind: e.kind, x: e.x, y: e.y, hp: e.hp, maxHp: e.maxHp })),
+		enemies:       world.enemies.map(e  => ({
+			id: e.id,
+			kind: e.kind,
+			bossVariant: e.bossVariant,
+			x: e.x,
+			y: e.y,
+			hp: e.hp,
+			maxHp: e.maxHp
+		})),
 		playerBullets: world.playerBullets.map(b => ({ id: b.id, x: b.x, y: b.y })),
 		enemyBullets:  world.enemyBullets.map(b  => ({ id: b.id, x: b.x, y: b.y })),
 		powerUps:      world.powerUps.map(p  => ({ id: p.id, kind: p.kind, x: p.x, y: p.y })),

@@ -50,7 +50,17 @@ export const FIGHTER_POINTS      = 80;
 export const ASTEROID_POINTS     = 120;
 export const BOSS_POINTS         = 900;
 export const BOSS_BONUS          = 700;                     // bônus extra ao matar o boss
-export const BOSS_SCORE_STEP     = 5000;                    // a cada N pontos um boss aparece
+export const BOSS_SCORE_SCHEDULE = [5000, 10000, 20000, 30000];
+export const BOSS_SCORE_STEP     = 10000;                   // depois do schedule, a cada 10k pontos
+
+export function bossScoreForAppearance(index: number): number {
+	if (index < BOSS_SCORE_SCHEDULE.length) return BOSS_SCORE_SCHEDULE[index];
+	const last = BOSS_SCORE_SCHEDULE.length
+		? BOSS_SCORE_SCHEDULE[BOSS_SCORE_SCHEDULE.length - 1]
+		: 0;
+	const extra = index - BOSS_SCORE_SCHEDULE.length + 1;
+	return last + Math.max(0, extra) * BOSS_SCORE_STEP;
+}
 export const BASE_PASSIVE_SCORE  = 8;                       // pts/s no mínimo
 
 // Boss — spawn

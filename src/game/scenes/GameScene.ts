@@ -246,7 +246,7 @@ export class GameScene extends Phaser.Scene {
     this.playerSprite = this.add
       .image(PLAYER_START_X, PLAYER_START_Y, 'player')
       .setDepth(10)
-      .setScale(0.5);
+      .setScale(0.6);
 
     // HUD
     this.createHud();
@@ -636,7 +636,7 @@ export class GameScene extends Phaser.Scene {
     );
 
     // Entidades - sincroniza pools com IDs da engine
-    syncPool(this, this.enemyPool, frame.enemies, (e) => enemyTexture(e.kind), 8);
+    syncPool(this, this.enemyPool, frame.enemies, (e) => enemyTexture(e), 8);
     syncPool(this, this.playerBulletPool, frame.playerBullets, 'playerBullet', 7);
     syncPool(this, this.enemyBulletPool, frame.enemyBullets, 'enemyBullet', 7);
     syncPool(this, this.powerUpPool, frame.powerUps, (p) => powerUpTexture(p.kind), 8);

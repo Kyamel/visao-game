@@ -35,9 +35,12 @@ export function syncPool<T extends { id: number; x: number; y: number }>(
   }
 }
 
-export function enemyTexture(kind: EnemyKind): string {
-  if (kind === EnemyKind.Boss) return 'boss';
-  if (kind === EnemyKind.Asteroid) return 'asteroid';
+export function enemyTexture(enemy: { kind: EnemyKind; bossVariant?: number }): string {
+  if (enemy.kind === EnemyKind.Boss) {
+    const idx = (enemy.bossVariant ?? 0) % 4;
+    return `boss${idx + 1}`;
+  }
+  if (enemy.kind === EnemyKind.Asteroid) return 'asteroid';
   return 'enemy';
 }
 
