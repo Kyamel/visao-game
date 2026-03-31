@@ -37,6 +37,11 @@ export async function createReplayRunner(
     type: Phaser.AUTO,
     parent: container,
     backgroundColor: '#07111f',
+    input: {
+      mouse: {
+        preventDefaultWheel: false
+      }
+    },
     scale: {
       mode: Phaser.Scale.FIT,
       autoCenter: Phaser.Scale.NO_CENTER,

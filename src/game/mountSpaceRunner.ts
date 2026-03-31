@@ -40,6 +40,11 @@ export function mountSpaceRunner(
     dom: {
       createContainer: true
     },
+    input: {
+      mouse: {
+        preventDefaultWheel: false
+      }
+    },
     scale: {
       mode: Phaser.Scale.FIT,
       autoCenter: Phaser.Scale.NO_CENTER
