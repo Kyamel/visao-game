@@ -27,6 +27,7 @@ import {
 	PLAYER_DOUBLE_FIRE_OFFSET_X,
 	FIGHTER_R,
 	ASTEROID_R,
+	ASTEROID_HP,
 	BOSS_R,
 	EBULLET_R,
 	FIGHTER_BULLET_SPEED,
@@ -297,8 +298,8 @@ function stepEnemySpawn(world: WorldState): void {
 		y:     -40,
 		vx,
 		vy:    speedPxS / TICK_RATE,
-		hp:    isAsteroid ? 2 : 1,
-		maxHp: isAsteroid ? 2 : 1,
+		hp:    isAsteroid ? ASTEROID_HP : 1,
+		maxHp: isAsteroid ? ASTEROID_HP : 1,
 		points: isAsteroid ? ASTEROID_POINTS : FIGHTER_POINTS,
 		fireCdTicks,
 		lastShotTick: 0

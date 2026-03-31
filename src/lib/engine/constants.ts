@@ -29,6 +29,7 @@ export const PLAYER_DOUBLE_FIRE_OFFSET_X = 12;              // balas laterais no
 // Inimigos — raios de colisão
 export const FIGHTER_R  = 16;
 export const ASTEROID_R = 20;
+export const ASTEROID_HP = 2;                              // tiros pra destruir
 export const BOSS_R     = 36;
 
 // Balas inimigas
