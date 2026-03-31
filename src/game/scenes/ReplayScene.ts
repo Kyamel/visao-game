@@ -50,6 +50,10 @@ export class ReplayScene extends Phaser.Scene {
   private hudStatus!: Phaser.GameObjects.Text;
   private bossBarFrame!: Phaser.GameObjects.Rectangle;
   private bossBarFill!: Phaser.GameObjects.Rectangle;
+  private lastHudScore = -1;
+  private lastHudLives = -1;
+  private lastHudStatus = '';
+  private lastHudTimeBucket = -1;
 
   private replayData!: ReplayData;
 
@@ -237,10 +241,24 @@ export class ReplayScene extends Phaser.Scene {
     }
 
     // HUD
-    this.hudScore.setText(`Score: ${Math.floor(frame.score)}`);
-    this.hudLives.setText(`Vidas: ${frame.player.lives}`);
+    const scoreInt = Math.floor(frame.score);
+    if (scoreInt !== this.lastHudScore) {
+      this.lastHudScore = scoreInt;
+      this.hudScore.setText(`Score: ${scoreInt}`);
+    }
+
+    if (frame.player.lives !== this.lastHudLives) {
+      this.lastHudLives = frame.player.lives;
+      this.hudLives.setText(`Vidas: ${frame.player.lives}`);
+    }
+
     const tickRate = this.replayData.config?.tickRate ?? TICK_RATE;
-    this.hudTime.setText(`Tempo: ${formatHudTime(frame.tick, tickRate)}`);
+    const totalMs = Math.floor((frame.tick / tickRate) * 1000);
+    const timeBucket = Math.floor(totalMs / 100);
+    if (timeBucket !== this.lastHudTimeBucket) {
+      this.lastHudTimeBucket = timeBucket;
+      this.hudTime.setText(`Tempo: ${formatHudTime(frame.tick, tickRate)}`);
+    }
 
     const boss = frame.enemies.find((e) => e.kind === EnemyKind.Boss);
     if (boss) {
@@ -257,7 +275,11 @@ export class ReplayScene extends Phaser.Scene {
     if (frame.player.shieldActive) buffs.push('escudo');
     if (frame.player.doubleFireActive) buffs.push('tiro 2×');
     if (frame.player.doubleScoreActive) buffs.push('score 2×');
-    this.hudStatus.setText(`Buffs: ${buffs.length ? buffs.join(' · ') : '—'}`);
+    const status = `Buffs: ${buffs.length ? buffs.join(' · ') : '—'}`;
+    if (status !== this.lastHudStatus) {
+      this.lastHudStatus = status;
+      this.hudStatus.setText(status);
+    }
   }
 
   private showReplayEnd() {

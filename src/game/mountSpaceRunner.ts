@@ -47,6 +47,12 @@ export function mountSpaceRunner(
     scene: [BootScene, StartScene, GameScene, GameOverScene]
   });
 
+  const rendererType =
+    phaserGame.renderer?.type === Phaser.WEBGL ? 'webgl'
+    : phaserGame.renderer?.type === Phaser.CANVAS ? 'canvas'
+    : 'unknown';
+  console.info(`[phaser] renderer: ${rendererType}`);
+
   if (options.onGameOver) {
     phaserGame.registry.set('__hostOnGameOver', options.onGameOver);
   }
