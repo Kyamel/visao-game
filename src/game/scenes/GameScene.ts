@@ -257,7 +257,10 @@ export class GameScene extends Phaser.Scene {
     this.setupVirtualJoystick();
 
     // Pause via spacebar
-    this.input.keyboard!.on('keydown-SPACE', () => this.togglePause());
+    this.input.keyboard!.on('keydown-SPACE', (event: KeyboardEvent) => {
+      event.preventDefault();
+      this.togglePause();
+    });
 
     // Auto-pause on page hide
     document.addEventListener('visibilitychange', this.onVisibilityChange);
@@ -612,15 +615,15 @@ export class GameScene extends Phaser.Scene {
   }
 
   private anim_movPlayer(tick: number){
-   const frameIndex = (Math.floor(tick / 8) % 3) + 1; 
+    const frameIndex = (Math.floor(tick / 8) % 3) + 1;
     this.playerSprite.setTexture(`player_${frameIndex}`);
   }
 
   // Rendering
-
   private renderFrame(frame: EngineFrame) {
     // this.lastFrame = frame;
     this.anim_movPlayer(0.7*frame.tick);
+
     // Player
     this.playerSprite.setPosition(frame.player.x, frame.player.y);
     this.shieldCircle

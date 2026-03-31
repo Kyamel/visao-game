@@ -102,7 +102,10 @@ export class ReplayScene extends Phaser.Scene {
   private lastHudTimeBucket = -1;
 
   private replayData!: ReplayData;
-  private onPauseKey = () => this.togglePause();
+  private onPauseKey = (event: KeyboardEvent) => {
+    event.preventDefault();
+    this.togglePause();
+  };
 
   constructor() {
     super('replay');
