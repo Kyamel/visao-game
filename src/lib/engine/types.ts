@@ -1,14 +1,12 @@
 import type { RngState } from './rng';
 
-// Input
-
 /** Bitmask de botões por tick */
 export const enum InputBits {
 	Up    = 1 << 0, // 1
 	Down  = 1 << 1, // 2
 	Left  = 1 << 2, // 4
 	Right = 1 << 3, // 8
-	// Sem botão de tiro — o jogador dispara automaticamente
+	// Sem botão de tiro - o jogador dispara automaticamente
 }
 
 /**
@@ -21,8 +19,7 @@ export type InputFrame = {
 	buttons: number; // InputBits bitmask
 };
 
-// Estado do mundo
-
+/**  Estado do mundo */
 export type PlayerState = {
 	x: number;
 	y: number;
@@ -34,7 +31,11 @@ export type PlayerState = {
 	lastShotTick: number;
 };
 
-export type EnemyKind = 'fighter' | 'asteroid' | 'boss';
+export enum EnemyKind {
+	Fighter = 'fighter',
+	Asteroid = 'asteroid',
+	Boss = 'boss'
+}
 
 export type EnemyState = {
 	id: number;
@@ -59,17 +60,33 @@ export type BulletState = {
 	damage: number;
 };
 
-export type PowerUpKind = 'shield' | 'double_fire' | 'double_score';
+export enum PowerUpKind {
+	Shield = 'shield',
+	DoubleFire = 'double_fire',
+	DoubleScore = 'double_score'
+}
 
 export type PowerUpState = {
 	id: number;
 	kind: PowerUpKind;
 	x: number;
 	y: number;
-	vy: number; // px/tick — cai para baixo
+	vy: number; 	// px/tick - cai para baixo
 };
 
-export type EndReason = 'running' | 'death' | 'timeout';
+export enum EndReason {
+	Running = 'running',
+	Death = 'death',
+	Timeout = 'timeout',
+	Finished = 'finished',
+	Invalid = 'invalid'
+}
+
+// Subconjuntos de motivos, por contexto de uso.
+export type EngineEndReason = EndReason.Running | EndReason.Death | EndReason.Timeout;
+export type RunEndReason = EndReason.Death | EndReason.Timeout | EndReason.Finished;
+export type SimulationReason = RunEndReason | EndReason.Invalid;
+export type GameOverReason = EndReason.Death | EndReason.Timeout;
 
 /**
  * Estado completo e serializable do mundo em um determinado tick.
@@ -92,10 +109,8 @@ export type WorldState = {
 
 	nextSpawnTick: number; // tick do próximo spawn de inimigo regular
 
-	endReason: EndReason;
+	endReason: EngineEndReason;
 };
-
-// Frame — snapshot visual por tick
 
 /**
  * EngineFrame é o que o Phaser lê após cada step.
@@ -126,25 +141,32 @@ export type EngineFrame = {
 	score: number;        // float acumulado
 	nextBossScore: number;
 	events: EngineEvent[];
-	endReason: EndReason;
+	endReason: EngineEndReason;
 };
 
-// Eventos — triggers para visual e áudio
+/**  Eventos - triggers para visual e áudio */
+export enum EngineEventKind {
+	Shot = 'shot',
+	PlayerHit = 'player_hit',
+	EnemyDestroyed = 'enemy_destroyed',
+	PowerupCollected = 'powerup_collected',
+	BossSpawned = 'boss_spawned',
+	GameOver = 'game_over'
+}
 
 /**
  * Phaser usa estes eventos para efeitos visuais e sons.
  * Nunca para alterar estado de jogo — isso é responsabilidade da engine.
  */
 export type EngineEvent =
-	| { kind: 'shot' }
-	| { kind: 'player_hit'; lives: number }
-	| { kind: 'enemy_destroyed'; enemyId: number; enemyKind: EnemyKind; x: number; y: number }
-	| { kind: 'powerup_collected'; powerKind: PowerUpKind }
-	| { kind: 'boss_spawned'; hp: number }
-	| { kind: 'game_over'; reason: EndReason };
+	| { kind: EngineEventKind.Shot }
+	| { kind: EngineEventKind.PlayerHit; lives: number }
+	| { kind: EngineEventKind.EnemyDestroyed; enemyId: number; enemyKind: EnemyKind; x: number; y: number }
+	| { kind: EngineEventKind.PowerupCollected; powerKind: PowerUpKind }
+	| { kind: EngineEventKind.BossSpawned; hp: number }
+	| { kind: EngineEventKind.GameOver; reason: GameOverReason };
 
 // Contratos de simulação
-
 export type EngineConfig = {
 	tickRate: number;
 	worldWidth: number;
@@ -161,7 +183,7 @@ export type RunContext = {
 
 export type SimulationResult = {
 	finalTick: number;
-	score: number; // Math.floor do score acumulado
-	reason: 'death' | 'finished' | 'timeout' | 'invalid';
-	hash: string;  // fingerprint do estado final para anti-cheat
+	score: number; 	// Math.floor do score acumulado
+	reason: SimulationReason;
+	hash: string;  	// fingerprint do estado final para anti-cheat
 };

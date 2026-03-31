@@ -1,6 +1,4 @@
-import type { EngineConfig, InputFrame } from '../lib/engine/types';
-
-export type PowerUpType = 'shield' | 'double_fire' | 'double_score';
+import type { EngineConfig, InputFrame, RunEndReason } from '../lib/engine/types';
 
 // Dados coletados na StartScene e passados para GameScene
 export type StartFormData = {
@@ -28,7 +26,7 @@ export interface GameOverData {
   submitToken: string;
   inputs: InputFrame[];
   finalTick: number;
-  endReason: 'death' | 'timeout' | 'finished';
+  endReason: RunEndReason;
 }
 
 export interface GameHostCallbacks {
@@ -50,7 +48,7 @@ export interface SubmitRunPayload {
   clientSummary: {
     score: number;
     durationMs: number;
-    reason: 'death' | 'finished' | 'timeout';
+    reason: RunEndReason;
   };
 }
 
@@ -79,7 +77,7 @@ export type ReplayData = {
   inputs: InputFrame[];
   finalTick: number;
   score: number;
-  endReason: string;
+  endReason: RunEndReason;
   playerName: string | null;
   course: string | null;
 };

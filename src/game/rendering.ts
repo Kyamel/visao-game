@@ -2,7 +2,7 @@
 // Utilitários de renderização compartilhados entre GameScene e ReplayScene.
 
 import type Phaser from 'phaser';
-import type { EnemyKind, PowerUpKind } from '$lib/engine/types';
+import { EnemyKind, PowerUpKind } from '$lib/engine/types';
 
 export type SpritePool = Map<number, Phaser.GameObjects.Image>;
 
@@ -36,13 +36,13 @@ export function syncPool<T extends { id: number; x: number; y: number }>(
 }
 
 export function enemyTexture(kind: EnemyKind): string {
-  if (kind === 'boss') return 'boss';
-  if (kind === 'asteroid') return 'asteroid';
+  if (kind === EnemyKind.Boss) return 'boss';
+  if (kind === EnemyKind.Asteroid) return 'asteroid';
   return 'enemy';
 }
 
 export function powerUpTexture(kind: PowerUpKind): string {
-  if (kind === 'shield') return 'powerupShield';
-  if (kind === 'double_fire') return 'powerupDoubleFire';
+  if (kind === PowerUpKind.Shield) return 'powerupShield';
+  if (kind === PowerUpKind.DoubleFire) return 'powerupDoubleFire';
   return 'powerupDoubleScore';
 }

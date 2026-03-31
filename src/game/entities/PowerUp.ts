@@ -1,8 +1,8 @@
 import Phaser from 'phaser';
-import type { PowerUpType } from '../types';
+import { PowerUpKind } from '$lib/engine/types';
 
 export class PowerUp extends Phaser.Physics.Arcade.Sprite {
-  public powerType: PowerUpType = 'shield';
+  public powerType: PowerUpKind = PowerUpKind.Shield;
 
   constructor(scene: Phaser.Scene) {
     super(scene, -100, -100, 'powerupShield');
@@ -15,12 +15,12 @@ export class PowerUp extends Phaser.Physics.Arcade.Sprite {
     this.body!.enable = false;
   }
 
-  spawn(x: number, y: number, powerType: PowerUpType, velocityY: number) {
+  spawn(x: number, y: number, powerType: PowerUpKind, velocityY: number) {
     this.powerType = powerType;
     const textureKey =
-      powerType === 'shield'
+      powerType === PowerUpKind.Shield
         ? 'powerupShield'
-        : powerType === 'double_fire'
+        : powerType === PowerUpKind.DoubleFire
           ? 'powerupDoubleFire'
           : 'powerupDoubleScore';
 

@@ -7,7 +7,8 @@
 import Phaser from 'phaser';
 import { GAME_WIDTH, GAME_HEIGHT } from '../config';
 import { createReplaySession } from '$lib/engine/replay';
-import { TICK_RATE } from '$lib/engine/constants';
+import { TICK_RATE, PLAYER_START_X, PLAYER_START_Y } from '$lib/engine/constants';
+import { EnemyKind, EngineEventKind } from '$lib/engine/types';
 import type { EngineFrame } from '$lib/engine/types';
 import type { ReplayData } from '../types';
 import { syncPool, enemyTexture, powerUpTexture } from '../rendering';
@@ -98,7 +99,7 @@ export class ReplayScene extends Phaser.Scene {
       .setVisible(false);
 
     this.playerSprite = this.add
-      .image(GAME_WIDTH / 2, GAME_HEIGHT - 120, 'player')
+      .image(PLAYER_START_X, PLAYER_START_Y, 'player')
       .setDepth(10)
       .setScale(0.5);
 
@@ -220,8 +221,8 @@ export class ReplayScene extends Phaser.Scene {
 
     // Explosion flash for destroyed enemies
     for (const ev of frame.events) {
-      if (ev.kind === 'enemy_destroyed') {
-        const r = ev.enemyKind === 'boss' ? 32 : 16;
+      if (ev.kind === EngineEventKind.EnemyDestroyed) {
+        const r = ev.enemyKind === EnemyKind.Boss ? 32 : 16;
         const circle = this.add.circle(ev.x, ev.y, r, 0xff83cf, 0.8).setDepth(15);
         this.tweens.add({
           targets: circle,
@@ -241,7 +242,7 @@ export class ReplayScene extends Phaser.Scene {
     const tickRate = this.replayData.config?.tickRate ?? TICK_RATE;
     this.hudTime.setText(`Tempo: ${formatHudTime(frame.tick, tickRate)}`);
 
-    const boss = frame.enemies.find((e) => e.kind === 'boss');
+    const boss = frame.enemies.find((e) => e.kind === EnemyKind.Boss);
     if (boss) {
       this.bossBarFrame.setVisible(true);
       this.bossBarFill.setVisible(true);

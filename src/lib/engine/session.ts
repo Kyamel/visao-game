@@ -15,6 +15,7 @@
 
 import { step } from './step';
 import { createInitialWorld, snapshotWorld } from './world';
+import { EndReason } from './types';
 import type { RunContext, WorldState, EngineFrame, InputFrame } from './types';
 
 export type EngineSession = {
@@ -57,7 +58,7 @@ export function createEngineSession(ctx: RunContext): EngineSession {
 		},
 
 		isOver(): boolean {
-			return world.endReason !== 'running';
+			return world.endReason !== EndReason.Running;
 		},
 
 		snapshot(): WorldState {

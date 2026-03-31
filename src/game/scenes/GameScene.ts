@@ -7,7 +7,7 @@
 import Phaser from 'phaser';
 import { GAME_WIDTH, GAME_HEIGHT } from '../config';
 import { createEngineSession } from '$lib/engine/session';
-import { InputBits } from '$lib/engine/types';
+import { InputBits, EnemyKind, EngineEventKind, EndReason } from '$lib/engine/types';
 import type { EngineSession } from '$lib/engine/session';
 import type { EngineFrame, EngineEvent, RunContext } from '$lib/engine/types';
 import {
@@ -15,6 +15,8 @@ import {
   TICK_RATE,
   WORLD_W,
   WORLD_H,
+  PLAYER_START_X,
+  PLAYER_START_Y,
   PLAYER_LIVES,
   PLAYER_R,
   FIGHTER_R,
@@ -225,7 +227,7 @@ export class GameScene extends Phaser.Scene {
 
     // Player sprite
     this.playerSprite = this.add
-      .image(GAME_WIDTH / 2, GAME_HEIGHT - 120, 'player')
+      .image(PLAYER_START_X, PLAYER_START_Y, 'player')
       .setDepth(10)
       .setScale(0.5);
 
@@ -331,7 +333,7 @@ export class GameScene extends Phaser.Scene {
         this.handleEvent(ev);
       }
 
-      if (frame.endReason !== 'running') {
+      if (frame.endReason !== EndReason.Running) {
         this.isGameOver = true;
         break;
       }
@@ -568,7 +570,7 @@ export class GameScene extends Phaser.Scene {
     const tickRate = this.runMeta?.tickRate ?? TICK_RATE;
     this.hudTime.setText(`Tempo: ${formatHudTime(frame.tick, tickRate)}`);
 
-    const boss = frame.enemies.find((e) => e.kind === 'boss');
+    const boss = frame.enemies.find((e) => e.kind === EnemyKind.Boss);
     if (boss) {
       this.bossBarFrame.setVisible(true);
       this.bossBarFill.setVisible(true);
@@ -599,9 +601,9 @@ export class GameScene extends Phaser.Scene {
       g.strokeCircle(x, y, r);
     };
 
-    const enemyR = (kind: string) => {
-      if (kind === 'boss') return BOSS_R;
-      if (kind === 'asteroid') return ASTEROID_R;
+    const enemyR = (kind: EnemyKind) => {
+      if (kind === EnemyKind.Boss) return BOSS_R;
+      if (kind === EnemyKind.Asteroid) return ASTEROID_R;
       return FIGHTER_R;
     };
 
@@ -633,18 +635,18 @@ export class GameScene extends Phaser.Scene {
 
   private handleEvent(ev: EngineEvent) {
     switch (ev.kind) {
-      case 'shot':
+      case EngineEventKind.Shot:
         this.sound.play('shoot', { volume: 0.12 });
         break;
 
-      case 'player_hit':
+      case EngineEventKind.PlayerHit:
         this.sound.play('hit', { volume: 0.22 });
         this.cameras.main.shake(90, 0.007);
         break;
 
-      case 'enemy_destroyed': {
-        this.sound.play('explosion', { volume: ev.enemyKind === 'boss' ? 0.38 : 0.22 });
-        const r = ev.enemyKind === 'boss' ? 32 : 16;
+      case EngineEventKind.EnemyDestroyed: {
+        this.sound.play('explosion', { volume: ev.enemyKind === EnemyKind.Boss ? 0.38 : 0.22 });
+        const r = ev.enemyKind === EnemyKind.Boss ? 32 : 16;
         const circle = this.add.circle(ev.x, ev.y, r, 0xff83cf, 0.8).setDepth(20);
         this.tweens.add({
           targets: circle,
@@ -658,11 +660,11 @@ export class GameScene extends Phaser.Scene {
         break;
       }
 
-      case 'powerup_collected':
+      case EngineEventKind.PowerupCollected:
         this.sound.play('pickup', { volume: 0.2 });
         break;
 
-      case 'boss_spawned':
+      case EngineEventKind.BossSpawned:
         this.sound.play('boss', { volume: 0.24 });
         break;
     }
@@ -681,9 +683,9 @@ export class GameScene extends Phaser.Scene {
 
     const tickRate = this.runMeta.tickRate || 60;
     const endReason =
-      frame.endReason === 'death' ? 'death'
-      : frame.endReason === 'timeout' ? 'timeout'
-      : 'finished';
+      frame.endReason === EndReason.Death ? EndReason.Death
+      : frame.endReason === EndReason.Timeout ? EndReason.Timeout
+      : EndReason.Finished;
     const isOffline = this.registry.get('__offline') === true;
 
     const data: GameOverData = {

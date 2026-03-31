@@ -3,7 +3,8 @@
 // verdade do score e do end_reason oficiais.
 
 import { simulate } from '$lib/engine/core';
-import type { RunContext, InputFrame, SimulationResult } from '$lib/engine/types';
+import { EndReason } from '$lib/engine/types';
+import type { RunContext, InputFrame, SimulationResult, RunEndReason } from '$lib/engine/types';
 
 export type ValidationOutcome =
 	| { valid: true; result: SimulationResult }
@@ -13,7 +14,7 @@ export type ClientRunClaim = {
 	finalTick: number;
 	score: number;
 	durationMs: number;
-	reason: 'death' | 'finished' | 'timeout';
+	reason: RunEndReason;
 };
 
 export type ClaimMatchOutcome = { ok: true } | { ok: false; reason: string };
@@ -49,7 +50,7 @@ export function compareClaimToSimulation(
 	result: SimulationResult,
 	tickRate: number
 ): ClaimMatchOutcome {
-	if (result.reason === 'finished' || result.reason === 'invalid') {
+	if (result.reason === EndReason.Finished || result.reason === EndReason.Invalid) {
 		return { ok: false, reason: 'simulation_not_terminal' };
 	}
 

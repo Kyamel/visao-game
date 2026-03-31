@@ -7,6 +7,7 @@
 
 import { step } from './step';
 import { createInitialWorld } from './world';
+import { EndReason } from './types';
 import type { RunContext, InputFrame, EngineFrame } from './types';
 
 export type ReplaySession = {
@@ -14,7 +15,7 @@ export type ReplaySession = {
 	step: () => EngineFrame;
 	/** Tick atual (após o último step). */
 	getTick: () => number;
-	/** True quando endReason !== 'running' ou tick >= finalTick. */
+	/** True quando endReason !== EndReason.Running ou tick >= finalTick. */
 	isOver: () => boolean;
 };
 
@@ -41,7 +42,7 @@ export function createReplaySession(
 		},
 
 		isOver(): boolean {
-			return world.endReason !== 'running' || world.tick >= finalTick;
+			return world.endReason !== EndReason.Running || world.tick >= finalTick;
 		}
 	};
 }

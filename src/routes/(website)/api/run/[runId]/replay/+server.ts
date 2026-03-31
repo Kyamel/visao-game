@@ -3,6 +3,7 @@ import type { RequestHandler } from './$types';
 import { createDb } from '$lib/server/db/client';
 import { RunRepository } from '$lib/server/repositories/run-repository';
 import { PlayerRepository } from '$lib/server/repositories/player-repository';
+import { EndReason } from '$lib/engine/types';
 import type { EngineConfig } from '$lib/engine/types';
 
 export const GET: RequestHandler = async ({ params, platform }) => {
@@ -33,7 +34,7 @@ export const GET: RequestHandler = async ({ params, platform }) => {
 		inputs,
 		finalTick: run.final_tick ?? 0,
 		score: run.official_score ?? 0,
-		endReason: run.end_reason ?? 'finished',
+		endReason: run.end_reason ?? EndReason.Finished,
 		playerName,
 		course
 	});
