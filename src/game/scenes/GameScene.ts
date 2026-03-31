@@ -547,16 +547,31 @@ export class GameScene extends Phaser.Scene {
     return b;
   }
 
-  private anim_movPlayer(tick: number){
-   const frameIndex = (Math.floor(tick / 8) % 3) + 1; 
-    this.playerSprite.setTexture(`player_${frameIndex}`);
-  }
+  private anim_movPlayer(tick: number, currentX: number, lastX: number) {
+    this.playerSprite.flipX = false;
+    if (currentX > lastX) {
+      // Nave indo para a direita
+      this.playerSprite.flipX = true;
+      this.playerSprite.setTexture('player_moving_h'); 
+    } 
+    else if (currentX < lastX) {
+      // Nave indo para a esquerda
+      this.playerSprite.setTexture('player_moving_h');
+    } 
+    else {
+      // Nave parada (idle normal com o fogo animado)
+      const frameIndex = (Math.floor(tick / 8) % 3) + 1; 
+      this.playerSprite.setTexture(`player_${frameIndex}`);
+    }
+}
 
   // Rendering
 
   private renderFrame(frame: EngineFrame) {
     // this.lastFrame = frame;
-    this.anim_movPlayer(0.7*frame.tick);
+    // this.anim_movPlayer(0.7*frame.tick);
+    const lastX = this.playerSprite.x;
+    this.anim_movPlayer(0.7*frame.tick, frame.player.x, lastX);
     // Player
     this.playerSprite.setPosition(frame.player.x, frame.player.y);
     this.shieldCircle
@@ -663,10 +678,13 @@ export class GameScene extends Phaser.Scene {
 
   preload() {
     // Carrega cada frame dando uma chave (key) e o caminho
+    //Animação movendo
     this.load.svg('player_0', '/assets/sprites/animations/player/player_0.svg');
     this.load.svg('player_1', '/assets/sprites/animations/player/player_1.svg');
     this.load.svg('player_2', '/assets/sprites/animations/player/player_2.svg');
     this.load.svg('player_3', '/assets/sprites/animations/player/player_3.svg');
+    //movendo horizontalmente
+    this.load.svg('player_moving_h', '/assets/sprites/player_moving_h.svg');
   }
 
   private handleEvent(ev: EngineEvent) {
