@@ -42,7 +42,7 @@ export default defineConfig({
     outDir: 'standalone-dist',
     emptyOutDir: true,
     lib: {
-      entry: resolve(__dirname, 'src/game/standalone-entry.ts'),
+      entry: resolve(__dirname, 'src/game/standalone/entry.ts'),
       formats: ['iife'],
       name: 'VisaoGameStandalone',
       fileName: () => 'standalone.js'

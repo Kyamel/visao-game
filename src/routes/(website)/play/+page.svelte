@@ -4,9 +4,9 @@
   import GameOverOverlay from '$lib/components/GameOverOverlay.svelte';
   import LoadingSpinner from '$lib/components/LoadingSpinner.svelte';
   import Button from '$lib/components/Button.svelte';
-  import type { GameHandle } from '../../../game/createSpaceRunner';
+  import type { GameHandle } from '../../../game/runtime/types';
   import type { GameOverData } from '../../../game/types';
-  import { updateLocalBestScore } from '../../../game/localBest';
+  import { updateLocalBestScore } from '../../../game/stores/localBest';
 
   let container = $state<HTMLDivElement | null>(null);
   let gameHandle: GameHandle | null = null;
@@ -31,8 +31,8 @@
 
   onMount(async () => {
     try {
-      const { createSpaceRunner } = await import('../../../game/createSpaceRunner');
-      gameHandle = await createSpaceRunner(container!, {
+      const { createGameRunner } = await import('../../../game/runtime/createGameRunner');
+      gameHandle = await createGameRunner(container!, {
         onGameOver: (data) => {
           gameOverIsPersonalBest = updateLocalBestScore(data.score);
           gameOverData = data;

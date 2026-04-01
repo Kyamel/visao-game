@@ -1,6 +1,6 @@
 import type Phaser from 'phaser';
 import type { EngineFrame } from '$lib/engine/types';
-import { syncPool, type SpritePool } from '../rendering';
+import { syncPool, type SpritePool } from '../rendering/syncPool';
 
 type BulletFrame = EngineFrame['playerBullets'][number];
 

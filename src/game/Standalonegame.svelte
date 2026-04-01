@@ -2,9 +2,8 @@
   import { onMount, onDestroy, tick } from 'svelte';
   import GameViewport from '$lib/components/GameViewport.svelte';
   import StandaloneGameOver from '$lib/components/StandaloneGameOver.svelte';
-  import type { GameHandle } from './createSpaceRunner';
-  import type { ReplayHandle } from './createReplayRunner';
-  import { updateLocalBestScore } from './localBest';
+  import type { GameHandle, ReplayHandle } from './runtime/types';
+  import { updateLocalBestScore } from './stores/localBest';
   import {
     listOfflineReplays,
     getOfflineReplay,
@@ -12,7 +11,7 @@
     clearOfflineReplays,
     toReplayData,
     type OfflineReplayMeta
-  } from './offlineReplayStore';
+  } from './stores/offlineReplayStore';
   import type { GameOverData } from './types';
   import { EndReason } from '$lib/engine/types';
 
@@ -46,8 +45,10 @@
 
   async function mountGame() {
     if (!container) return;
-    const { createSpaceRunner } = await import('./createSpaceRunner');
-    gameHandle = await createSpaceRunner(container, { assetBaseUrl, offline, onGameOver });
+    const { createGameRunner, createOfflineRunner } = await import('./runtime/createGameRunner');
+    gameHandle = offline
+      ? await createOfflineRunner(container, { assetBaseUrl, onGameOver })
+      : await createGameRunner(container, { assetBaseUrl, onGameOver });
     await tick();
     gameHandle?.refresh?.();
     requestAnimationFrame(() => gameHandle?.refresh?.());
@@ -83,7 +84,7 @@
     gameHandle = null;
     replayHandle?.destroy();
 
-    const { createReplayRunner } = await import('./createReplayRunner');
+    const { createReplayRunner } = await import('./runtime/createReplayRunner');
     replayHandle = await createReplayRunner(container, toReplayData(entry), {
       assetBaseUrl,
       onExit: () => {

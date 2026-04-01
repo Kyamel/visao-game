@@ -1,5 +1,5 @@
 import type { EngineConfig, InputFrame, RunEndReason } from '$lib/engine/types';
-import type { ReplayData } from './types';
+import type { ReplayData } from '../types';
 
 export type OfflineReplayEntry = {
   id: string;

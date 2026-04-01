@@ -1,6 +1,8 @@
 import type Phaser from 'phaser';
 import type { EngineFrame } from '$lib/engine/types';
-import { powerUpTexture, syncPool, type SpritePool } from '../rendering';
+import { syncPool, type SpritePool } from '../rendering/syncPool';
+import { PowerUpKind } from '$lib/engine/types';
+
 
 type PowerUpFrame = EngineFrame['powerUps'][number];
 
@@ -13,6 +15,12 @@ const DEFAULT_OPTIONS: PowerUpRendererOptions = {
   depth: 8,
   scale: 1
 };
+
+function powerUpTexture(kind: PowerUpKind): string {
+  if (kind === PowerUpKind.Shield) return 'powerupShield';
+  if (kind === PowerUpKind.DoubleFire) return 'powerupDoubleFire';
+  return 'powerupDoubleScore';
+}
 
 export class PowerUpRenderer {
   private pool: SpritePool = new Map();

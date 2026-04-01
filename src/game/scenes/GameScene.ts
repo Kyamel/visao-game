@@ -24,11 +24,11 @@ import {
   POWERUP_R
 } from '$lib/engine/constants';
 import type { StartRunResponse, GameOverData } from '../types';
-import { startRun } from '../services';
+import { startRun } from '../api/runClient';
 import { BulletRenderer } from '../entities/BulletRenderer';
 import { PowerUpRenderer } from '../entities/PowerUpRenderer';
 import { uiFont, uiPx } from '../ui/metrics';
-import { saveOfflineReplay } from '../offlineReplayStore';
+import { saveOfflineReplay } from '../stores/offlineReplayStore';
 import { PlayerRenderer } from '../entities/PlayerRenderer';
 import { FighterRenderer } from '../entities/enemies/FighterRenderer';
 import { AsteroidRenderer } from '../entities/enemies/AsteroidRenderer';

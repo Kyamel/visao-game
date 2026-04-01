@@ -4,7 +4,7 @@
   import Button from '$lib/components/Button.svelte';
   import GameViewport from '$lib/components/GameViewport.svelte';
   import LoadingSpinner from '$lib/components/LoadingSpinner.svelte';
-  import type { ReplayHandle } from '../../../../game/createReplayRunner';
+  import type { ReplayHandle } from '../../../../game/runtime/types';
   import type { ReplayData } from '../../../../game/types';
 
   let container = $state<HTMLDivElement | null>(null);
@@ -32,7 +32,7 @@
       }
 
       const data: ReplayData = await res.json();
-      const { createReplayRunner } = await import('../../../../game/createReplayRunner');
+      const { createReplayRunner } = await import('../../../../game/runtime/createReplayRunner');
       handle = await createReplayRunner(container!, data);
       await tick();
       handle.refresh?.();

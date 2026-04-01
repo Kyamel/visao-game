@@ -1,18 +1,14 @@
-import Phaser from 'phaser';
 import { GAME_HEIGHT, GAME_WIDTH } from './config';
-import { mountSpaceRunner, type GameHandle } from './mountSpaceRunner';
-import { createReplayRunner, type ReplayHandle } from './createReplayRunner';
+import { createOfflineRunner } from './runtime/createGameRunner';
+import { createReplayRunner } from './runtime/createReplayRunner';
+import type { GameHandle, ReplayHandle } from './runtime/types';
 import {
   clearOfflineReplays,
   getOfflineReplay,
   listOfflineReplays,
   removeOfflineReplay,
   toReplayData
-} from './offlineReplayStore';
-import { BootScene } from './scenes/BootScene';
-import { GameOverScene } from './scenes/GameOverScene';
-import { GameScene } from './scenes/GameScene';
-import { StartScene } from './scenes/StartScene';
+} from './stores/offlineReplayStore';
 import { EndReason } from '$lib/engine/types';
 
 const shellElement = document.querySelector<HTMLDivElement>('#game-shell');
@@ -47,13 +43,11 @@ function resolveStandaloneAssetBaseUrl() {
   return new URL('./assets/', window.location.href).toString();
 }
 
-function mountGame() {
+async function mountGame() {
   gameHandle?.destroy();
-  gameHandle = mountSpaceRunner(
-    root,
-    { Phaser, GAME_WIDTH, GAME_HEIGHT, BootScene, StartScene, GameScene, GameOverScene },
-    { assetBaseUrl: resolveStandaloneAssetBaseUrl(), offline: true }
-  );
+  gameHandle = await createOfflineRunner(root, {
+    assetBaseUrl: resolveStandaloneAssetBaseUrl()
+  });
 }
 
 function closeReplayPanel() {
@@ -155,13 +149,13 @@ async function startReplay(id: string) {
     onExit: () => {
       replayHandle?.destroy();
       replayHandle = null;
-      mountGame();
+      void mountGame();
     }
   });
 }
 
 async function main() {
-  mountGame();
+  await mountGame();
 
   fullscreenButton.addEventListener('click', async () => {
     if (document.fullscreenElement === shell) {

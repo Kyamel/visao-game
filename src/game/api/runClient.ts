@@ -1,4 +1,4 @@
-import type { StartRunResponse, SubmitRunPayload, SubmitRunResponse } from './types';
+import type { StartRunResponse, SubmitRunPayload, SubmitRunResponse } from '../types';
 
 export async function startRun(): Promise<StartRunResponse> {
   const response = await fetch('/api/run/start', {

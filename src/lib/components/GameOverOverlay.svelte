@@ -1,7 +1,7 @@
 <script lang="ts">
   import Button from '$lib/components/Button.svelte';
   import { COURSE_LABELS, COURSES, type Course } from '$lib/constants';
-  import { submitRun } from '../../game/services';
+  import { submitRun } from '../../game/api/runClient';
   import type { GameOverData, SubmitRunResponse } from '../../game/types';
 
   let {

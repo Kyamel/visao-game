@@ -1,8 +1,4 @@
-// $lib/game/rendering.ts
-// Utilitários de renderização compartilhados entre GameScene e ReplayScene.
-
 import type Phaser from 'phaser';
-import { PowerUpKind } from '$lib/engine/types';
 
 export type SpritePool = Map<number, Phaser.GameObjects.Image>;
 
@@ -36,10 +32,4 @@ export function syncPool<T extends { id: number; x: number; y: number }>(
   for (const [id, img] of pool) {
     if (!active.has(id)) img.setVisible(false);
   }
-}
-
-export function powerUpTexture(kind: PowerUpKind): string {
-  if (kind === PowerUpKind.Shield) return 'powerupShield';
-  if (kind === PowerUpKind.DoubleFire) return 'powerupDoubleFire';
-  return 'powerupDoubleScore';
 }

@@ -1,7 +1,7 @@
 import '$lib/tokens.css';
 import '$lib/styles.css';
 import { mount } from 'svelte';
-import StandaloneApp from './Standalonegame.svelte';
+import StandaloneApp from '../Standalonegame.svelte';
 
 function resolveAssetBaseUrl(): string {
   if (document.currentScript instanceof HTMLScriptElement && document.currentScript.src) {
