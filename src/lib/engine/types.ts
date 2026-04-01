@@ -154,6 +154,7 @@ export type EngineFrame = {
 export enum EngineEventKind {
 	Shot = 'shot',
 	PlayerHit = 'player_hit',
+	EnemyHit = 'enemy_hit',
 	EnemyDestroyed = 'enemy_destroyed',
 	PowerupCollected = 'powerup_collected',
 	BossSpawned = 'boss_spawned',
@@ -167,6 +168,7 @@ export enum EngineEventKind {
 export type EngineEvent =
 	| { kind: EngineEventKind.Shot; source: 'player' | 'enemy'; fast?: boolean }
 	| { kind: EngineEventKind.PlayerHit; lives: number }
+	| { kind: EngineEventKind.EnemyHit; enemyKind: EnemyKind; x: number; y: number; hp: number }
 	| { kind: EngineEventKind.EnemyDestroyed; enemyId: number; enemyKind: EnemyKind; x: number; y: number }
 	| { kind: EngineEventKind.PowerupCollected; powerKind: PowerUpKind }
 	| { kind: EngineEventKind.BossSpawned; hp: number }

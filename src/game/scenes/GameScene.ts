@@ -603,9 +603,19 @@ export class GameScene extends Phaser.Scene {
         this.cameras.main.shake(90, 0.007);
         break;
 
+      case EngineEventKind.EnemyHit:
+        if (ev.enemyKind === EnemyKind.Asteroid) {
+          this.sound.play('meteorHit', { volume: 0.2 * this.sfxVolume });
+        }
+        break;
+
       case EngineEventKind.EnemyDestroyed: {
-        const base = ev.enemyKind === EnemyKind.Boss ? 0.38 : 0.22;
-        this.sound.play('explosion', { volume: base * this.sfxVolume });
+        if (ev.enemyKind === EnemyKind.Asteroid) {
+          this.sound.play('meteorExplode', { volume: 0.3 * this.sfxVolume });
+        } else {
+          const base = ev.enemyKind === EnemyKind.Boss ? 0.38 : 0.22;
+          this.sound.play('explosion', { volume: base * this.sfxVolume });
+        }
         const r = ev.enemyKind === EnemyKind.Boss ? 32 : 16;
         const circle = this.add.circle(ev.x, ev.y, r, 0xff83cf, 0.8).setDepth(20);
         this.tweens.add({

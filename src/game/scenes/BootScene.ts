@@ -21,6 +21,10 @@ export class BootScene extends Phaser.Scene {
     this.load.svg('enemy_3', assetUrl('sprites/animations/enemy/enemy_3.svg'));
 
     this.load.svg('asteroid', assetUrl('sprites/asteroid.svg'));
+    this.load.svg('meteor_0', assetUrl('sprites/animations/meterous/meteor_0.svg'));
+    this.load.svg('meteor_1', assetUrl('sprites/animations/meterous/meteor_1.svg'));
+    this.load.svg('meteor_2', assetUrl('sprites/animations/meterous/meteor_2.svg'));
+    this.load.svg('meteor_3', assetUrl('sprites/animations/meterous/meteor_3.svg'));
 
     this.load.svg('boss1', assetUrl('sprites/b1.svg'));
     this.load.svg('boss2', assetUrl('sprites/b2.svg'));
@@ -46,6 +50,8 @@ export class BootScene extends Phaser.Scene {
     this.load.audio('pickup', assetUrl('audio/pickup.wav'));
     this.load.audio('enemyShoot', assetUrl('audio/enemy_shoot.wav'));
     this.load.audio('enemyShootFast', assetUrl('audio/enemy_shoot_fast.wav'));
+    this.load.audio('meteorHit', assetUrl('audio/meteor_hit.wav'));
+    this.load.audio('meteorExplode', assetUrl('audio/meteor_explode.wav'));
     this.load.audio('boss', assetUrl('audio/boss_intro.wav'));
 
     // opcional, se existir

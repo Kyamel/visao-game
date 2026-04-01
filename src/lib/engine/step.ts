@@ -203,6 +203,15 @@ function stepCollisions(world: WorldState, events: EngineEvent[]): void {
 					trySpawnPowerUp(world, enemy);
 				}
 			}
+			if (enemy.hp > 0) {
+				events.push({
+					kind: EngineEventKind.EnemyHit,
+					enemyKind: enemy.kind,
+					x: enemy.x,
+					y: enemy.y,
+					hp: enemy.hp
+				});
+			}
 			break; // uma bala destrói apenas um inimigo
 		}
 	}
