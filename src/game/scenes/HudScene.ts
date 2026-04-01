@@ -74,7 +74,7 @@ export class HudScene extends Phaser.Scene {
     const secondRowY = uiPx(54);
     const panelY = uiPx(50);
     const panelH = uiPx(70);
-    const pauseY = uiPx(36);
+    const pauseY = uiPx(22);
     const bossBarY = uiPx(98);
     this.bossBarW = GAME_WIDTH - sidePad * 2;
     this.hudSecondRowY = secondRowY;

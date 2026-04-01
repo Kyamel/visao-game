@@ -108,7 +108,7 @@ export class PauseScene extends Phaser.Scene {
           fontStyle: 'bold',
           color: '#ddecc8'
         })
-        .setOrigin(0.5)
+        .setOrigin(0.5, 0.5)
         .setDepth(42);
       const btnZone = this.add
         .zone(cx, y, w, h)
@@ -135,13 +135,13 @@ export class PauseScene extends Phaser.Scene {
       const value = Phaser.Math.Clamp(getValue(), 0, 1);
 
       const labelText = this.add
-        .text(cx, y - uiPx(16), '', {
+        .text(cx, y - uiPx(26), '', {
           fontFamily: 'Arial',
           fontSize: uiFont(12),
           fontStyle: 'bold',
           color: '#ddecc8'
         })
-        .setOrigin(0.5)
+        .setOrigin(0.5, 0.0)
         .setDepth(41);
 
       const track = this.add
@@ -193,7 +193,7 @@ export class PauseScene extends Phaser.Scene {
       this.activeSlider = null;
     });
 
-    const sliderStartY = cy + uiPx(68);
+    const sliderStartY = cy + uiPx(84);
     const sliderGap = uiPx(46);
     const btnStartY = sliderStartY + sliderGap * 2 + uiPx(8);
     const btnGap = uiPx(12);
@@ -255,8 +255,14 @@ export class PauseScene extends Phaser.Scene {
 
   public refreshLabels() {
     this.updateSliderVisuals();
-    if (this.pauseHitboxLabel) this.pauseHitboxLabel.setText(this.getHitboxLabel());
-    if (this.pauseFpsLabel) this.pauseFpsLabel.setText(this.getFpsLabel());
+    if (this.pauseHitboxLabel) {
+      this.pauseHitboxLabel.setText(this.getHitboxLabel());
+      this.pauseHitboxLabel.setOrigin(0.5);
+    }
+    if (this.pauseFpsLabel) {
+      this.pauseFpsLabel.setText(this.getFpsLabel());
+      this.pauseFpsLabel.setOrigin(0.5);
+    }
   }
 
   private getFlags(): PauseSceneFlags {

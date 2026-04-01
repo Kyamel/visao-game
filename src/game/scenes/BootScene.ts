@@ -1,5 +1,7 @@
 // $lib/game/scenes/BootScene.ts
 import Phaser from 'phaser';
+import { GAME_HEIGHT, GAME_WIDTH } from '../config';
+import { AudioKey, ImageKey, TextureKey } from '../assets';
 
 export class BootScene extends Phaser.Scene {
   constructor() {
@@ -8,54 +10,55 @@ export class BootScene extends Phaser.Scene {
 
   preload() {
     const assetUrl = (path: string) => this.resolveAssetUrl(path);
+    this.createLoadingUi();
 
-    this.load.svg('player_0', assetUrl('sprites/animations/player/player_0.svg'));
-    this.load.svg('player_1', assetUrl('sprites/animations/player/player_1.svg'));
-    this.load.svg('player_2', assetUrl('sprites/animations/player/player_2.svg'));
-    this.load.svg('player_3', assetUrl('sprites/animations/player/player_3.svg'));
-    this.load.svg('player_moving_h', assetUrl('sprites/player_moving_h.svg'));
+    this.load.svg(TextureKey.Player0, assetUrl('sprites/animations/player/player_0.svg'));
+    this.load.svg(TextureKey.Player1, assetUrl('sprites/animations/player/player_1.svg'));
+    this.load.svg(TextureKey.Player2, assetUrl('sprites/animations/player/player_2.svg'));
+    this.load.svg(TextureKey.Player3, assetUrl('sprites/animations/player/player_3.svg'));
+    this.load.svg(TextureKey.PlayerMovingH, assetUrl('sprites/player_moving_h.svg'));
 
-    this.load.svg('enemy_0', assetUrl('sprites/animations/enemy/enemy_0.svg'));
-    this.load.svg('enemy_1', assetUrl('sprites/animations/enemy/enemy_1.svg'));
-    this.load.svg('enemy_2', assetUrl('sprites/animations/enemy/enemy_2.svg'));
-    this.load.svg('enemy_3', assetUrl('sprites/animations/enemy/enemy_3.svg'));
+    this.load.svg(TextureKey.Enemy0, assetUrl('sprites/animations/enemy/enemy_0.svg'));
+    this.load.svg(TextureKey.Enemy1, assetUrl('sprites/animations/enemy/enemy_1.svg'));
+    this.load.svg(TextureKey.Enemy2, assetUrl('sprites/animations/enemy/enemy_2.svg'));
+    this.load.svg(TextureKey.Enemy3, assetUrl('sprites/animations/enemy/enemy_3.svg'));
 
-    this.load.svg('asteroid', assetUrl('sprites/asteroid.svg'));
-    this.load.svg('meteor_0', assetUrl('sprites/animations/meterous/meteor_0.svg'));
-    this.load.svg('meteor_1', assetUrl('sprites/animations/meterous/meteor_1.svg'));
-    this.load.svg('meteor_2', assetUrl('sprites/animations/meterous/meteor_2.svg'));
-    this.load.svg('meteor_3', assetUrl('sprites/animations/meterous/meteor_3.svg'));
+    this.load.svg(TextureKey.Asteroid, assetUrl('sprites/asteroid.svg'));
+    this.load.svg(TextureKey.Meteor0, assetUrl('sprites/animations/meterous/meteor_0.svg'));
+    this.load.svg(TextureKey.Meteor1, assetUrl('sprites/animations/meterous/meteor_1.svg'));
+    this.load.svg(TextureKey.Meteor2, assetUrl('sprites/animations/meterous/meteor_2.svg'));
+    this.load.svg(TextureKey.Meteor3, assetUrl('sprites/animations/meterous/meteor_3.svg'));
 
-    this.load.svg('boss1', assetUrl('sprites/b1.svg'));
-    this.load.svg('boss2', assetUrl('sprites/b2.svg'));
-    this.load.svg('boss3', assetUrl('sprites/b3.svg'));
-    this.load.svg('boss4', assetUrl('sprites/b4.svg'));
+    this.load.svg(TextureKey.Boss1, assetUrl('sprites/b1.svg'));
+    this.load.svg(TextureKey.Boss2, assetUrl('sprites/b2.svg'));
+    this.load.svg(TextureKey.Boss3, assetUrl('sprites/b3.svg'));
+    this.load.svg(TextureKey.Boss4, assetUrl('sprites/b4.svg'));
 
-    this.load.svg('playerBullet', assetUrl('sprites/player-bullet.svg'));
-    this.load.svg('enemyBullet', assetUrl('sprites/enemy-bullet.svg'));
-    this.load.svg('enemyBulletFast', assetUrl('sprites/enemy-bullet-fast.svg'));
+    this.load.svg(TextureKey.PlayerBullet, assetUrl('sprites/player-bullet.svg'));
+    this.load.svg(TextureKey.EnemyBullet, assetUrl('sprites/enemy-bullet.svg'));
+    this.load.svg(TextureKey.EnemyBulletFast, assetUrl('sprites/enemy-bullet-fast.svg'));
 
-    this.load.svg('starfield', assetUrl('sprites/starfield.svg'));
-    this.load.svg('joystick', assetUrl('sprites/joystick.svg'));
+    this.load.svg(TextureKey.Starfield, assetUrl('sprites/starfield.svg'));
+    this.load.svg(TextureKey.Joystick, assetUrl('sprites/joystick.svg'));
 
-    this.load.svg('powerupShield', assetUrl('sprites/powerup-shield.svg'));
-    this.load.svg('powerupDoubleFire', assetUrl('sprites/powerup-double-fire.svg'));
-    this.load.svg('powerupDoubleScore', assetUrl('sprites/powerup-double-score.svg'));
+    this.load.svg(TextureKey.PowerupShield, assetUrl('sprites/powerup-shield.svg'));
+    this.load.svg(TextureKey.PowerupDoubleFire, assetUrl('sprites/powerup-double-fire.svg'));
+    this.load.svg(TextureKey.PowerupDoubleScore, assetUrl('sprites/powerup-double-score.svg'));
 
     // this.load.audio('bgm', assetUrl('audio/bgm_loop.wav'))
-    this.load.audio('bgm', assetUrl('audio/bg_synthwave_city_loop.mp3'));
-    this.load.audio('shoot', assetUrl('audio/shoot.wav'));
-    this.load.audio('explosion', assetUrl('audio/explosion.wav'));
-    this.load.audio('hit', assetUrl('audio/hit.wav'));
-    this.load.audio('pickup', assetUrl('audio/pickup.wav'));
-    this.load.audio('enemyShoot', assetUrl('audio/enemy_shoot.wav'));
-    this.load.audio('enemyShootFast', assetUrl('audio/enemy_shoot_fast.wav'));
-    this.load.audio('meteorHit', assetUrl('audio/meteor_hit.wav'));
-    this.load.audio('meteorExplode', assetUrl('audio/meteor_explode.wav'));
-    this.load.audio('boss', assetUrl('audio/boss_intro.wav'));
+    this.load.audio(AudioKey.Bgm, assetUrl('audio/bg_synthwave_city_loop.mp3'));
+    this.load.audio(AudioKey.Shoot, assetUrl('audio/shoot.wav'));
+    this.load.audio(AudioKey.Explosion, assetUrl('audio/explosion.wav'));
+    this.load.audio(AudioKey.Hit, assetUrl('audio/hit.wav'));
+    this.load.audio(AudioKey.Pickup, assetUrl('audio/pickup.wav'));
+    this.load.audio(AudioKey.EnemyShoot, assetUrl('audio/enemy_shoot.wav'));
+    this.load.audio(AudioKey.EnemyShootFast, assetUrl('audio/enemy_shoot_fast.wav'));
+    this.load.audio(AudioKey.MeteorHit, assetUrl('audio/meteor_hit.wav'));
+    this.load.audio(AudioKey.MeteorExplode, assetUrl('audio/meteor_explode.wav'));
+    this.load.audio(AudioKey.BossIntro, assetUrl('audio/boss_intro.wav'));
 
     // opcional, se existir
-    this.load.image('logo', assetUrl('visao/logo.png'));
+    this.load.image(ImageKey.Logo, assetUrl('visao/logo.png'));
   }
 
   create() {
@@ -70,5 +73,48 @@ export class BootScene extends Phaser.Scene {
     const baseUrl = configuredBase ?? fallbackBase;
 
     return new URL(path, baseUrl).toString();
+  }
+
+  private createLoadingUi() {
+    const cx = GAME_WIDTH / 2;
+    const cy = GAME_HEIGHT / 2;
+    const barW = 220;
+    const barH = 12;
+
+    const overlay = this.add.rectangle(cx, cy, GAME_WIDTH, GAME_HEIGHT, 0x040a14, 0.92);
+    const title = this.add
+      .text(cx, cy - 36, 'Carregando...', {
+        fontFamily: 'Arial',
+        fontSize: '18px',
+        fontStyle: 'bold',
+        color: '#ddecc8'
+      })
+      .setOrigin(0.5);
+    const barBg = this.add
+      .rectangle(cx, cy, barW, barH, 0x0b1426, 0.95)
+      .setStrokeStyle(1, 0x8db34b, 0.35);
+    const barFill = this.add
+      .rectangle(cx - barW / 2, cy, 0, barH, 0x8db34b, 0.8)
+      .setOrigin(0, 0.5);
+    const percent = this.add
+      .text(cx, cy + 22, '0%', {
+        fontFamily: 'Arial',
+        fontSize: '12px',
+        color: '#cfe7b8'
+      })
+      .setOrigin(0.5);
+
+    this.load.on('progress', (value: number) => {
+      barFill.width = Math.max(2, barW * value);
+      percent.setText(`${Math.round(value * 100)}%`);
+    });
+
+    this.load.on('complete', () => {
+      overlay.destroy();
+      title.destroy();
+      barBg.destroy();
+      barFill.destroy();
+      percent.destroy();
+    });
   }
 }
