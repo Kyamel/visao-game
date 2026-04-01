@@ -9,29 +9,34 @@ export class BootScene extends Phaser.Scene {
   preload() {
     const assetUrl = (path: string) => this.resolveAssetUrl(path);
 
-    this.load.image('player', assetUrl('sprites/animations/player/player_0.svg'));
     this.load.svg('player_0', assetUrl('sprites/animations/player/player_0.svg'));
     this.load.svg('player_1', assetUrl('sprites/animations/player/player_1.svg'));
     this.load.svg('player_2', assetUrl('sprites/animations/player/player_2.svg'));
     this.load.svg('player_3', assetUrl('sprites/animations/player/player_3.svg'));
     this.load.svg('player_moving_h', assetUrl('sprites/player_moving_h.svg'));
-    this.load.image('enemy', assetUrl('sprites/enemy.svg'));
-    this.load.image('enemy_0', assetUrl('sprites/animations/enemy/enemy_0.svg'));
-    this.load.image('enemy_1', assetUrl('sprites/animations/enemy/enemy_1.svg'));
-    this.load.image('enemy_2', assetUrl('sprites/animations/enemy/enemy_2.svg'));
-    this.load.image('enemy_3', assetUrl('sprites/animations/enemy/enemy_3.svg'));
-    this.load.image('asteroid', assetUrl('sprites/asteroid.svg'));
-    this.load.image('boss1', assetUrl('sprites/b1.svg'));
-    this.load.image('boss2', assetUrl('sprites/b2.svg'));
-    this.load.image('boss3', assetUrl('sprites/b3.svg'));
-    this.load.image('boss4', assetUrl('sprites/b4.svg'));
-    this.load.image('playerBullet', assetUrl('sprites/player-bullet.svg'));
-    this.load.image('enemyBullet', assetUrl('sprites/enemy-bullet.svg'));
-    this.load.image('starfield', assetUrl('sprites/starfield.svg'));
-    this.load.image('joystick', assetUrl('sprites/joystick.svg'));
-    this.load.image('powerupShield', assetUrl('sprites/powerup-shield.svg'));
-    this.load.image('powerupDoubleFire', assetUrl('sprites/powerup-double-fire.svg'));
-    this.load.image('powerupDoubleScore', assetUrl('sprites/powerup-double-score.svg'));
+
+    this.load.svg('enemy_0', assetUrl('sprites/animations/enemy/enemy_0.svg'));
+    this.load.svg('enemy_1', assetUrl('sprites/animations/enemy/enemy_1.svg'));
+    this.load.svg('enemy_2', assetUrl('sprites/animations/enemy/enemy_2.svg'));
+    this.load.svg('enemy_3', assetUrl('sprites/animations/enemy/enemy_3.svg'));
+
+    this.load.svg('asteroid', assetUrl('sprites/asteroid.svg'));
+
+    this.load.svg('boss1', assetUrl('sprites/b1.svg'));
+    this.load.svg('boss2', assetUrl('sprites/b2.svg'));
+    this.load.svg('boss3', assetUrl('sprites/b3.svg'));
+    this.load.svg('boss4', assetUrl('sprites/b4.svg'));
+
+    this.load.svg('playerBullet', assetUrl('sprites/player-bullet.svg'));
+    this.load.svg('enemyBullet', assetUrl('sprites/enemy-bullet.svg'));
+
+    this.load.svg('starfield', assetUrl('sprites/starfield.svg'));
+    this.load.svg('joystick', assetUrl('sprites/joystick.svg'));
+
+    this.load.svg('powerupShield', assetUrl('sprites/powerup-shield.svg'));
+    this.load.svg('powerupDoubleFire', assetUrl('sprites/powerup-double-fire.svg'));
+    this.load.svg('powerupDoubleScore', assetUrl('sprites/powerup-double-score.svg'));
+    
     // this.load.audio('bgm', assetUrl('audio/bgm_loop.wav'))
     this.load.audio('bgm', assetUrl('audio/bg_synthwave_city_loop.mp3'));
     this.load.audio('shoot', assetUrl('audio/shoot.wav'));

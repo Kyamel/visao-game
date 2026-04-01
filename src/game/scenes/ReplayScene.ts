@@ -19,8 +19,8 @@ import {
 import { EnemyKind, EngineEventKind } from '$lib/engine/types';
 import type { EngineFrame, EngineEvent } from '$lib/engine/types';
 import type { ReplayData } from '../types';
-import { syncPool, powerUpTexture } from '../rendering';
-import type { SpritePool } from '../rendering';
+import { BulletRenderer } from '../entities/BulletRenderer';
+import { PowerUpRenderer } from '../entities/PowerUpRenderer';
 import { uiFont, uiPx } from '../ui/metrics';
 import { PlayerRenderer } from '../entities/PlayerRenderer';
 import { FighterRenderer } from '../entities/enemies/FighterRenderer';
@@ -73,9 +73,9 @@ export class ReplayScene extends Phaser.Scene {
   private lastFpsValue = -1;
   private hudSecondRowY = 0;
 
-  private playerBulletPool: SpritePool = new Map();
-  private enemyBulletPool: SpritePool = new Map();
-  private powerUpPool: SpritePool = new Map();
+  private playerBulletRenderer!: BulletRenderer;
+  private enemyBulletRenderer!: BulletRenderer;
+  private powerUpRenderer!: PowerUpRenderer;
 
   private fighterRenderer!: FighterRenderer;
   private asteroidRenderer!: AsteroidRenderer;
@@ -183,6 +183,14 @@ export class ReplayScene extends Phaser.Scene {
     while (!session.isOver()) {
       this.frames.push(session.step());
     }
+
+    // Renderers
+    this.playerBulletRenderer = new BulletRenderer({ texture: 'playerBullet' });
+    this.enemyBulletRenderer = new BulletRenderer({
+      texture: 'enemyBullet',
+      rotateToMovement: true
+    });
+    this.powerUpRenderer = new PowerUpRenderer();
 
     // Background
     this.stars = this.add
@@ -337,9 +345,9 @@ export class ReplayScene extends Phaser.Scene {
     this.fighterRenderer.sync(this, frame.enemies, frame.tick);
     this.asteroidRenderer.sync(this, frame.enemies, frame.tick);
     this.bossRenderer.sync(this, frame.enemies, frame.tick);
-    syncPool(this, this.playerBulletPool, frame.playerBullets, 'playerBullet', 7);
-    syncPool(this, this.enemyBulletPool, frame.enemyBullets, 'enemyBullet', 7);
-    syncPool(this, this.powerUpPool, frame.powerUps, (p) => powerUpTexture(p.kind), 8);
+    this.playerBulletRenderer.sync(this, frame.playerBullets);
+    this.enemyBulletRenderer.sync(this, frame.enemyBullets);
+    this.powerUpRenderer.sync(this, frame.powerUps);
 
     for (const ev of frame.events) {
       this.handleEvent(ev);

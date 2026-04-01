@@ -25,8 +25,8 @@ import {
 } from '$lib/engine/constants';
 import type { StartRunResponse, GameOverData } from '../types';
 import { startRun } from '../services';
-import { syncPool, powerUpTexture } from '../rendering';
-import type { SpritePool } from '../rendering';
+import { BulletRenderer } from '../entities/BulletRenderer';
+import { PowerUpRenderer } from '../entities/PowerUpRenderer';
 import { uiFont, uiPx } from '../ui/metrics';
 import { saveOfflineReplay } from '../offlineReplayStore';
 import { PlayerRenderer } from '../entities/PlayerRenderer';
@@ -72,9 +72,9 @@ export class GameScene extends Phaser.Scene {
   private playerRenderer!: PlayerRenderer;
 
   // Pools de entidades - sincronizados com engine IDs a cada frame
-  private playerBulletPool: SpritePool = new Map();
-  private enemyBulletPool: SpritePool = new Map();
-  private powerUpPool: SpritePool = new Map();
+  private playerBulletRenderer!: BulletRenderer;
+  private enemyBulletRenderer!: BulletRenderer;
+  private powerUpRenderer!: PowerUpRenderer;
 
   // Enemy renderers
   private fighterRenderer!: FighterRenderer;
@@ -250,10 +250,13 @@ export class GameScene extends Phaser.Scene {
       if (value !== this.showFps) applyFps(value);
     });
 
-    // Limpa pools de uma run anterior
-    this.playerBulletPool.clear();
-    this.enemyBulletPool.clear();
-    this.powerUpPool.clear();
+    // Renderers
+    this.playerBulletRenderer = new BulletRenderer({ texture: 'playerBullet' });
+    this.enemyBulletRenderer = new BulletRenderer({
+      texture: 'enemyBullet',
+      rotateToMovement: true
+    });
+    this.powerUpRenderer = new PowerUpRenderer();
 
     // Background
     this.stars = this.add
@@ -641,10 +644,10 @@ export class GameScene extends Phaser.Scene {
     this.fighterRenderer.sync(this, frame.enemies, frame.tick);
     this.asteroidRenderer.sync(this, frame.enemies, frame.tick);
     this.bossRenderer.sync(this, frame.enemies, frame.tick);
-    
-    syncPool(this, this.playerBulletPool, frame.playerBullets, 'playerBullet', 7);
-    syncPool(this, this.enemyBulletPool, frame.enemyBullets, 'enemyBullet', 7);
-    syncPool(this, this.powerUpPool, frame.powerUps, (p) => powerUpTexture(p.kind), 8);
+
+    this.playerBulletRenderer.sync(this, frame.playerBullets);
+    this.enemyBulletRenderer.sync(this, frame.enemyBullets);
+    this.powerUpRenderer.sync(this, frame.powerUps);
 
     // HUD
     const scoreInt = Math.floor(frame.score);
