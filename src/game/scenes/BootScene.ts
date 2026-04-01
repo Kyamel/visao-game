@@ -11,6 +11,10 @@ export class BootScene extends Phaser.Scene {
 
     this.load.image('player', assetUrl('sprites/player.svg'));
     this.load.image('enemy', assetUrl('sprites/enemy.svg'));
+    this.load.image('enemy_0', assetUrl('sprites/animations/enemy/enemy_0.svg'));
+    this.load.image('enemy_1', assetUrl('sprites/animations/enemy/enemy_1.svg'));
+    this.load.image('enemy_2', assetUrl('sprites/animations/enemy/enemy_2.svg'));
+    this.load.image('enemy_3', assetUrl('sprites/animations/enemy/enemy_3.svg'));
     this.load.image('asteroid', assetUrl('sprites/asteroid.svg'));
     this.load.image('boss', assetUrl('sprites/boss.svg'));
     this.load.image('playerBullet', assetUrl('sprites/player-bullet.svg'));

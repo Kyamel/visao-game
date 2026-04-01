@@ -33,12 +33,16 @@ export function syncPool<T extends { id: number; x: number; y: number }>(
   for (const [id, img] of pool) {
     if (!active.has(id)) img.setVisible(false);
   }
+
+  
 }
 
-export function enemyTexture(kind: EnemyKind): string {
+export function enemyTexture(tick: number, kind: EnemyKind): string {
   if (kind === EnemyKind.Boss) return 'boss';
   if (kind === EnemyKind.Asteroid) return 'asteroid';
-  return 'enemy';
+  const frameIndex = Math.floor(tick / 12) % 4;
+  return `enemy_${frameIndex}`;
+
 }
 
 export function powerUpTexture(kind: PowerUpKind): string {

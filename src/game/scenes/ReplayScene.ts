@@ -324,7 +324,7 @@ export class ReplayScene extends Phaser.Scene {
     }
 
     // Entities
-    syncPool(this, this.enemyPool, frame.enemies, (e) => enemyTexture(e.kind), 8);
+    syncPool(this, this.enemyPool, frame.enemies, (e) => enemyTexture(frame.tick,e.kind), 8);
     syncPool(this, this.playerBulletPool, frame.playerBullets, 'playerBullet', 7);
     syncPool(this, this.enemyBulletPool, frame.enemyBullets, 'enemyBullet', 7);
     syncPool(this, this.powerUpPool, frame.powerUps, (p) => powerUpTexture(p.kind), 8);

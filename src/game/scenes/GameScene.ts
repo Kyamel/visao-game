@@ -651,7 +651,14 @@ export class GameScene extends Phaser.Scene {
     );
 
     // Entidades - sincroniza pools com IDs da engine
-    syncPool(this, this.enemyPool, frame.enemies, (e) => enemyTexture(e.kind), 8);
+    // ----------------------enemy------------------------//
+    syncPool(this, this.enemyPool, frame.enemies, (e) => enemyTexture(frame.tick,e.kind), 8);
+      for (const e of frame.enemies) {
+        const sprite = this.enemyPool.get(e.id);
+        if (sprite) sprite.setTexture(enemyTexture(frame.tick, e.kind));
+      }
+    // --------------------------------------------------//
+    
     syncPool(this, this.playerBulletPool, frame.playerBullets, 'playerBullet', 7);
     syncPool(this, this.enemyBulletPool, frame.enemyBullets, 'enemyBullet', 7);
     syncPool(this, this.powerUpPool, frame.powerUps, (p) => powerUpTexture(p.kind), 8);
