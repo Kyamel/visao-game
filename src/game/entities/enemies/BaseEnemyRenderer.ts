@@ -21,8 +21,18 @@ export abstract class BaseEnemyRenderer {
       filtered,
       (enemy) => this.getTexture(enemy, tick),
       this.depth,
-      (img) => {
+      (img, enemy) => {
         img.setScale(this.scale);
+        if (enemy.warning) {
+          const blinkOn = Math.floor(tick / 4) % 2 === 0;
+          if (blinkOn) {
+            img.setTint(0xff3b3b);
+          } else {
+            img.clearTint();
+          }
+        } else {
+          img.clearTint();
+        }
       }
     );
   }

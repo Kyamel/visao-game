@@ -33,6 +33,11 @@ import {
 	FIGHTER_BULLET_SPEED,
 	BOSS_BULLET_SPEED,
 	ENEMY_BULLET_OFFSET_Y,
+	ENEMY_FAST_BULLET_SPEED_MULT,
+	ENEMY_FAST_BULLET_CHANCE_BASE,
+	ENEMY_FAST_BULLET_CHANCE_M_SCALE,
+	ENEMY_FAST_BULLET_CHANCE_MAX,
+	ENEMY_FAST_BULLET_WARNING_TICKS,
 	POWERUP_R,
 	POWERUP_VY,
 	POWERUP_DURATION,
@@ -148,7 +153,7 @@ function stepPlayerFire(world: WorldState, events: EngineEvent[]): void {
 	}
 
 	world.player.lastShotTick = world.tick;
-	events.push({ kind: EngineEventKind.Shot });
+	events.push({ kind: EngineEventKind.Shot, source: 'player' });
 }
 
 function stepMoveEntities(world: WorldState): void {
@@ -247,6 +252,34 @@ function stepCollisions(world: WorldState, events: EngineEvent[]): void {
 function stepEnemyFire(world: WorldState, events: EngineEvent[]): void {
 	for (const enemy of world.enemies) {
 		if (enemy.kind === EnemyKind.Asteroid) continue;
+
+		if (enemy.fastShotTick !== undefined) {
+			if (world.tick >= enemy.fastShotTick) {
+				const dx = world.player.x - enemy.x;
+				const dy = world.player.y - enemy.y;
+				const dist = Math.hypot(dx, dy);
+				enemy.fastShotTick = undefined;
+				if (dist === 0) {
+					enemy.lastShotTick = world.tick;
+					continue;
+				}
+				const baseSpeed = enemy.kind === EnemyKind.Boss ? BOSS_BULLET_SPEED : FIGHTER_BULLET_SPEED;
+				const speed = (baseSpeed * ENEMY_FAST_BULLET_SPEED_MULT) / TICK_RATE;
+				world.enemyBullets.push({
+					id: world.nextId++,
+					x: enemy.x,
+					y: enemy.y + ENEMY_BULLET_OFFSET_Y,
+					vx: (dx / dist) * speed,
+					vy: (dy / dist) * speed,
+					damage: enemy.kind === EnemyKind.Boss ? 2 : 1,
+					fast: true
+				});
+				enemy.lastShotTick = world.tick;
+				events.push({ kind: EngineEventKind.Shot, source: 'enemy', fast: true });
+			}
+			continue;
+		}
+
 		if (world.tick - enemy.lastShotTick < enemy.fireCdTicks) continue;
 
 		const dx = world.player.x - enemy.x;
@@ -254,8 +287,18 @@ function stepEnemyFire(world: WorldState, events: EngineEvent[]): void {
 		const dist = Math.hypot(dx, dy);
 		if (dist === 0) continue;
 
-		const speed =
-			(enemy.kind === EnemyKind.Boss ? BOSS_BULLET_SPEED : FIGHTER_BULLET_SPEED) / TICK_RATE;
+		const elapsedSec = world.tick / TICK_RATE;
+		const m = getDifficultyMultiplier(elapsedSec);
+		const fastChance = Math.min(
+			ENEMY_FAST_BULLET_CHANCE_MAX,
+			ENEMY_FAST_BULLET_CHANCE_BASE + m * ENEMY_FAST_BULLET_CHANCE_M_SCALE
+		);
+		if (rngBool(world.rng, fastChance)) {
+			enemy.fastShotTick = world.tick + ENEMY_FAST_BULLET_WARNING_TICKS;
+			continue;
+		}
+		const baseSpeed = enemy.kind === EnemyKind.Boss ? BOSS_BULLET_SPEED : FIGHTER_BULLET_SPEED;
+		const speed = baseSpeed / TICK_RATE;
 
 		world.enemyBullets.push({
 			id: world.nextId++,
@@ -267,7 +310,7 @@ function stepEnemyFire(world: WorldState, events: EngineEvent[]): void {
 		});
 
 		enemy.lastShotTick = world.tick;
-		events.push({ kind: EngineEventKind.Shot });
+		events.push({ kind: EngineEventKind.Shot, source: 'enemy', fast: false });
 	}
 }
 
@@ -422,10 +465,12 @@ function buildFrame(world: WorldState, events: EngineEvent[]): EngineFrame {
 			x: e.x,
 			y: e.y,
 			hp: e.hp,
-			maxHp: e.maxHp
+			maxHp: e.maxHp,
+			warning: e.fastShotTick !== undefined &&
+				world.tick >= e.fastShotTick - ENEMY_FAST_BULLET_WARNING_TICKS
 		})),
 		playerBullets: world.playerBullets.map(b => ({ id: b.id, x: b.x, y: b.y })),
-		enemyBullets:  world.enemyBullets.map(b  => ({ id: b.id, x: b.x, y: b.y })),
+		enemyBullets:  world.enemyBullets.map(b  => ({ id: b.id, x: b.x, y: b.y, fast: b.fast })),
 		powerUps:      world.powerUps.map(p  => ({ id: p.id, kind: p.kind, x: p.x, y: p.y })),
 		score:         world.score,
 		nextBossScore: world.nextBossScore,

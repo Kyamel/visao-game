@@ -50,6 +50,7 @@ export type EnemyState = {
 	points: number;      // pontos base ao ser destruído
 	fireCdTicks: number; // cooldown fixado no momento do spawn
 	lastShotTick: number;
+	fastShotTick?: number; // tick agendado para disparo rapido
 };
 
 export type BulletState = {
@@ -59,6 +60,7 @@ export type BulletState = {
 	vx: number; // px/tick
 	vy: number; // px/tick
 	damage: number;
+	fast?: boolean;
 };
 
 export enum PowerUpKind {
@@ -137,9 +139,10 @@ export type EngineFrame = {
 		y: number;
 		hp: number;
 		maxHp: number;
+		warning?: boolean;
 	}>;
 	playerBullets: Array<{ id: number; x: number; y: number }>;
-	enemyBullets:  Array<{ id: number; x: number; y: number }>;
+	enemyBullets:  Array<{ id: number; x: number; y: number; fast?: boolean }>;
 	powerUps:      Array<{ id: number; kind: PowerUpKind; x: number; y: number }>;
 	score: number;        // float acumulado
 	nextBossScore: number;
@@ -162,7 +165,7 @@ export enum EngineEventKind {
  * Nunca para alterar estado de jogo — isso é responsabilidade da engine.
  */
 export type EngineEvent =
-	| { kind: EngineEventKind.Shot }
+	| { kind: EngineEventKind.Shot; source: 'player' | 'enemy'; fast?: boolean }
 	| { kind: EngineEventKind.PlayerHit; lives: number }
 	| { kind: EngineEventKind.EnemyDestroyed; enemyId: number; enemyKind: EnemyKind; x: number; y: number }
 	| { kind: EngineEventKind.PowerupCollected; powerKind: PowerUpKind }

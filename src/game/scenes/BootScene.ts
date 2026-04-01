@@ -29,6 +29,7 @@ export class BootScene extends Phaser.Scene {
 
     this.load.svg('playerBullet', assetUrl('sprites/player-bullet.svg'));
     this.load.svg('enemyBullet', assetUrl('sprites/enemy-bullet.svg'));
+    this.load.svg('enemyBulletFast', assetUrl('sprites/enemy-bullet-fast.svg'));
 
     this.load.svg('starfield', assetUrl('sprites/starfield.svg'));
     this.load.svg('joystick', assetUrl('sprites/joystick.svg'));
@@ -44,6 +45,7 @@ export class BootScene extends Phaser.Scene {
     this.load.audio('hit', assetUrl('audio/hit.wav'));
     this.load.audio('pickup', assetUrl('audio/pickup.wav'));
     this.load.audio('enemyShoot', assetUrl('audio/enemy_shoot.wav'));
+    this.load.audio('enemyShootFast', assetUrl('audio/enemy_shoot_fast.wav'));
     this.load.audio('boss', assetUrl('audio/boss_intro.wav'));
 
     // opcional, se existir

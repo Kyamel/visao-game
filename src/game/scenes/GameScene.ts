@@ -64,6 +64,7 @@ export class GameScene extends Phaser.Scene {
   // Pools de entidades - sincronizados com engine IDs a cada frame
   private playerBulletRenderer!: BulletRenderer;
   private enemyBulletRenderer!: BulletRenderer;
+  private enemyFastBulletRenderer!: BulletRenderer;
   private powerUpRenderer!: PowerUpRenderer;
 
   // Enemy renderers
@@ -220,6 +221,11 @@ export class GameScene extends Phaser.Scene {
     this.enemyBulletRenderer = new BulletRenderer({
       texture: 'enemyBullet',
       rotateToMovement: true
+    });
+    this.enemyFastBulletRenderer = new BulletRenderer({
+      texture: 'enemyBulletFast',
+      rotateToMovement: true,
+      scale: 0.55
     });
     this.powerUpRenderer = new PowerUpRenderer();
 
@@ -493,7 +499,10 @@ export class GameScene extends Phaser.Scene {
     this.bossRenderer.sync(this, frame.enemies, frame.tick);
 
     this.playerBulletRenderer.sync(this, frame.playerBullets);
-    this.enemyBulletRenderer.sync(this, frame.enemyBullets);
+    const enemyFast = frame.enemyBullets.filter((b) => b.fast);
+    const enemyNormal = frame.enemyBullets.filter((b) => !b.fast);
+    this.enemyBulletRenderer.sync(this, enemyNormal);
+    this.enemyFastBulletRenderer.sync(this, enemyFast);
     this.powerUpRenderer.sync(this, frame.powerUps);
 
     // HUD
@@ -560,7 +569,12 @@ export class GameScene extends Phaser.Scene {
   private handleEvent(ev: EngineEvent) {
     switch (ev.kind) {
       case EngineEventKind.Shot:
-        this.sound.play('shoot', { volume: 0.12 });
+        if (ev.source === 'enemy') {
+          const key = ev.fast ? 'enemyShootFast' : 'enemyShoot';
+          this.sound.play(key, { volume: ev.fast ? 0.22 : 0.16 });
+        } else {
+          this.sound.play('shoot', { volume: 0.12 });
+        }
         break;
 
       case EngineEventKind.PlayerHit:

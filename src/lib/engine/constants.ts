@@ -37,6 +37,11 @@ export const EBULLET_R            = 6;
 export const FIGHTER_BULLET_SPEED = 120 * FEEL_SCALE;       // px/s
 export const BOSS_BULLET_SPEED    = 145 * FEEL_SCALE;       // px/s
 export const ENEMY_BULLET_OFFSET_Y = 24;                    // abaixo do centro do inimigo
+export const ENEMY_FAST_BULLET_SPEED_MULT = 2;              // bala rapida = 2x a velocidade base
+export const ENEMY_FAST_BULLET_CHANCE_BASE = 0.04;          // chance base
+export const ENEMY_FAST_BULLET_CHANCE_M_SCALE = 0.02;       // crescimento por dificuldade
+export const ENEMY_FAST_BULLET_CHANCE_MAX = 0.4;            // chance maxima
+export const ENEMY_FAST_BULLET_WARNING_TICKS = 24;           // ticks de aviso antes do disparo rapido
 
 // Power-ups
 export const POWERUP_R  = 16;
