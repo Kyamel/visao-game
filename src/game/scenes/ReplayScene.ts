@@ -516,14 +516,18 @@ export class ReplayScene extends Phaser.Scene {
     if (!this.sound.get('bgm')) {
       this.sound.add('bgm', { loop: true, volume: this.musicVolume });
     }
-    const bgm = this.sound.get('bgm');
+    const bgm = this.sound.get<
+      Phaser.Sound.HTML5AudioSound | Phaser.Sound.WebAudioSound | Phaser.Sound.NoAudioSound
+    >('bgm');
     if (bgm) bgm.volume = this.musicVolume;
     if (bgm && !bgm.isPlaying) bgm.play();
   }
 
   private setMusicVolume(value: number) {
     this.musicVolume = clamp01(value);
-    const bgm = this.sound.get('bgm');
+    const bgm = this.sound.get<
+      Phaser.Sound.HTML5AudioSound | Phaser.Sound.WebAudioSound | Phaser.Sound.NoAudioSound
+    >('bgm');
     if (bgm) bgm.volume = this.musicVolume;
     writeStoredVolume(LS_MUSIC_VOL_KEY, this.musicVolume);
   }
