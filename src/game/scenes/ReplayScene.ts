@@ -30,7 +30,7 @@ import {
   readPersistedBoolAsync,
   readPersistedBoolSync,
   writePersistedBool
-} from '../persistedBool';
+} from '../stores/persistedBool';
 
 const MAX_FRAME_DELTA_MS = 250;
 const LS_MUTE_KEY = 'vj_sound_muted';

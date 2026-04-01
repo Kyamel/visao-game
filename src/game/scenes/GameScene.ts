@@ -37,7 +37,7 @@ import {
   readPersistedBoolAsync,
   readPersistedBoolSync,
   writePersistedBool
-} from '../persistedBool';
+} from '../stores/persistedBool';
 
 const LS_MUTE_KEY = 'vj_sound_muted';
 const LS_DEBUG_KEY = 'vj_debug_collision';

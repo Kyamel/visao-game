@@ -108,7 +108,8 @@ function renderReplayHistory() {
     const playerLabel = entry.playerName ? ` · ${entry.playerName}` : '';
     subtitle.textContent = `${entry.duration}s · ${formatReason(entry.endReason)}${playerLabel} · ${formatDate(entry.createdAt)}`;
 
-    meta.append(title, subtitle);
+    meta.appendChild(title);
+    meta.appendChild(subtitle);
 
     const actions = document.createElement('div');
     actions.className = 'replay-actions';
@@ -127,12 +128,14 @@ function renderReplayHistory() {
     deleteBtn.dataset.id = entry.id;
     deleteBtn.textContent = 'Excluir';
 
-    actions.append(playBtn, deleteBtn);
-    item.append(meta, actions);
-    fragment.append(item);
+    actions.appendChild(playBtn);
+    actions.appendChild(deleteBtn);
+    item.appendChild(meta);
+    item.appendChild(actions);
+    fragment.appendChild(item);
   }
 
-  replayListElement.append(fragment);
+  replayListElement.appendChild(fragment);
 }
 
 async function startReplay(id: string) {
