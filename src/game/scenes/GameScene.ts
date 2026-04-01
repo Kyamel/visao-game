@@ -15,8 +15,6 @@ import {
   TICK_RATE,
   WORLD_W,
   WORLD_H,
-  PLAYER_START_X,
-  PLAYER_START_Y,
   PLAYER_LIVES,
   PLAYER_R,
   FIGHTER_R,
@@ -27,10 +25,14 @@ import {
 } from '$lib/engine/constants';
 import type { StartRunResponse, GameOverData } from '../types';
 import { startRun } from '../services';
-import { syncPool, enemyTexture, powerUpTexture } from '../rendering';
+import { syncPool, powerUpTexture } from '../rendering';
 import type { SpritePool } from '../rendering';
 import { uiFont, uiPx } from '../ui/metrics';
 import { saveOfflineReplay } from '../offlineReplayStore';
+import { PlayerRenderer } from '../entities/PlayerRenderer';
+import { FighterRenderer } from '../entities/enemies/FighterRenderer';
+import { AsteroidRenderer } from '../entities/enemies/AsteroidRenderer';
+import { BossRenderer } from '../entities/enemies/BossRenderer';
 import {
   readPersistedBoolAsync,
   readPersistedBoolSync,
@@ -67,14 +69,17 @@ export class GameScene extends Phaser.Scene {
   private stars!: Phaser.GameObjects.TileSprite;
 
   // Player
-  private playerSprite!: Phaser.GameObjects.Image;
-  private shieldCircle!: Phaser.GameObjects.Arc;
+  private playerRenderer!: PlayerRenderer;
 
   // Pools de entidades - sincronizados com engine IDs a cada frame
-  private enemyPool: SpritePool = new Map();
   private playerBulletPool: SpritePool = new Map();
   private enemyBulletPool: SpritePool = new Map();
   private powerUpPool: SpritePool = new Map();
+
+  // Enemy renderers
+  private fighterRenderer!: FighterRenderer;
+  private asteroidRenderer!: AsteroidRenderer;
+  private bossRenderer!: BossRenderer;
 
   // HUD
   private hudScore!: Phaser.GameObjects.Text;
@@ -246,7 +251,6 @@ export class GameScene extends Phaser.Scene {
     });
 
     // Limpa pools de uma run anterior
-    this.enemyPool.clear();
     this.playerBulletPool.clear();
     this.enemyBulletPool.clear();
     this.powerUpPool.clear();
@@ -257,17 +261,11 @@ export class GameScene extends Phaser.Scene {
       .setAlpha(0.92)
       .setDepth(0);
 
-    // Shield visual (circulo em volta do jogador)
-    this.shieldCircle = this.add
-      .circle(0, 0, 34, 0x4488ff, 0.28)
-      .setDepth(9)
-      .setVisible(false);
-
-    // Player sprite
-    this.playerSprite = this.add
-      .image(PLAYER_START_X, PLAYER_START_Y, 'player')
-      .setDepth(10)
-      .setScale(2.0);
+    // Renderers
+    this.playerRenderer = new PlayerRenderer(this);
+    this.fighterRenderer = new FighterRenderer();
+    this.asteroidRenderer = new AsteroidRenderer();
+    this.bossRenderer = new BossRenderer();
 
     // HUD
     this.createHud();
@@ -635,54 +633,14 @@ export class GameScene extends Phaser.Scene {
     return b;
   }
 
-  private anim_movPlayer(tick: number, currentX: number, lastX: number) {
-    this.playerSprite.flipX = false;
-    if (currentX > lastX) {
-      // Nave indo para a direita
-      this.playerSprite.flipX = true;
-      this.playerSprite.setTexture('player_moving_h'); 
-    } 
-    else if (currentX < lastX) {
-      // Nave indo para a esquerda
-      this.playerSprite.setTexture('player_moving_h');
-    } 
-    else {
-      // Nave parada (idle normal com o fogo animado)
-      const frameIndex = (Math.floor(tick / 8) % 3) + 1; 
-      this.playerSprite.setTexture(`player_${frameIndex}`);
-    }
-}
-
   // Rendering
   private renderFrame(frame: EngineFrame) {
-    // this.lastFrame = frame;
-    // this.anim_movPlayer(0.7*frame.tick);
-    const lastX = this.playerSprite.x;
-    this.anim_movPlayer(0.7*frame.tick, frame.player.x, lastX);
-
-    // Player
-    this.playerSprite.setPosition(frame.player.x, frame.player.y);
-    this.shieldCircle
-      .setPosition(frame.player.x, frame.player.y)
-      .setVisible(frame.player.shieldActive);
-
-    // Flash de invencibilidade - alterna alpha a cada 4 ticks
-    this.playerSprite.setAlpha(
-      frame.player.invincible && frame.tick % 8 < 4 ? 0.35 : 1
-    );
+    this.playerRenderer.update(frame.player, frame.tick);
 
     // Entidades - sincroniza pools com IDs da engine
-    // ----------------------enemy------------------------//
-    syncPool(this, this.enemyPool, frame.enemies, (e) => enemyTexture(frame.tick, e.kind), 8);
-    for (const e of frame.enemies) {
-      const sprite = this.enemyPool.get(e.id);
-      if (!sprite) continue;
-      sprite.setTexture(enemyTexture(frame.tick, e.kind));
-      if (e.kind === EnemyKind.Fighter) {
-        sprite.setScale(0.6);
-      }
-    }
-    // --------------------------------------------------//
+    this.fighterRenderer.sync(this, frame.enemies, frame.tick);
+    this.asteroidRenderer.sync(this, frame.enemies, frame.tick);
+    this.bossRenderer.sync(this, frame.enemies, frame.tick);
     
     syncPool(this, this.playerBulletPool, frame.playerBullets, 'playerBullet', 7);
     syncPool(this, this.enemyBulletPool, frame.enemyBullets, 'enemyBullet', 7);
@@ -771,19 +729,6 @@ export class GameScene extends Phaser.Scene {
     for (const p of frame.powerUps) {
       draw(p.x, p.y, POWERUP_R, 0x8db34b, 0.55);
     }
-  }
-
-  //Eventos - sons e efeitos visuais
-
-  preload() {
-    // Carrega cada frame dando uma chave (key) e o caminho
-    //Animação movendo
-    this.load.svg('player_0', '/assets/sprites/animations/player/player_0.svg');
-    this.load.svg('player_1', '/assets/sprites/animations/player/player_1.svg');
-    this.load.svg('player_2', '/assets/sprites/animations/player/player_2.svg');
-    this.load.svg('player_3', '/assets/sprites/animations/player/player_3.svg');
-    //movendo horizontalmente
-    this.load.svg('player_moving_h', '/assets/sprites/player_moving_h.svg');
   }
 
   private handleEvent(ev: EngineEvent) {

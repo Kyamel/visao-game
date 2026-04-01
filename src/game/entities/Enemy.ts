@@ -36,12 +36,10 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
       this.setScale(1.25);
       this.setSize(this.width * 0.8, this.height * 0.8);
     } else if (kind === EnemyKind.Asteroid) {
-      // Meteoro: mantém escala atual
-      this.setScale(0.5);
+      this.setScale(1);
       this.setSize(this.width * 0.72, this.height * 0.72);
     } else {
-      // Fighter (inimigo normal): reduz o sprite visual
-      this.setScale(0.4);
+      this.setScale(0.6);
       this.setSize(this.width * 0.72, this.height * 0.72);
     }
   }

@@ -2,7 +2,7 @@
 // Utilitários de renderização compartilhados entre GameScene e ReplayScene.
 
 import type Phaser from 'phaser';
-import { EnemyKind, PowerUpKind } from '$lib/engine/types';
+import { PowerUpKind } from '$lib/engine/types';
 
 export type SpritePool = Map<number, Phaser.GameObjects.Image>;
 
@@ -15,32 +15,27 @@ export function syncPool<T extends { id: number; x: number; y: number }>(
   pool: SpritePool,
   entities: T[],
   texture: string | ((e: T) => string),
-  depth: number
+  depth: number,
+  onSync?: (img: Phaser.GameObjects.Image, entity: T, textureKey: string) => void
 ): void {
   const active = new Set<number>();
 
   for (const e of entities) {
     active.add(e.id);
     let img = pool.get(e.id);
+    const key = typeof texture === 'function' ? texture(e) : texture;
     if (!img) {
-      const key = typeof texture === 'function' ? texture(e) : texture;
       img = scene.add.image(e.x, e.y, key).setDepth(depth);
       pool.set(e.id, img);
     }
+    img.setTexture(key);
     img.setPosition(e.x, e.y).setVisible(true);
+    onSync?.(img, e, key);
   }
 
   for (const [id, img] of pool) {
     if (!active.has(id)) img.setVisible(false);
   }
-}
-
-export function enemyTexture(tick: number, kind: EnemyKind): string {
-  if (kind === EnemyKind.Boss) return 'boss';
-  if (kind === EnemyKind.Asteroid) return 'asteroid';
-  const frameIndex = Math.floor(tick / 12) % 4;
-  return `enemy_${frameIndex}`;
-
 }
 
 export function powerUpTexture(kind: PowerUpKind): string {

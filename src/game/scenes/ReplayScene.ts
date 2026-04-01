@@ -9,8 +9,6 @@ import { GAME_WIDTH, GAME_HEIGHT } from '../config';
 import { createReplaySession } from '$lib/engine/replay';
 import {
   TICK_RATE,
-  PLAYER_START_X,
-  PLAYER_START_Y,
   PLAYER_R,
   FIGHTER_R,
   ASTEROID_R,
@@ -21,9 +19,13 @@ import {
 import { EnemyKind, EngineEventKind } from '$lib/engine/types';
 import type { EngineFrame, EngineEvent } from '$lib/engine/types';
 import type { ReplayData } from '../types';
-import { syncPool, enemyTexture, powerUpTexture } from '../rendering';
+import { syncPool, powerUpTexture } from '../rendering';
 import type { SpritePool } from '../rendering';
 import { uiFont, uiPx } from '../ui/metrics';
+import { PlayerRenderer } from '../entities/PlayerRenderer';
+import { FighterRenderer } from '../entities/enemies/FighterRenderer';
+import { AsteroidRenderer } from '../entities/enemies/AsteroidRenderer';
+import { BossRenderer } from '../entities/enemies/BossRenderer';
 import {
   readPersistedBoolAsync,
   readPersistedBoolSync,
@@ -55,8 +57,7 @@ export class ReplayScene extends Phaser.Scene {
   private isPaused = false;
 
   private stars!: Phaser.GameObjects.TileSprite;
-  private playerSprite!: Phaser.GameObjects.Image;
-  private shieldCircle!: Phaser.GameObjects.Arc;
+  private playerRenderer!: PlayerRenderer;
   private pauseBtn!: Phaser.GameObjects.Text;
   private debugGraphics?: Phaser.GameObjects.Graphics;
   private showCollisionDebug = false;
@@ -72,10 +73,13 @@ export class ReplayScene extends Phaser.Scene {
   private lastFpsValue = -1;
   private hudSecondRowY = 0;
 
-  private enemyPool: SpritePool = new Map();
   private playerBulletPool: SpritePool = new Map();
   private enemyBulletPool: SpritePool = new Map();
   private powerUpPool: SpritePool = new Map();
+
+  private fighterRenderer!: FighterRenderer;
+  private asteroidRenderer!: AsteroidRenderer;
+  private bossRenderer!: BossRenderer;
 
   private hudScore!: Phaser.GameObjects.Text;
   private hudLives!: Phaser.GameObjects.Text;
@@ -186,16 +190,11 @@ export class ReplayScene extends Phaser.Scene {
       .setAlpha(0.92)
       .setDepth(0);
 
-    // Player
-    this.shieldCircle = this.add
-      .circle(0, 0, 34, 0x4488ff, 0.3)
-      .setDepth(9)
-      .setVisible(false);
-
-    this.playerSprite = this.add
-      .image(PLAYER_START_X, PLAYER_START_Y, 'player')
-      .setDepth(10)
-      .setScale(2.0);
+    // Renderers
+    this.playerRenderer = new PlayerRenderer(this);
+    this.fighterRenderer = new FighterRenderer();
+    this.asteroidRenderer = new AsteroidRenderer();
+    this.bossRenderer = new BossRenderer();
 
     // HUD background
     this.add
@@ -332,27 +331,12 @@ export class ReplayScene extends Phaser.Scene {
 
   private renderFrame(frame: EngineFrame) {
     this.lastFrame = frame;
-    // Player
-    this.playerSprite.setPosition(frame.player.x, frame.player.y).setVisible(true);
-
-    const shieldOn = frame.player.shieldActive;
-    this.shieldCircle.setPosition(frame.player.x, frame.player.y).setVisible(shieldOn);
-
-    if (frame.player.invincible) {
-      this.playerSprite.setAlpha(this.frameIdx % 8 < 4 ? 0.4 : 1);
-    } else {
-      this.playerSprite.setAlpha(1);
-    }
+    this.playerRenderer.update(frame.player, frame.tick);
 
     // Entities
-    syncPool(this, this.enemyPool, frame.enemies, (e) => enemyTexture(frame.tick, e.kind), 8);
-    for (const e of frame.enemies) {
-      const sprite = this.enemyPool.get(e.id);
-      if (!sprite) continue;
-      if (e.kind === EnemyKind.Fighter) {
-        sprite.setScale(0.6);
-      }
-    }
+    this.fighterRenderer.sync(this, frame.enemies, frame.tick);
+    this.asteroidRenderer.sync(this, frame.enemies, frame.tick);
+    this.bossRenderer.sync(this, frame.enemies, frame.tick);
     syncPool(this, this.playerBulletPool, frame.playerBullets, 'playerBullet', 7);
     syncPool(this, this.enemyBulletPool, frame.enemyBullets, 'enemyBullet', 7);
     syncPool(this, this.powerUpPool, frame.powerUps, (p) => powerUpTexture(p.kind), 8);
