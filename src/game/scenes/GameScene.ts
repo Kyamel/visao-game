@@ -433,11 +433,11 @@ export class GameScene extends Phaser.Scene {
           this.hudScene?.setShowFps(this.showFps);
           this.getPauseScene()?.refreshLabels();
         },
-        onSetMusicVolume: (value) => {
+        onSetMusicVolume: (value: number) => {
           this.setMusicVolume(value);
           this.getPauseScene()?.refreshLabels();
         },
-        onSetSfxVolume: (value) => {
+        onSetSfxVolume: (value: number) => {
           this.setSfxVolume(value);
           this.getPauseScene()?.refreshLabels();
         }
@@ -782,14 +782,14 @@ export class GameScene extends Phaser.Scene {
       this.sound.add('bgm', { loop: true, volume: this.musicVolume });
     }
     const bgm = this.sound.get('bgm');
-    if (bgm) bgm.setVolume(this.musicVolume);
+    if (bgm) bgm.volume = this.musicVolume;
     if (bgm && !bgm.isPlaying) bgm.play();
   }
 
   private setMusicVolume(value: number) {
     this.musicVolume = clamp01(value);
     const bgm = this.sound.get('bgm');
-    if (bgm) bgm.setVolume(this.musicVolume);
+    if (bgm) bgm.volume = this.musicVolume;
     writeStoredVolume(LS_MUSIC_VOL_KEY, this.musicVolume);
   }
 

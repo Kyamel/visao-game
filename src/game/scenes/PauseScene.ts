@@ -24,6 +24,7 @@ export class PauseScene extends Phaser.Scene {
   private pauseFpsLabel?: Phaser.GameObjects.Text;
   private musicSlider?: {
     label: Phaser.GameObjects.Text;
+    track: Phaser.GameObjects.Rectangle;
     fill: Phaser.GameObjects.Rectangle;
     knob: Phaser.GameObjects.Arc;
     leftX: number;
@@ -32,6 +33,7 @@ export class PauseScene extends Phaser.Scene {
   };
   private sfxSlider?: {
     label: Phaser.GameObjects.Text;
+    track: Phaser.GameObjects.Rectangle;
     fill: Phaser.GameObjects.Rectangle;
     knob: Phaser.GameObjects.Arc;
     leftX: number;
@@ -161,7 +163,7 @@ export class PauseScene extends Phaser.Scene {
         .setDepth(44)
         .setInteractive({ useHandCursor: true });
 
-      const updateValue = (next: number, notify = true) => {
+      const setValue = (next: number, notify = true) => {
         const clamped = Phaser.Math.Clamp(next, 0, 1);
         fill.width = w * clamped;
         knob.x = leftX + w * clamped;
@@ -173,7 +175,7 @@ export class PauseScene extends Phaser.Scene {
 
       const updateFromPointer = (pointer: Phaser.Input.Pointer) => {
         const t = (pointer.x - leftX) / w;
-        updateValue(t);
+        setValue(t);
       };
 
       zone.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
@@ -181,7 +183,7 @@ export class PauseScene extends Phaser.Scene {
         updateFromPointer(pointer);
       });
 
-      return { fill, knob, label: labelText, updateValue, leftX, width: w };
+      return { track, fill, knob, label: labelText, setValue, leftX, width: w };
     };
 
     this.input.on('pointermove', (pointer: Phaser.Input.Pointer) => {
@@ -234,9 +236,11 @@ export class PauseScene extends Phaser.Scene {
         triangle,
         zone,
         musicSlider.label,
+        musicSlider.track,
         musicSlider.fill,
         musicSlider.knob,
         sfxSlider.label,
+        sfxSlider.track,
         sfxSlider.fill,
         sfxSlider.knob,
         hitboxBtn.btnBg,
