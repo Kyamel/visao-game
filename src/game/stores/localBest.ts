@@ -1,5 +1,12 @@
 const GLOBAL_BEST_KEY = 'vj_best_score';
 const OFFLINE_BEST_KEY = 'vj_best_score_offline';
+const loggedStorageErrors = new Set<string>();
+
+function logStorageError(context: string, err: unknown) {
+  if (loggedStorageErrors.has(context)) return;
+  loggedStorageErrors.add(context);
+  console.warn(`[localBest] ${context}`, err);
+}
 
 function readBestScore(key: string): number {
   try {
@@ -7,7 +14,8 @@ function readBestScore(key: string): number {
     if (!raw) return 0;
     const parsed = Number.parseInt(raw, 10);
     return Number.isFinite(parsed) ? parsed : 0;
-  } catch {
+  } catch (err) {
+    logStorageError(`read:${key}`, err);
     return 0;
   }
 }
@@ -15,8 +23,8 @@ function readBestScore(key: string): number {
 function writeBestScore(key: string, score: number) {
   try {
     localStorage.setItem(key, String(score));
-  } catch {
-    // ignore storage errors
+  } catch (err) {
+    logStorageError(`write:${key}`, err);
   }
 }
 

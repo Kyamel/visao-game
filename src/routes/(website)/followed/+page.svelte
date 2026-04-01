@@ -48,8 +48,8 @@
       });
       if (!res.ok) throw new Error(`Erro ${res.status}`);
       followers = followers.map((f) => f.playerId === targetId ? { ...f, isFollowing: true } : f);
-    } catch {
-      // silent fail
+    } catch (err) {
+      console.warn('Falha ao seguir de volta.', err);
     } finally {
       followLoadingId = null;
     }

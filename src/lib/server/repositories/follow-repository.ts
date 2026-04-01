@@ -6,8 +6,12 @@ export const FollowRepository = {
 	async follow(db: Db, followerId: string, followedId: string): Promise<void> {
 		try {
 			await db.insert(follows).values({ follower_id: followerId, followed_id: followedId });
-		} catch {
-			// unique constraint — já está seguindo, ignorar
+		} catch (err) {
+			console.warn('FollowRepository.follow falhou (talvez ja esteja seguindo).', {
+				followerId,
+				followedId,
+				err
+			});
 		}
 	},
 

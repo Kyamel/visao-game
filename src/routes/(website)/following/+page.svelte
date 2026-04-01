@@ -43,8 +43,8 @@
       });
       if (!res.ok) throw new Error(`Erro ${res.status}`);
       following = following.filter((f) => f.playerId !== followedId);
-    } catch {
-      // silent fail
+    } catch (err) {
+      console.warn('Falha ao deixar de seguir.', err);
     } finally {
       unfollowingId = null;
     }

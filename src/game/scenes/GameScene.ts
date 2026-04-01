@@ -5,7 +5,7 @@
 // GameScene lê o teclado, avança a engine, e renderiza o EngineFrame resultante.
 
 import Phaser from 'phaser';
-import { GAME_WIDTH, GAME_HEIGHT } from '../config';
+import { GAME_WIDTH, GAME_HEIGHT, STARFIELD_SPEED } from '../config';
 import { createEngineSession } from '$lib/engine/session';
 import { InputBits, EnemyKind, EngineEventKind, EndReason } from '$lib/engine/types';
 import type { EngineSession } from '$lib/engine/session';
@@ -348,9 +348,8 @@ export class GameScene extends Phaser.Scene {
   update(_time: number, delta: number) {
     const safeDelta = Math.min(delta, 250);
     this.updateFpsDisplay(safeDelta);
-    const starSpeedPerSec = 84; // 1.4 px/frame @ 60fps
     if (!this.isPaused) {
-      this.stars.tilePositionY -= (safeDelta / 1000) * starSpeedPerSec;
+      this.stars.tilePositionY -= (safeDelta / 1000) * STARFIELD_SPEED;
     }
 
     if (this.isWaitingForRun || this.isGameOver || !this.session || this.isPaused) {

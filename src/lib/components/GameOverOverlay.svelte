@@ -25,8 +25,8 @@
           email: parsed.email ?? ''
         };
       }
-    } catch {
-      // ignore invalid local data
+    } catch (err) {
+      console.warn('Nao foi possivel ler dados locais do jogador.', err);
     }
 
     return {
@@ -136,13 +136,17 @@
       });
 
       if (!response.ok) {
-        const errJson = (await response.json().catch(() => ({}))) as { message?: string };
+        const errJson = (await response.json().catch((err) => {
+          console.warn('Nao foi possivel ler a resposta de verificacao.', err);
+          return {};
+        })) as { message?: string };
         verifyError = errJson.message ?? 'Erro ao enviar.';
         return;
       }
 
       verifySent = true;
-    } catch {
+    } catch (err) {
+      console.error('Falha ao solicitar verificacao de email.', err);
       verifyError = 'Falha de rede.';
     } finally {
       isVerifying = false;

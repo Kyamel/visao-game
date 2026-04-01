@@ -41,7 +41,7 @@ export class PlayerRenderer {
   constructor(scene: Phaser.Scene, options: Partial<PlayerRendererOptions> = {}) {
     this.options = { ...DEFAULT_OPTIONS, ...options };
     this.sprite = scene.add
-      .image(PLAYER_START_X, PLAYER_START_Y, 'player')
+      .image(PLAYER_START_X, PLAYER_START_Y, 'player_0')
       .setDepth(this.options.depth)
       .setScale(this.options.scale);
 

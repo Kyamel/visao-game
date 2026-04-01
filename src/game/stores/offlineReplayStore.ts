@@ -29,6 +29,13 @@ export type OfflineReplayMeta = {
 
 const INDEX_KEY = 'vj_offline_replays_index_v1';
 const MAX_ENTRIES = 30;
+const loggedStorageErrors = new Set<string>();
+
+function logStorageError(context: string, err: unknown) {
+  if (loggedStorageErrors.has(context)) return;
+  loggedStorageErrors.add(context);
+  console.warn(`[offlineReplayStore] ${context}`, err);
+}
 
 function entryKey(id: string) {
   return `vj_offline_replay_${id}`;
@@ -40,7 +47,8 @@ function readIndex(): OfflineReplayMeta[] {
     if (!raw) return [];
     const parsed = JSON.parse(raw) as OfflineReplayMeta[];
     return Array.isArray(parsed) ? parsed : [];
-  } catch {
+  } catch (err) {
+    logStorageError('readIndex', err);
     return [];
   }
 }
@@ -48,8 +56,8 @@ function readIndex(): OfflineReplayMeta[] {
 function writeIndex(entries: OfflineReplayMeta[]) {
   try {
     localStorage.setItem(INDEX_KEY, JSON.stringify(entries));
-  } catch {
-    // ignore quota errors
+  } catch (err) {
+    logStorageError('writeIndex', err);
   }
 }
 
@@ -58,7 +66,8 @@ function readEntry(id: string): OfflineReplayEntry | null {
     const raw = localStorage.getItem(entryKey(id));
     if (!raw) return null;
     return JSON.parse(raw) as OfflineReplayEntry;
-  } catch {
+  } catch (err) {
+    logStorageError('readEntry', err);
     return null;
   }
 }
@@ -66,16 +75,16 @@ function readEntry(id: string): OfflineReplayEntry | null {
 function writeEntry(entry: OfflineReplayEntry) {
   try {
     localStorage.setItem(entryKey(entry.id), JSON.stringify(entry));
-  } catch {
-    // ignore quota errors
+  } catch (err) {
+    logStorageError('writeEntry', err);
   }
 }
 
 function deleteEntry(id: string) {
   try {
     localStorage.removeItem(entryKey(id));
-  } catch {
-    // ignore
+  } catch (err) {
+    logStorageError('deleteEntry', err);
   }
 }
 
@@ -85,7 +94,8 @@ function loadLastPlayer(): { name: string | null; course: string | null } {
     if (!raw) return { name: null, course: null };
     const parsed = JSON.parse(raw) as { name?: string; course?: string };
     return { name: parsed.name ?? null, course: parsed.course ?? null };
-  } catch {
+  } catch (err) {
+    logStorageError('loadLastPlayer', err);
     return { name: null, course: null };
   }
 }

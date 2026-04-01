@@ -5,7 +5,7 @@
 // Os frames são pré-simulados em create() e avançados a 60 ticks/s em update().
 
 import Phaser from 'phaser';
-import { GAME_WIDTH, GAME_HEIGHT } from '../config';
+import { GAME_WIDTH, GAME_HEIGHT, STARFIELD_SPEED } from '../config';
 import { createReplaySession } from '$lib/engine/replay';
 import {
   TICK_RATE,
@@ -297,9 +297,8 @@ export class ReplayScene extends Phaser.Scene {
   update(_time: number, delta: number) {
     const safeDelta = Math.min(delta, MAX_FRAME_DELTA_MS);
     this.updateFpsDisplay(safeDelta);
-    const starSpeedPerSec = 84; // 1.4 px/frame @ 60fps
     if (!this.isPaused) {
-      this.stars.tilePositionY -= (safeDelta / 1000) * starSpeedPerSec;
+      this.stars.tilePositionY -= (safeDelta / 1000) * STARFIELD_SPEED;
     }
 
     if (this.isPaused) return;

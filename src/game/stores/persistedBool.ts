@@ -7,17 +7,38 @@ type IdValue = string | null;
 
 const DB_NAME = 'visao_game_prefs';
 const STORE_NAME = 'kv';
+const loggedStorageErrors = new Set<string>();
+let loggedLocalStorageError = false;
+let loggedIndexedDbError = false;
+
+function logStorageError(context: string, err: unknown) {
+  if (loggedStorageErrors.has(context)) return;
+  loggedStorageErrors.add(context);
+  console.warn(`[persistedBool] ${context}`, err);
+}
 
 function canUseLocalStorage(): boolean {
   try {
     return typeof localStorage !== 'undefined';
-  } catch {
+  } catch (err) {
+    if (!loggedLocalStorageError) {
+      loggedLocalStorageError = true;
+      console.warn('[persistedBool] localStorage indisponivel.', err);
+    }
     return false;
   }
 }
 
 function canUseIndexedDb(): boolean {
-  return typeof indexedDB !== 'undefined';
+  try {
+    return typeof indexedDB !== 'undefined';
+  } catch (err) {
+    if (!loggedIndexedDbError) {
+      loggedIndexedDbError = true;
+      console.warn('[persistedBool] indexedDB indisponivel.', err);
+    }
+    return false;
+  }
 }
 
 function readLocalBool(key: string): PersistedBool | null {
@@ -26,7 +47,8 @@ function readLocalBool(key: string): PersistedBool | null {
     const raw = localStorage.getItem(key);
     if (raw === null) return null;
     return raw === '1' || raw === 'true';
-  } catch {
+  } catch (err) {
+    logStorageError(`readLocal:${key}`, err);
     return null;
   }
 }
@@ -92,7 +114,8 @@ export async function readPersistedBoolAsync(
   try {
     const raw = await idbGet(key);
     return parseBool(raw) ?? fallback;
-  } catch {
+  } catch (err) {
+    logStorageError(`readIdb:${key}`, err);
     return fallback;
   }
 }
@@ -101,12 +124,14 @@ export function writePersistedBool(key: string, value: boolean) {
   if (canUseLocalStorage()) {
     try {
       localStorage.setItem(key, value ? '1' : '0');
-    } catch {
-      // ignore storage errors
+    } catch (err) {
+      logStorageError(`writeLocal:${key}`, err);
     }
   }
 
   if (canUseIndexedDb()) {
-    void idbSet(key, value ? '1' : '0');
+    void idbSet(key, value ? '1' : '0').catch((err) => {
+      logStorageError(`writeIdb:${key}`, err);
+    });
   }
 }

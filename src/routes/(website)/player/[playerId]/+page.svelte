@@ -75,8 +75,8 @@
         isFollowing: !profile.isFollowing,
         followerCount: profile.followerCount + (profile.isFollowing ? -1 : 1)
       };
-    } catch {
-      // silent fail
+    } catch (err) {
+      console.warn('Falha ao atualizar follow do jogador.', err);
     } finally {
       followLoading = false;
     }
