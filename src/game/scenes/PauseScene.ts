@@ -3,24 +3,42 @@ import { GAME_HEIGHT, GAME_WIDTH } from '../config';
 import { uiFont, uiPx } from '../ui/metrics';
 
 export type PauseSceneFlags = {
-  mute: boolean;
   showCollisionDebug: boolean;
   showFps: boolean;
+  musicVolume: number;
+  sfxVolume: number;
 };
 
 export type PauseSceneData = {
   getFlags?: () => PauseSceneFlags;
   onTogglePause?: () => void;
-  onToggleMute?: () => void;
   onToggleCollision?: () => void;
   onToggleFps?: () => void;
+  onSetMusicVolume?: (value: number) => void;
+  onSetSfxVolume?: (value: number) => void;
 };
 
 export class PauseScene extends Phaser.Scene {
   private sceneData: PauseSceneData = {};
-  private pauseMuteLabel?: Phaser.GameObjects.Text;
   private pauseHitboxLabel?: Phaser.GameObjects.Text;
   private pauseFpsLabel?: Phaser.GameObjects.Text;
+  private musicSlider?: {
+    label: Phaser.GameObjects.Text;
+    fill: Phaser.GameObjects.Rectangle;
+    knob: Phaser.GameObjects.Arc;
+    leftX: number;
+    width: number;
+    setValue: (value: number, notify?: boolean) => void;
+  };
+  private sfxSlider?: {
+    label: Phaser.GameObjects.Text;
+    fill: Phaser.GameObjects.Rectangle;
+    knob: Phaser.GameObjects.Arc;
+    leftX: number;
+    width: number;
+    setValue: (value: number, notify?: boolean) => void;
+  };
+  private activeSlider: ((pointer: Phaser.Input.Pointer) => void) | null = null;
 
   constructor() {
     super('pause');
@@ -102,23 +120,110 @@ export class PauseScene extends Phaser.Scene {
       return { btnBg, btnLabel, btnZone };
     };
 
-    const btnStartY = cy + uiPx(78);
+    const makeSlider = (
+      y: number,
+      label: string,
+      getValue: () => number,
+      onChange: (value: number) => void
+    ) => {
+      const w = uiPx(220);
+      const h = uiPx(10);
+      const knobR = uiPx(7);
+      const leftX = cx - w / 2;
+      const value = Phaser.Math.Clamp(getValue(), 0, 1);
+
+      const labelText = this.add
+        .text(cx, y - uiPx(16), '', {
+          fontFamily: 'Arial',
+          fontSize: uiFont(12),
+          fontStyle: 'bold',
+          color: '#ddecc8'
+        })
+        .setOrigin(0.5)
+        .setDepth(41);
+
+      const track = this.add
+        .rectangle(cx, y, w, h, 0x0b1426, 0.92)
+        .setStrokeStyle(1, 0x8db34b, 0.28)
+        .setDepth(41);
+
+      const fill = this.add
+        .rectangle(leftX, y, w * value, h, 0x8db34b, 0.7)
+        .setOrigin(0, 0.5)
+        .setDepth(42);
+
+      const knob = this.add
+        .circle(leftX + w * value, y, knobR, 0xb8de6b, 1)
+        .setDepth(43);
+
+      const zone = this.add
+        .zone(cx, y, w, h * 3)
+        .setDepth(44)
+        .setInteractive({ useHandCursor: true });
+
+      const updateValue = (next: number, notify = true) => {
+        const clamped = Phaser.Math.Clamp(next, 0, 1);
+        fill.width = w * clamped;
+        knob.x = leftX + w * clamped;
+        labelText.setText(`${label}: ${Math.round(clamped * 100)}%`);
+        if (notify) onChange(clamped);
+      };
+
+      labelText.setText(`${label}: ${Math.round(value * 100)}%`);
+
+      const updateFromPointer = (pointer: Phaser.Input.Pointer) => {
+        const t = (pointer.x - leftX) / w;
+        updateValue(t);
+      };
+
+      zone.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
+        this.activeSlider = updateFromPointer;
+        updateFromPointer(pointer);
+      });
+
+      return { fill, knob, label: labelText, updateValue, leftX, width: w };
+    };
+
+    this.input.on('pointermove', (pointer: Phaser.Input.Pointer) => {
+      this.activeSlider?.(pointer);
+    });
+    this.input.on('pointerup', () => {
+      this.activeSlider = null;
+    });
+
+    const sliderStartY = cy + uiPx(68);
+    const sliderGap = uiPx(46);
+    const btnStartY = sliderStartY + sliderGap * 2 + uiPx(8);
     const btnGap = uiPx(12);
 
-    const muteBtn = makeButton(btnStartY, this.getMuteLabel(), () => {
-      this.sceneData.onToggleMute?.();
-      this.refreshLabels();
-    });
-    const hitboxBtn = makeButton(btnStartY + uiPx(38) + btnGap, this.getHitboxLabel(), () => {
+    const musicSlider = makeSlider(
+      sliderStartY,
+      'Musica',
+      () => this.getMusicVolume(),
+      (value) => {
+        this.sceneData.onSetMusicVolume?.(value);
+      }
+    );
+    const sfxSlider = makeSlider(
+      sliderStartY + sliderGap,
+      'Efeitos',
+      () => this.getSfxVolume(),
+      (value) => {
+        this.sceneData.onSetSfxVolume?.(value);
+      }
+    );
+
+    const hitboxBtn = makeButton(btnStartY, this.getHitboxLabel(), () => {
       this.sceneData.onToggleCollision?.();
       this.refreshLabels();
     });
-    const fpsBtn = makeButton(btnStartY + (uiPx(38) + btnGap) * 2, this.getFpsLabel(), () => {
+    const fpsBtn = makeButton(btnStartY + uiPx(38) + btnGap, this.getFpsLabel(), () => {
       this.sceneData.onToggleFps?.();
       this.refreshLabels();
     });
 
-    this.pauseMuteLabel = muteBtn.btnLabel;
+    this.musicSlider = musicSlider;
+    this.sfxSlider = sfxSlider;
     this.pauseHitboxLabel = hitboxBtn.btnLabel;
     this.pauseFpsLabel = fpsBtn.btnLabel;
 
@@ -128,9 +233,12 @@ export class PauseScene extends Phaser.Scene {
         circle,
         triangle,
         zone,
-        muteBtn.btnBg,
-        muteBtn.btnLabel,
-        muteBtn.btnZone,
+        musicSlider.label,
+        musicSlider.fill,
+        musicSlider.knob,
+        sfxSlider.label,
+        sfxSlider.fill,
+        sfxSlider.knob,
         hitboxBtn.btnBg,
         hitboxBtn.btnLabel,
         hitboxBtn.btnZone,
@@ -142,22 +250,18 @@ export class PauseScene extends Phaser.Scene {
   }
 
   public refreshLabels() {
-    if (this.pauseMuteLabel) this.pauseMuteLabel.setText(this.getMuteLabel());
+    this.updateSliderVisuals();
     if (this.pauseHitboxLabel) this.pauseHitboxLabel.setText(this.getHitboxLabel());
     if (this.pauseFpsLabel) this.pauseFpsLabel.setText(this.getFpsLabel());
   }
 
   private getFlags(): PauseSceneFlags {
     return this.sceneData.getFlags?.() ?? {
-      mute: false,
       showCollisionDebug: false,
-      showFps: false
+      showFps: false,
+      musicVolume: 0.22,
+      sfxVolume: 1
     };
-  }
-
-  private getMuteLabel() {
-    const { mute } = this.getFlags();
-    return mute ? 'Som: mutado' : 'Som: ligado';
   }
 
   private getHitboxLabel() {
@@ -168,5 +272,18 @@ export class PauseScene extends Phaser.Scene {
   private getFpsLabel() {
     const { showFps } = this.getFlags();
     return showFps ? 'FPS: ON' : 'FPS: OFF';
+  }
+
+  private getMusicVolume() {
+    return this.getFlags().musicVolume;
+  }
+
+  private getSfxVolume() {
+    return this.getFlags().sfxVolume;
+  }
+
+  private updateSliderVisuals() {
+    this.musicSlider?.setValue(this.getMusicVolume(), false);
+    this.sfxSlider?.setValue(this.getSfxVolume(), false);
   }
 }

@@ -41,9 +41,33 @@ import {
   writePersistedBool
 } from '../stores/persistedBool';
 
-const LS_MUTE_KEY = 'vj_sound_muted';
 const LS_DEBUG_KEY = 'vj_debug_collision';
 const LS_FPS_KEY = 'vj_show_fps';
+const LS_MUSIC_VOL_KEY = 'vj_music_volume';
+const LS_SFX_VOL_KEY = 'vj_sfx_volume';
+
+const clamp01 = (value: number) => Math.max(0, Math.min(1, value));
+
+function readStoredVolume(key: string, fallback: number): number {
+  try {
+    const raw = localStorage.getItem(key);
+    if (raw == null) return fallback;
+    const parsed = Number.parseFloat(raw);
+    if (Number.isNaN(parsed)) return fallback;
+    return clamp01(parsed);
+  } catch (err) {
+    console.warn(`Nao foi possivel ler volume salvo (${key}).`, err);
+    return fallback;
+  }
+}
+
+function writeStoredVolume(key: string, value: number) {
+  try {
+    localStorage.setItem(key, String(clamp01(value)));
+  } catch (err) {
+    console.warn(`Nao foi possivel salvar volume (${key}).`, err);
+  }
+}
 
 export class GameScene extends Phaser.Scene {
   // Engine - fonte de verdade do jogo
@@ -80,6 +104,8 @@ export class GameScene extends Phaser.Scene {
   private showCollisionDebug = false;
   private debugGraphics?: Phaser.GameObjects.Graphics;
   private lastFrame?: EngineFrame;
+  private musicVolume = 0.22;
+  private sfxVolume = 1;
 
   // Input
   private cursors!: Phaser.Types.Input.Keyboard.CursorKeys;
@@ -168,14 +194,9 @@ export class GameScene extends Phaser.Scene {
     this.isPaused = false;
     this.tickAccumulator = 0;
     this.session = null;
+    this.sound.mute = false;
     if (this.scene.isActive('pause')) this.scene.stop('pause');
     if (this.scene.isActive('hud')) this.scene.stop('hud');
-
-    const applyMute = (value: boolean) => {
-      this.sound.mute = value;
-      this.registry.set('__mute', value);
-      this.getPauseScene()?.refreshLabels();
-    };
 
     const applyCollisionDebug = (value: boolean) => {
       this.showCollisionDebug = value;
@@ -197,13 +218,6 @@ export class GameScene extends Phaser.Scene {
       this.getPauseScene()?.refreshLabels();
     };
 
-    const registryMute = this.registry.get('__mute') as boolean | undefined;
-    const muteFallback = registryMute ?? this.sound.mute;
-    applyMute(readPersistedBoolSync(LS_MUTE_KEY, muteFallback));
-    void readPersistedBoolAsync(LS_MUTE_KEY, muteFallback).then((value) => {
-      if (value !== this.sound.mute) applyMute(value);
-    });
-
     const registryDebug = this.registry.get('__showCollisionDebug') === true;
     applyCollisionDebug(readPersistedBoolSync(LS_DEBUG_KEY, registryDebug));
     void readPersistedBoolAsync(LS_DEBUG_KEY, registryDebug).then((value) => {
@@ -215,6 +229,9 @@ export class GameScene extends Phaser.Scene {
     void readPersistedBoolAsync(LS_FPS_KEY, registryFps).then((value) => {
       if (value !== this.showFps) applyFps(value);
     });
+
+    this.musicVolume = readStoredVolume(LS_MUSIC_VOL_KEY, this.musicVolume);
+    this.sfxVolume = readStoredVolume(LS_SFX_VOL_KEY, this.sfxVolume);
 
     // Renderers
     this.playerBulletRenderer = new BulletRenderer({ texture: 'playerBullet' });
@@ -390,17 +407,12 @@ export class GameScene extends Phaser.Scene {
       if (bgm?.isPlaying) bgm.pause();
       this.scene.launch('pause', {
         getFlags: () => ({
-          mute: this.sound.mute,
           showCollisionDebug: this.showCollisionDebug,
-          showFps: this.showFps
+          showFps: this.showFps,
+          musicVolume: this.musicVolume,
+          sfxVolume: this.sfxVolume
         }),
         onTogglePause: () => this.togglePause(),
-        onToggleMute: () => {
-          this.sound.mute = !this.sound.mute;
-          this.registry.set('__mute', this.sound.mute);
-          writePersistedBool(LS_MUTE_KEY, this.sound.mute);
-          this.getPauseScene()?.refreshLabels();
-        },
         onToggleCollision: () => {
           this.showCollisionDebug = !this.showCollisionDebug;
           this.registry.set('__showCollisionDebug', this.showCollisionDebug);
@@ -419,6 +431,14 @@ export class GameScene extends Phaser.Scene {
           this.registry.set('__showFps', this.showFps);
           writePersistedBool(LS_FPS_KEY, this.showFps);
           this.hudScene?.setShowFps(this.showFps);
+          this.getPauseScene()?.refreshLabels();
+        },
+        onSetMusicVolume: (value) => {
+          this.setMusicVolume(value);
+          this.getPauseScene()?.refreshLabels();
+        },
+        onSetSfxVolume: (value) => {
+          this.setSfxVolume(value);
           this.getPauseScene()?.refreshLabels();
         }
       });
@@ -571,19 +591,21 @@ export class GameScene extends Phaser.Scene {
       case EngineEventKind.Shot:
         if (ev.source === 'enemy') {
           const key = ev.fast ? 'enemyShootFast' : 'enemyShoot';
-          this.sound.play(key, { volume: ev.fast ? 0.22 : 0.16 });
+          const base = ev.fast ? 0.22 : 0.16;
+          this.sound.play(key, { volume: base * this.sfxVolume });
         } else {
-          this.sound.play('shoot', { volume: 0.12 });
+          this.sound.play('shoot', { volume: 0.12 * this.sfxVolume });
         }
         break;
 
       case EngineEventKind.PlayerHit:
-        this.sound.play('hit', { volume: 0.22 });
+        this.sound.play('hit', { volume: 0.22 * this.sfxVolume });
         this.cameras.main.shake(90, 0.007);
         break;
 
       case EngineEventKind.EnemyDestroyed: {
-        this.sound.play('explosion', { volume: ev.enemyKind === EnemyKind.Boss ? 0.38 : 0.22 });
+        const base = ev.enemyKind === EnemyKind.Boss ? 0.38 : 0.22;
+        this.sound.play('explosion', { volume: base * this.sfxVolume });
         const r = ev.enemyKind === EnemyKind.Boss ? 32 : 16;
         const circle = this.add.circle(ev.x, ev.y, r, 0xff83cf, 0.8).setDepth(20);
         this.tweens.add({
@@ -599,11 +621,11 @@ export class GameScene extends Phaser.Scene {
       }
 
       case EngineEventKind.PowerupCollected:
-        this.sound.play('pickup', { volume: 0.2 });
+        this.sound.play('pickup', { volume: 0.2 * this.sfxVolume });
         break;
 
       case EngineEventKind.BossSpawned:
-        this.sound.play('boss', { volume: 0.24 });
+        this.sound.play('boss', { volume: 0.24 * this.sfxVolume });
         break;
     }
   }
@@ -747,9 +769,22 @@ export class GameScene extends Phaser.Scene {
 
   private playMusic() {
     if (!this.sound.get('bgm')) {
-      this.sound.add('bgm', { loop: true, volume: 0.22 });
+      this.sound.add('bgm', { loop: true, volume: this.musicVolume });
     }
     const bgm = this.sound.get('bgm');
+    if (bgm) bgm.setVolume(this.musicVolume);
     if (bgm && !bgm.isPlaying) bgm.play();
+  }
+
+  private setMusicVolume(value: number) {
+    this.musicVolume = clamp01(value);
+    const bgm = this.sound.get('bgm');
+    if (bgm) bgm.setVolume(this.musicVolume);
+    writeStoredVolume(LS_MUSIC_VOL_KEY, this.musicVolume);
+  }
+
+  private setSfxVolume(value: number) {
+    this.sfxVolume = clamp01(value);
+    writeStoredVolume(LS_SFX_VOL_KEY, this.sfxVolume);
   }
 }
