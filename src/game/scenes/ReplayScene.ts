@@ -345,7 +345,14 @@ export class ReplayScene extends Phaser.Scene {
     }
 
     // Entities
-    syncPool(this, this.enemyPool, frame.enemies, (e) => enemyTexture(frame.tick,e.kind), 8);
+    syncPool(this, this.enemyPool, frame.enemies, (e) => enemyTexture(frame.tick, e.kind), 8);
+    for (const e of frame.enemies) {
+      const sprite = this.enemyPool.get(e.id);
+      if (!sprite) continue;
+      if (e.kind === EnemyKind.Fighter) {
+        sprite.setScale(0.6);
+      }
+    }
     syncPool(this, this.playerBulletPool, frame.playerBullets, 'playerBullet', 7);
     syncPool(this, this.enemyBulletPool, frame.enemyBullets, 'enemyBullet', 7);
     syncPool(this, this.powerUpPool, frame.powerUps, (p) => powerUpTexture(p.kind), 8);
