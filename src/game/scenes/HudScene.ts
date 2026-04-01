@@ -1,0 +1,276 @@
+import Phaser from 'phaser';
+import { GAME_WIDTH } from '../config';
+import { uiFont, uiPx } from '../ui/metrics';
+
+type HudSceneMode = 'game' | 'offline' | 'replay';
+
+type HudSceneData = {
+  mode?: HudSceneMode;
+  showFps?: boolean;
+  onPauseToggle?: () => void;
+};
+
+export type HudState = {
+  score: number;
+  lives: number;
+  tick: number;
+  tickRate: number;
+  status: string;
+  boss?: { hp: number; maxHp: number } | null;
+};
+
+function formatHudTime(tick: number, tickRate: number) {
+  const safeRate = tickRate > 0 ? tickRate : 60;
+  const totalMs = Math.floor((tick / safeRate) * 1000);
+  const minutes = Math.floor(totalMs / 60000);
+  const seconds = Math.floor((totalMs % 60000) / 1000);
+  const millis = totalMs % 1000;
+  const mm = String(minutes).padStart(2, '0');
+  const ss = String(seconds).padStart(2, '0');
+  const ms = String(millis).padStart(3, '0');
+  return `${mm}:${ss}:${ms}`;
+}
+
+export class HudScene extends Phaser.Scene {
+  private onPauseToggle?: () => void;
+  private mode: HudSceneMode = 'game';
+  private showFps = false;
+  private ready = false;
+
+  private hudScore?: Phaser.GameObjects.Text;
+  private hudLives?: Phaser.GameObjects.Text;
+  private hudTime?: Phaser.GameObjects.Text;
+  private hudStatus?: Phaser.GameObjects.Text;
+  private pauseBtn?: Phaser.GameObjects.Text;
+  private bossBarFrame?: Phaser.GameObjects.Rectangle;
+  private bossBarFill?: Phaser.GameObjects.Rectangle;
+  private statusBadge?: Phaser.GameObjects.Text;
+  private fpsText?: Phaser.GameObjects.Text;
+
+  private bossBarW = 0;
+  private hudSecondRowY = 0;
+  private lastHudScore = -1;
+  private lastHudLives = -1;
+  private lastHudStatus = '';
+  private lastHudTimeBucket = -1;
+  private fpsAccumulator = 0;
+  private lastFpsValue = -1;
+  private pendingState?: HudState;
+  private pendingPaused: boolean | null = null;
+
+  constructor() {
+    super('hud');
+  }
+
+  init(data: HudSceneData) {
+    this.mode = data.mode ?? 'game';
+    this.showFps = data.showFps ?? false;
+    this.onPauseToggle = data.onPauseToggle;
+  }
+
+  create() {
+    const sidePad = uiPx(24);
+    const topY = uiPx(24);
+    const secondRowY = uiPx(54);
+    const panelY = uiPx(50);
+    const panelH = uiPx(70);
+    const pauseY = uiPx(36);
+    const bossBarY = uiPx(98);
+    this.bossBarW = GAME_WIDTH - sidePad * 2;
+    this.hudSecondRowY = secondRowY;
+
+    const textStyle: Phaser.Types.GameObjects.Text.TextStyle = {
+      fontFamily: 'Arial',
+      fontSize: uiFont(18),
+      color: '#f0f7e4',
+      fontStyle: 'bold'
+    };
+
+    this.add
+      .rectangle(GAME_WIDTH / 2, panelY, GAME_WIDTH - sidePad, panelH, 0x0b1426, 0.72)
+      .setStrokeStyle(1, 0x8db34b, 0.3)
+      .setDepth(20);
+
+    this.hudScore = this.add.text(sidePad, topY, 'Score: 0', textStyle).setDepth(21);
+    this.hudLives = this.add
+      .text(sidePad, secondRowY, 'Vidas: 3', { ...textStyle, fontSize: uiFont(14) })
+      .setDepth(21);
+    this.hudTime = this.add
+      .text(GAME_WIDTH - sidePad, topY, 'Tempo: 00:00:000', {
+        ...textStyle,
+        fontSize: uiFont(14)
+      })
+      .setOrigin(1, 0)
+      .setDepth(21);
+    this.hudStatus = this.add
+      .text(GAME_WIDTH - sidePad, secondRowY - uiPx(2), 'Buffs: —', {
+        fontFamily: 'Arial',
+        fontSize: uiFont(12),
+        color: '#b5d0a0'
+      })
+      .setOrigin(1, 0)
+      .setDepth(21);
+
+    this.pauseBtn = this.add
+      .text(GAME_WIDTH / 2, pauseY, '⏸', {
+        fontFamily: 'Arial',
+        fontSize: uiFont(22),
+        color: '#ddecc8'
+      })
+      .setOrigin(0.5)
+      .setDepth(22)
+      .setInteractive({ useHandCursor: true })
+      .on('pointerover', () => this.pauseBtn?.setAlpha(0.7))
+      .on('pointerout', () => this.pauseBtn?.setAlpha(1))
+      .on('pointerup', () => this.onPauseToggle?.());
+
+    this.bossBarFrame = this.add
+      .rectangle(GAME_WIDTH / 2, bossBarY, this.bossBarW, uiPx(12))
+      .setStrokeStyle(1, 0xff8ed8, 0.55)
+      .setDepth(21)
+      .setVisible(false);
+
+    this.bossBarFill = this.add
+      .rectangle(sidePad, bossBarY, this.bossBarW, uiPx(10), 0xff8ed8, 0.9)
+      .setOrigin(0, 0.5)
+      .setDepth(21)
+      .setVisible(false);
+
+    if (this.mode === 'offline') {
+      this.statusBadge = this.add
+        .text(GAME_WIDTH / 2, secondRowY, 'OFFLINE', {
+          fontFamily: 'Arial',
+          fontSize: uiFont(11),
+          fontStyle: 'bold',
+          color: '#ff9944'
+        })
+        .setOrigin(0.5, 0)
+        .setDepth(22);
+    } else if (this.mode === 'replay') {
+      this.statusBadge = this.add
+        .text(GAME_WIDTH / 2, secondRowY, 'REPLAY', {
+          fontFamily: 'Arial',
+          fontSize: uiFont(11),
+          fontStyle: 'bold',
+          color: '#ff4d4d'
+        })
+        .setOrigin(0.5, 0)
+        .setDepth(22);
+    }
+
+    this.fpsText = this.add
+      .text(0, secondRowY, '', {
+        fontFamily: 'Arial',
+        fontSize: uiFont(11),
+        fontStyle: 'bold',
+        color: '#8cc7ff'
+      })
+      .setDepth(22)
+      .setVisible(this.showFps);
+    this.positionFpsText();
+
+    this.ready = true;
+
+    if (this.pendingState) {
+      this.updateHud(this.pendingState);
+      this.pendingState = undefined;
+    }
+
+    if (this.pendingPaused !== null) {
+      this.setPaused(this.pendingPaused);
+      this.pendingPaused = null;
+    }
+  }
+
+  update(_time: number, delta: number) {
+    this.updateFpsDisplay(delta);
+  }
+
+  public updateHud(state: HudState) {
+    if (!this.ready || !this.hudScore || !this.hudLives || !this.hudTime || !this.hudStatus) {
+      this.pendingState = state;
+      return;
+    }
+
+    if (state.score !== this.lastHudScore) {
+      this.lastHudScore = state.score;
+      this.hudScore.setText(`Score: ${state.score}`);
+    }
+
+    if (state.lives !== this.lastHudLives) {
+      this.lastHudLives = state.lives;
+      this.hudLives.setText(`Vidas: ${state.lives}`);
+    }
+
+    const totalMs = Math.floor((state.tick / state.tickRate) * 1000);
+    const timeBucket = Math.floor(totalMs / 100);
+    if (timeBucket !== this.lastHudTimeBucket) {
+      this.lastHudTimeBucket = timeBucket;
+      this.hudTime.setText(`Tempo: ${formatHudTime(state.tick, state.tickRate)}`);
+    }
+
+    if (state.status !== this.lastHudStatus) {
+      this.lastHudStatus = state.status;
+      this.hudStatus.setText(state.status);
+    }
+
+    if (this.bossBarFrame && this.bossBarFill) {
+      if (state.boss && state.boss.maxHp > 0) {
+        this.bossBarFrame.setVisible(true);
+        this.bossBarFill.setVisible(true);
+        this.bossBarFill.width =
+          this.bossBarW * Phaser.Math.Clamp(state.boss.hp / state.boss.maxHp, 0, 1);
+      } else {
+        this.bossBarFrame.setVisible(false);
+        this.bossBarFill.setVisible(false);
+      }
+    }
+  }
+
+  public setPaused(paused: boolean) {
+    if (!this.ready || !this.pauseBtn) {
+      this.pendingPaused = paused;
+      return;
+    }
+    this.pauseBtn.setText(paused ? '▶' : '⏸');
+  }
+
+  public setShowFps(show: boolean) {
+    this.showFps = show;
+    if (!this.fpsText) return;
+    this.fpsText.setVisible(show);
+    if (show) this.positionFpsText();
+  }
+
+  public isOverPauseButton(x: number, y: number): boolean {
+    if (!this.pauseBtn) return false;
+    const bounds = this.pauseBtn.getBounds();
+    return bounds.contains(x, y);
+  }
+
+  private updateFpsDisplay(deltaMs: number) {
+    if (!this.showFps || !this.fpsText) return;
+    this.fpsAccumulator += deltaMs;
+    if (this.fpsAccumulator < 250) return;
+    this.fpsAccumulator = 0;
+    const fps = Math.round(this.game.loop.actualFps);
+    if (fps !== this.lastFpsValue) {
+      this.lastFpsValue = fps;
+      this.fpsText.setText(`FPS ${fps}`);
+      this.positionFpsText();
+    }
+  }
+
+  private positionFpsText() {
+    if (!this.fpsText) return;
+    if (this.statusBadge) {
+      const gap = uiPx(8);
+      const bounds = this.statusBadge.getBounds();
+      this.fpsText.setOrigin(0, 0);
+      this.fpsText.setPosition(bounds.right + gap, this.hudSecondRowY);
+    } else {
+      this.fpsText.setOrigin(0.5, 0);
+      this.fpsText.setPosition(GAME_WIDTH / 2, this.hudSecondRowY);
+    }
+  }
+}

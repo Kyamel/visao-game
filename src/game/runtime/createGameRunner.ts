@@ -11,6 +11,8 @@ export async function createGameRunner(
     { StartScene },
     { GameScene },
     { GameOverScene },
+    { HudScene },
+    { PauseScene },
     { GAME_WIDTH, GAME_HEIGHT }
   ] = await Promise.all([
     import('phaser'),
@@ -18,6 +20,8 @@ export async function createGameRunner(
     import('../scenes/StartScene'),
     import('../scenes/GameScene'),
     import('../scenes/GameOverScene'),
+    import('../scenes/HudScene'),
+    import('../scenes/PauseScene'),
     import('../config')
   ]);
 
@@ -26,7 +30,7 @@ export async function createGameRunner(
     parent: container,
     width: GAME_WIDTH,
     height: GAME_HEIGHT,
-    scenes: [BootScene, StartScene, GameScene, GameOverScene],
+    scenes: [BootScene, StartScene, GameScene, GameOverScene, HudScene, PauseScene],
     domContainer: true
   });
 

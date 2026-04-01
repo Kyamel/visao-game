@@ -1,6 +1,5 @@
 import Phaser from 'phaser';
 import { GAME_WIDTH, GAME_HEIGHT } from '../config';
-import { BOSS_SCORE_STEP } from '$lib/engine/constants';
 import { uiFont, uiPx } from '../ui/metrics';
 
 export class StartScene extends Phaser.Scene {
@@ -17,7 +16,7 @@ export class StartScene extends Phaser.Scene {
     const subtitleY = uiPx(244);
     const cardY = uiPx(300);
     const cardW = GAME_WIDTH - contentSide * 2;
-    const cardH = uiPx(122);
+    const cardH = uiPx(100);
     const buttonY = uiPx(490);
     const buttonW = uiPx(240);
     const buttonH = uiPx(64);
@@ -32,7 +31,7 @@ export class StartScene extends Phaser.Scene {
       this.add
         .image(GAME_WIDTH / 2, logoY, 'logo')
         .setDisplaySize(uiPx(120), uiPx(120))
-        .setOrigin(0.5);
+        .setOrigin(0.5, 0.0);
     }
 
     this.add
@@ -42,7 +41,7 @@ export class StartScene extends Phaser.Scene {
         fontStyle: 'bold',
         color: '#ddecc8'
       })
-      .setOrigin(0.5);
+      .setOrigin(0.5, 0.0);
 
     this.add
       .text(GAME_WIDTH / 2, subtitleY, 'Destrua inimigos, enfrente o boss\ne salve seu score.', {
@@ -51,7 +50,7 @@ export class StartScene extends Phaser.Scene {
         color: '#8aaa6e',
         align: 'center'
       })
-      .setOrigin(0.5);
+      .setOrigin(0.5, 0.0);
 
     // Instructions card
     const cardX = contentSide;
@@ -68,9 +67,15 @@ export class StartScene extends Phaser.Scene {
       color: '#b5d0a0'
     };
 
-    this.add.text(cardX + uiPx(16), cardY + uiPx(16), '← → ↑ ↓   Mover nave', iStyle);
-    this.add.text(cardX + uiPx(16), cardY + uiPx(50), 'AUTO         Tiro automático', iStyle);
-    this.add.text(cardX + uiPx(16), cardY + uiPx(84), `${BOSS_SCORE_STEP} pts    Aparece um boss`, iStyle);
+    this.add
+      .text(cardX + uiPx(16), cardY + uiPx(20), '← → ↑ ↓     Mover nave', iStyle)
+      .setOrigin(0.0, 0.5);
+    this.add
+      .text(cardX + uiPx(16), cardY + uiPx(50), 'TOUCH      Joystick Virtual', iStyle)
+      .setOrigin(0.0, 0.5);
+    this.add
+      .text(cardX + uiPx(16), cardY + uiPx(80), 'AUTO         Tiro automático', iStyle)
+      .setOrigin(0.0, 0.5);
 
     // Play button
     const btnX = GAME_WIDTH / 2;
@@ -96,7 +101,7 @@ export class StartScene extends Phaser.Scene {
         fontStyle: 'bold',
         color: '#07110c'
       })
-      .setOrigin(0.5)
+      .setOrigin(0.5, 0.5)
       .setDepth(11);
 
     this.add

@@ -11,11 +11,15 @@ export async function createReplayRunner(
     { default: Phaser },
     { BootScene },
     { ReplayScene },
+    { HudScene },
+    { PauseScene },
     { GAME_WIDTH, GAME_HEIGHT }
   ] = await Promise.all([
     import('phaser'),
     import('../scenes/BootScene'),
     import('../scenes/ReplayScene'),
+    import('../scenes/HudScene'),
+    import('../scenes/PauseScene'),
     import('../config')
   ]);
 
@@ -24,7 +28,7 @@ export async function createReplayRunner(
     parent: container,
     width: GAME_WIDTH,
     height: GAME_HEIGHT,
-    scenes: [BootScene, ReplayScene]
+    scenes: [BootScene, ReplayScene, HudScene, PauseScene]
   });
 
   // BootScene lê __nextScene para redirecionar para 'replay' em vez de 'start'
