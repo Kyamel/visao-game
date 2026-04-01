@@ -40,6 +40,7 @@ export enum EnemyKind {
 export type EnemyState = {
 	id: number;
 	kind: EnemyKind;
+	bossVariant?: number; // 0..n-1, apenas para boss
 	x: number;
 	y: number;
 	vx: number; // px/tick
@@ -97,6 +98,7 @@ export type WorldState = {
 	tick: number;
 	rng: RngState;
 	nextId: number; // auto-increment para IDs de entidades
+	bossCount: number; // quantos bosses já spawnaram nesta run
 
 	player: PlayerState;
 	enemies: EnemyState[];
@@ -130,6 +132,7 @@ export type EngineFrame = {
 	enemies: Array<{
 		id: number;
 		kind: EnemyKind;
+		bossVariant?: number;
 		x: number;
 		y: number;
 		hp: number;

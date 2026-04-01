@@ -33,8 +33,6 @@ export function syncPool<T extends { id: number; x: number; y: number }>(
   for (const [id, img] of pool) {
     if (!active.has(id)) img.setVisible(false);
   }
-
-  
 }
 
 export function enemyTexture(tick: number, kind: EnemyKind): string {
