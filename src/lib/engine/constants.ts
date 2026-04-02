@@ -92,9 +92,21 @@ export const KAMIKAZE_SPEED = 700 * FEEL_SCALE;            // px/s
 export const KAMIKAZE_OFFSCREEN = 60;
 export const KAMIKAZE_WARNING_MARGIN = 24;
 export const KAMIKAZE_INTERVAL_MIN_TICKS = Math.round(TICK_RATE * 4);
-export const KAMIKAZE_INTERVAL_MAX_TICKS = Math.round(TICK_RATE * 10);
+export const KAMIKAZE_INTERVAL_MAX_TICKS = Math.round(TICK_RATE * 7);
 export const KAMIKAZE_INTERVAL_M_SCALE = 0.45;             // acelera com dificuldade
 export const KAMIKAZE_INTERVAL_FLOOR_TICKS = Math.round(TICK_RATE * 1.8);
+
+// Railgun
+export const RAILGUN_MIN_SCORE = 28000;
+export const RAILGUN_CHARGE_TICKS = Math.round(TICK_RATE * 1);
+export const RAILGUN_FIRE_TICKS = Math.round(TICK_RATE * 1);
+export const RAILGUN_INTERVAL_MIN_TICKS = Math.round(TICK_RATE * 5);
+export const RAILGUN_INTERVAL_MAX_TICKS = Math.round(TICK_RATE * 8);
+export const RAILGUN_INTERVAL_M_SCALE = 0.45;              // acelera com dificuldade
+export const RAILGUN_INTERVAL_FLOOR_TICKS = Math.round(TICK_RATE * 2.2);
+export const RAILGUN_TRIPLE_CHANCE = 0.32;
+export const RAILGUN_OVERLAP_CHANCE = 0.18;                // chance de spawnar sobre raios ativos
+export const RAILGUN_HIT_RADIUS = 8;                       // px (raio do dano em torno do feixe)
 
 // Spawn de inimigos regulares — dificuldade dinâmica
 export const SPAWN_INTERVAL_MS_MIN  = scaleMs(600);         // intervalo mínimo entre spawns (ms)

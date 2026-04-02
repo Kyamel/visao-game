@@ -82,6 +82,17 @@ export type KamikazeWarning = {
 	spawnTick: number;
 };
 
+export type RailgunState = {
+	id: number;
+	x1: number;
+	y1: number;
+	x2: number;
+	y2: number;
+	startTick: number;
+	chargeTicks: number;
+	fireTicks: number;
+};
+
 export type PowerUpState = {
 	id: number;
 	kind: PowerUpKind;
@@ -115,6 +126,7 @@ export type WorldState = {
 	nextId: number; // auto-increment para IDs de entidades
 	bossCount: number; // quantos bosses já spawnaram nesta run
 	nextKamikazeTick: number;
+	nextRailgunTick: number;
 
 	player: PlayerState;
 	enemies: EnemyState[];
@@ -122,6 +134,7 @@ export type WorldState = {
 	enemyBullets: BulletState[];
 	powerUps: PowerUpState[];
 	kamikazeWarning: KamikazeWarning | null;
+	railguns: RailgunState[];
 
 	score: number;         // float; exibir como Math.floor(score)
 	nextBossScore: number; // próximo threshold para spawnar boss
@@ -163,6 +176,14 @@ export type EngineFrame = {
 	playerBullets: Array<{ id: number; x: number; y: number }>;
 	enemyBullets:  Array<{ id: number; x: number; y: number; fast?: boolean }>;
 	powerUps:      Array<{ id: number; kind: PowerUpKind; x: number; y: number }>;
+	railguns:      Array<{
+		id: number;
+		x1: number;
+		y1: number;
+		x2: number;
+		y2: number;
+		phase: 'charge' | 'fire';
+	}>;
 	score: number;        // float acumulado
 	nextBossScore: number;
 	kamikazeWarning: KamikazeWarning | null;
@@ -180,6 +201,8 @@ export enum EngineEventKind {
 	BossSpawned = 'boss_spawned',
 	KamikazeWarning = 'kamikaze_warning',
 	KamikazeSpawned = 'kamikaze_spawned',
+	RailgunCharge = 'railgun_charge',
+	RailgunFire = 'railgun_fire',
 	GameOver = 'game_over'
 }
 
@@ -196,6 +219,8 @@ export type EngineEvent =
 	| { kind: EngineEventKind.BossSpawned; hp: number }
 	| { kind: EngineEventKind.KamikazeWarning; edge: KamikazeEdge }
 	| { kind: EngineEventKind.KamikazeSpawned }
+	| { kind: EngineEventKind.RailgunCharge }
+	| { kind: EngineEventKind.RailgunFire }
 	| { kind: EngineEventKind.GameOver; reason: GameOverReason };
 
 // Contratos de simulação

@@ -414,6 +414,20 @@ export class GameScene extends Phaser.Scene {
           rate: 1.12
         });
         break;
+
+      case EngineEventKind.RailgunCharge:
+        this.sound.play('kamikazeSiren', {
+          volume: 0.22 * this.sfxVolume,
+          rate: 1.35
+        });
+        break;
+
+      case EngineEventKind.RailgunFire:
+        this.sound.play('enemyShootFast', {
+          volume: 0.28 * this.sfxVolume,
+          rate: 0.95
+        });
+        break;
     }
   }
 

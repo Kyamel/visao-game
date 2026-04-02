@@ -47,6 +47,7 @@ export class WorldScene extends Phaser.Scene {
   private enemyBulletsFast: EngineFrame['enemyBullets'] = [];
   private enemyBulletsNormal: EngineFrame['enemyBullets'] = [];
   private kamikazeWarning?: Phaser.GameObjects.Image;
+  private railgunGraphics?: Phaser.GameObjects.Graphics;
 
   constructor() {
     super('world');
@@ -76,6 +77,7 @@ export class WorldScene extends Phaser.Scene {
     this.powerUpRenderer = new PowerUpRenderer();
 
     this.debugGraphics = this.add.graphics().setDepth(25).setVisible(this.showCollisionDebug);
+    this.railgunGraphics = this.add.graphics().setDepth(12);
 
     this.ready = true;
 
@@ -141,6 +143,7 @@ export class WorldScene extends Phaser.Scene {
     this.enemyBulletRenderer.sync(this, this.enemyBulletsNormal);
     this.enemyFastBulletRenderer.sync(this, this.enemyBulletsFast);
     this.powerUpRenderer.sync(this, frame.powerUps);
+    this.renderRailguns(frame);
     this.renderKamikazeWarning(frame);
 
     if (this.showCollisionDebug) {
@@ -221,6 +224,42 @@ export class WorldScene extends Phaser.Scene {
       .setRotation(rotation)
       .setVisible(true)
       .setAlpha(alpha);
+  }
+
+  private renderRailguns(frame: EngineFrame) {
+    if (!this.railgunGraphics) return;
+    const g = this.railgunGraphics;
+    g.clear();
+
+    const pulse = 0.6 + 0.4 * Math.sin(frame.tick / 6);
+    for (const beam of frame.railguns) {
+      const isFire = beam.phase === 'fire';
+      if (isFire) {
+        g.lineStyle(12, 0x3dff6a, 0.18);
+        g.beginPath();
+        g.moveTo(beam.x1, beam.y1);
+        g.lineTo(beam.x2, beam.y2);
+        g.strokePath();
+
+        g.lineStyle(6, 0x6dff8b, 0.85);
+        g.beginPath();
+        g.moveTo(beam.x1, beam.y1);
+        g.lineTo(beam.x2, beam.y2);
+        g.strokePath();
+      } else {
+        g.lineStyle(4, 0x4cff6b, 0.25 * pulse);
+        g.beginPath();
+        g.moveTo(beam.x1, beam.y1);
+        g.lineTo(beam.x2, beam.y2);
+        g.strokePath();
+
+        g.lineStyle(2, 0x9bffb1, 0.35 * pulse);
+        g.beginPath();
+        g.moveTo(beam.x1, beam.y1);
+        g.lineTo(beam.x2, beam.y2);
+        g.strokePath();
+      }
+    }
   }
 
   public spawnEnemyScorePopup(points: number, x: number, y: number) {

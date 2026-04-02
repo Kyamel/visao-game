@@ -36,6 +36,7 @@ export function createInitialWorld(seed: string): WorldState {
 		nextId: 1,
 		bossCount: 0,
 		nextKamikazeTick: TICK_RATE * 4,
+		nextRailgunTick: TICK_RATE * 6,
 
 		player: initialPlayer(),
 		enemies: [],
@@ -43,6 +44,7 @@ export function createInitialWorld(seed: string): WorldState {
 		enemyBullets: [],
 		powerUps: [],
 		kamikazeWarning: null,
+		railguns: [],
 
 		score: 0,
 		nextBossScore: bossScoreForAppearance(0),
@@ -64,6 +66,7 @@ export function snapshotWorld(world: WorldState): WorldState {
 		nextId: world.nextId,
 		bossCount: world.bossCount,
 		nextKamikazeTick: world.nextKamikazeTick,
+		nextRailgunTick: world.nextRailgunTick,
 
 		player: { ...world.player },
 		enemies: world.enemies.map((e) => ({ ...e })),
@@ -71,6 +74,7 @@ export function snapshotWorld(world: WorldState): WorldState {
 		enemyBullets: world.enemyBullets.map((b) => ({ ...b })),
 		powerUps: world.powerUps.map((p) => ({ ...p })),
 		kamikazeWarning: world.kamikazeWarning ? { ...world.kamikazeWarning } : null,
+		railguns: world.railguns.map((r) => ({ ...r })),
 
 		score: world.score,
 		nextBossScore: world.nextBossScore,

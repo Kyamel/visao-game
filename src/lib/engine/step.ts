@@ -71,6 +71,16 @@ import {
 	KAMIKAZE_INTERVAL_MAX_TICKS,
 	KAMIKAZE_INTERVAL_M_SCALE,
 	KAMIKAZE_INTERVAL_FLOOR_TICKS,
+	RAILGUN_MIN_SCORE,
+	RAILGUN_CHARGE_TICKS,
+	RAILGUN_FIRE_TICKS,
+	RAILGUN_INTERVAL_MIN_TICKS,
+	RAILGUN_INTERVAL_MAX_TICKS,
+	RAILGUN_INTERVAL_M_SCALE,
+	RAILGUN_INTERVAL_FLOOR_TICKS,
+	RAILGUN_TRIPLE_CHANCE,
+	RAILGUN_OVERLAP_CHANCE,
+	RAILGUN_HIT_RADIUS,
 	bossScoreForAppearance,
 	SHIELD_DURATION,
 	ENEMY_OFFSCREEN_Y,
@@ -140,6 +150,7 @@ function getScratch(world: WorldState): StepScratch {
 		playerBullets: [],
 		enemyBullets: [],
 		powerUps: [],
+		railguns: [],
 		score: 0,
 		nextBossScore: 0,
 		kamikazeWarning: null,
@@ -173,6 +184,56 @@ function circlesOverlap(
 	const dy = ay - by;
 	const rSum = ar + br;
 	return dx * dx + dy * dy <= rSum * rSum;
+}
+
+function pointToSegmentDist(
+	px: number, py: number,
+	x1: number, y1: number,
+	x2: number, y2: number
+): number {
+	const dx = x2 - x1;
+	const dy = y2 - y1;
+	const len2 = dx * dx + dy * dy;
+	if (len2 === 0) return Math.hypot(px - x1, py - y1);
+	const t = clamp(((px - x1) * dx + (py - y1) * dy) / len2, 0, 1);
+	const lx = x1 + t * dx;
+	const ly = y1 + t * dy;
+	return Math.hypot(px - lx, py - ly);
+}
+
+function lineThroughWorld(
+	x0: number,
+	y0: number,
+	angle: number
+): { x1: number; y1: number; x2: number; y2: number } {
+	const dx = Math.cos(angle);
+	const dy = Math.sin(angle);
+	const points: Array<{ x: number; y: number; t: number }> = [];
+
+	if (Math.abs(dx) > 1e-6) {
+		let t = (0 - x0) / dx;
+		let y = y0 + t * dy;
+		if (y >= 0 && y <= WORLD_H) points.push({ x: 0, y, t });
+		t = (WORLD_W - x0) / dx;
+		y = y0 + t * dy;
+		if (y >= 0 && y <= WORLD_H) points.push({ x: WORLD_W, y, t });
+	}
+	if (Math.abs(dy) > 1e-6) {
+		let t = (0 - y0) / dy;
+		let x = x0 + t * dx;
+		if (x >= 0 && x <= WORLD_W) points.push({ x, y: 0, t });
+		t = (WORLD_H - y0) / dy;
+		x = x0 + t * dx;
+		if (x >= 0 && x <= WORLD_W) points.push({ x, y: WORLD_H, t });
+	}
+
+	if (points.length < 2) {
+		return { x1: x0, y1: y0, x2: x0, y2: y0 };
+	}
+	points.sort((a, b) => a.t - b.t);
+	const a = points[0];
+	const b = points[points.length - 1];
+	return { x1: a.x, y1: a.y, x2: b.x, y2: b.y };
 }
 
 function enemyRadius(kind: EnemyKind): number {
@@ -404,16 +465,30 @@ function stepCollisions(world: WorldState, events: EngineEvent[], scratch: StepS
 			}
 
 			removeE.add(kamikaze.id);
-			removeE.add(enemy.id);
 
 			const kamikazePoints = pointsForEnemy(world, kamikaze);
-			const enemyPoints = pointsForEnemy(world, enemy);
 			registerEnemyDestroyed(world, kamikaze, events, kamikazePoints, true);
-			registerEnemyDestroyed(world, enemy, events, enemyPoints, true);
 
 			if (enemy.kind === EnemyKind.Boss) {
-				world.nextBossScore = bossScoreForAppearance(world.bossCount);
+				enemy.hp -= 10;
+				if (enemy.hp <= 0) {
+					removeE.add(enemy.id);
+					const enemyPoints = pointsForEnemy(world, enemy);
+					registerEnemyDestroyed(world, enemy, events, enemyPoints, true);
+					world.nextBossScore = bossScoreForAppearance(world.bossCount);
+				} else {
+					events.push({
+						kind: EngineEventKind.EnemyHit,
+						enemyKind: enemy.kind,
+						x: enemy.x,
+						y: enemy.y,
+						hp: enemy.hp
+					});
+				}
 			} else {
+				removeE.add(enemy.id);
+				const enemyPoints = pointsForEnemy(world, enemy);
+				registerEnemyDestroyed(world, enemy, events, enemyPoints, true);
 				trySpawnPowerUp(world, enemy);
 			}
 			break;
@@ -442,6 +517,18 @@ function stepCollisions(world: WorldState, events: EngineEvent[], scratch: StepS
 			removeEB.add(bullet.id);
 			applyDamageToPlayer(world, bullet.damage, events);
 			if (world.endReason !== EndReason.Running) break;
+		}
+	}
+
+	// 3b. Jogador × railgun (fase de disparo)
+	if (!isPlayerProtected(world) && world.endReason === EndReason.Running) {
+		for (const r of world.railguns) {
+			const age = world.tick - r.startTick;
+			if (age < r.chargeTicks || age >= r.chargeTicks + r.fireTicks) continue;
+			const dist = pointToSegmentDist(world.player.x, world.player.y, r.x1, r.y1, r.x2, r.y2);
+			if (dist > RAILGUN_HIT_RADIUS) continue;
+			applyDamageToPlayer(world, 1, events);
+			break;
 		}
 	}
 
@@ -612,6 +699,59 @@ function spawnKamikaze(world: WorldState, edge: KamikazeEdge, coord: number): vo
 	});
 }
 
+function nextRailgunDelayTicks(world: WorldState): number {
+	const elapsedSec = world.tick / TICK_RATE;
+	const m = getDifficultyMultiplier(elapsedSec);
+	const scale = Math.max(1, m * RAILGUN_INTERVAL_M_SCALE);
+	const minTicks = Math.max(
+		RAILGUN_INTERVAL_FLOOR_TICKS,
+		Math.round(RAILGUN_INTERVAL_MIN_TICKS / scale)
+	);
+	const maxTicks = Math.max(
+		minTicks + 1,
+		Math.round(RAILGUN_INTERVAL_MAX_TICKS / scale)
+	);
+	return rngInt(world.rng, minTicks, maxTicks);
+}
+
+function createRailgun(world: WorldState, x: number, y: number, angle: number): void {
+	const seg = lineThroughWorld(x, y, angle);
+	world.railguns.push({
+		id: world.nextId++,
+		x1: seg.x1,
+		y1: seg.y1,
+		x2: seg.x2,
+		y2: seg.y2,
+		startTick: world.tick,
+		chargeTicks: RAILGUN_CHARGE_TICKS,
+		fireTicks: RAILGUN_FIRE_TICKS
+	});
+}
+
+function spawnRailgunGroup(world: WorldState): number {
+	const triple = rngBool(world.rng, RAILGUN_TRIPLE_CHANCE);
+	if (!triple) {
+		const x = rngFloat(world.rng) * WORLD_W;
+		const y = rngFloat(world.rng) * WORLD_H;
+		const angle = rngFloat(world.rng) * Math.PI * 2;
+		createRailgun(world, x, y, angle);
+		return 1;
+	}
+
+	const p0 = { x: rngFloat(world.rng) * WORLD_W, y: rngFloat(world.rng) * WORLD_H };
+	const p1 = { x: rngFloat(world.rng) * WORLD_W, y: rngFloat(world.rng) * WORLD_H };
+	const p2 = { x: rngFloat(world.rng) * WORLD_W, y: rngFloat(world.rng) * WORLD_H };
+
+	const mid01 = { x: (p0.x + p1.x) * 0.5, y: (p0.y + p1.y) * 0.5 };
+	const mid12 = { x: (p1.x + p2.x) * 0.5, y: (p1.y + p2.y) * 0.5 };
+	const mid20 = { x: (p2.x + p0.x) * 0.5, y: (p2.y + p0.y) * 0.5 };
+
+	createRailgun(world, mid01.x, mid01.y, Math.atan2(p1.y - p0.y, p1.x - p0.x));
+	createRailgun(world, mid12.x, mid12.y, Math.atan2(p2.y - p1.y, p2.x - p1.x));
+	createRailgun(world, mid20.x, mid20.y, Math.atan2(p0.y - p2.y, p0.x - p2.x));
+	return 3;
+}
+
 function stepKamikaze(world: WorldState, events: EngineEvent[]): void {
 	if (world.score < KAMIKAZE_MIN_SCORE) return;
 	if (world.kamikazeWarning) {
@@ -659,6 +799,44 @@ function stepKamikaze(world: WorldState, events: EngineEvent[]): void {
 		spawnTick: world.tick + KAMIKAZE_AIM_TICKS + KAMIKAZE_LOCK_TICKS
 	};
 	events.push({ kind: EngineEventKind.KamikazeWarning, edge });
+}
+
+function stepRailgun(world: WorldState, events: EngineEvent[]): void {
+	if (world.score < RAILGUN_MIN_SCORE) return;
+
+	// Disparo dos raios que entram na fase ativa
+	let shouldFireSound = false;
+	for (const r of world.railguns) {
+		if (world.tick === r.startTick + r.chargeTicks) {
+			shouldFireSound = true;
+		}
+	}
+	if (shouldFireSound) {
+		events.push({ kind: EngineEventKind.RailgunFire });
+	}
+
+	// Limpa raios expirados
+	let w = 0;
+	for (let i = 0; i < world.railguns.length; i++) {
+		const r = world.railguns[i];
+		if (world.tick < r.startTick + r.chargeTicks + r.fireTicks) {
+			world.railguns[w++] = r;
+		}
+	}
+	world.railguns.length = w;
+
+	if (world.tick < world.nextRailgunTick) return;
+
+	if (world.railguns.length > 0 && !rngBool(world.rng, RAILGUN_OVERLAP_CHANCE)) {
+		world.nextRailgunTick = world.tick + Math.max(1, Math.round(RAILGUN_INTERVAL_FLOOR_TICKS / 2));
+		return;
+	}
+
+	const spawned = spawnRailgunGroup(world);
+	if (spawned > 0) {
+		events.push({ kind: EngineEventKind.RailgunCharge });
+	}
+	world.nextRailgunTick = world.tick + nextRailgunDelayTicks(world);
 }
 
 function stepBossTrigger(world: WorldState, events: EngineEvent[]): void {
@@ -903,6 +1081,26 @@ function buildFrame(world: WorldState, scratch: StepScratch): EngineFrame {
 	}
 	powerUps.length = i;
 
+	i = 0;
+	const railguns = frame.railguns;
+	for (const r of world.railguns) {
+		const age = world.tick - r.startTick;
+		if (age < 0 || age >= r.chargeTicks + r.fireTicks) continue;
+		let out = railguns[i];
+		if (!out) {
+			out = { id: 0, x1: 0, y1: 0, x2: 0, y2: 0, phase: 'charge' };
+			railguns[i] = out;
+		}
+		out.id = r.id;
+		out.x1 = r.x1;
+		out.y1 = r.y1;
+		out.x2 = r.x2;
+		out.y2 = r.y2;
+		out.phase = age < r.chargeTicks ? 'charge' : 'fire';
+		i++;
+	}
+	railguns.length = i;
+
 	return frame;
 }
 
@@ -934,6 +1132,7 @@ export function step(world: WorldState, buttons: number): EngineFrame {
 		stepEnemyFire(world, events);
 		stepEnemySpawn(world);
 		stepKamikaze(world, events);
+		stepRailgun(world, events);
 		stepBossTrigger(world, events);
 		stepPassiveScore(world);
 		stepCleanupOffscreen(world);
