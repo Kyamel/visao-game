@@ -46,18 +46,18 @@ export const ENEMY_FAST_BULLET_WARNING_TICKS = 24;           // ticks de aviso a
 // Power-ups
 export const POWERUP_R  = 16;
 export const POWERUP_VY = (65 * FEEL_SCALE) / TICK_RATE;    // px/tick — cai para baixo
-export const POWERUP_DURATION = 360;                        // ticks = 6 s
+export const POWERUP_DURATION = 720;                        // ticks = 12 s
 
 // Invencibilidade após dano (ticks)
 export const HIT_INVINCIBILITY = 96;                        // 1600 ms
 
 // Pontuação
 export const FIGHTER_POINTS      = 80;
-export const ASTEROID_POINTS     = 120;
+export const ASTEROID_POINTS     = 400;                     // 5x fighter
 export const BOSS_POINTS         = 900;
 export const BOSS_BONUS          = 700;                     // bônus extra ao matar o boss
-export const BOSS_SCORE_SCHEDULE = [5000, 10000, 20000, 30000];
-export const BOSS_SCORE_STEP     = 10000;                   // depois do schedule, a cada 10k pontos
+export const BOSS_SCORE_SCHEDULE = [4000, 20000, 36000];
+export const BOSS_SCORE_STEP     = 16000;                   // depois do schedule, a cada 16k pontos
 
 export function bossScoreForAppearance(index: number): number {
 	if (index < BOSS_SCORE_SCHEDULE.length) return BOSS_SCORE_SCHEDULE[index];

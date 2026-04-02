@@ -111,6 +111,7 @@ function getScratch(world: WorldState): StepScratch {
 			shieldActive: false,
 			invincible: false,
 			doubleFireActive: false,
+			fiveShotActive: false,
 			doubleScoreActive: false
 		},
 		enemies: [],
@@ -193,8 +194,25 @@ function stepPlayerFire(world: WorldState, events: EngineEvent[]): void {
 
 	const { x, y } = world.player;
 	const doubleFire = world.player.doubleFireUntilTick > world.tick;
+	const fiveShot = world.player.fiveShotUntilTick > world.tick;
 
-	if (doubleFire) {
+	if (fiveShot) {
+		const speed = Math.abs(PLAYER_BULLET_VY);
+		const angles = [0, -30, 30, -60, 60];
+		for (const angle of angles) {
+			const rad = (angle * Math.PI) / 180;
+			const vx = Math.sin(rad) * speed;
+			const vy = -Math.cos(rad) * speed;
+			world.playerBullets.push({
+				id: world.nextId++,
+				x,
+				y: y - PLAYER_BULLET_OFFSET_Y,
+				vx,
+				vy,
+				damage: 1
+			});
+		}
+	} else if (doubleFire) {
 		world.playerBullets.push({ id: world.nextId++, x: x - PLAYER_DOUBLE_FIRE_OFFSET_X, y: y - PLAYER_BULLET_OFFSET_Y, vx: 0, vy: PLAYER_BULLET_VY, damage: 1 });
 		world.playerBullets.push({ id: world.nextId++, x: x + PLAYER_DOUBLE_FIRE_OFFSET_X, y: y - PLAYER_BULLET_OFFSET_Y, vx: 0, vy: PLAYER_BULLET_VY, damage: 1 });
 	} else {
@@ -249,21 +267,22 @@ function stepCollisions(world: WorldState, events: EngineEvent[], scratch: StepS
 				removeE.add(enemy.id);
 				const mult  = world.player.doubleScoreUntilTick > world.tick ? 2 : 1;
 				const bonus =
-					enemy.kind === EnemyKind.Asteroid ? 20
-					: enemy.kind === EnemyKind.Boss ? BOSS_BONUS
+					enemy.kind === EnemyKind.Boss ? BOSS_BONUS
 					: 0;
-				world.score += (enemy.points + bonus) * mult;
+				const points = (enemy.points + bonus) * mult;
+				world.score += points;
 
 				events.push({
 					kind: EngineEventKind.EnemyDestroyed,
 					enemyId: enemy.id,
 					enemyKind: enemy.kind,
 					x: enemy.x,
-					y: enemy.y
+					y: enemy.y,
+					points
 				});
 
 				if (enemy.kind === EnemyKind.Boss) {
-					// Primeiro boss aos 5k, depois a cada 10k.
+					// Primeiro boss aos 4k, depois 20k, 36k, e segue a cada 16k.
 					world.nextBossScore = bossScoreForAppearance(world.bossCount);
 				} else {
 					trySpawnPowerUp(world, enemy);
@@ -526,6 +545,7 @@ function applyPowerUp(world: WorldState, kind: PowerUpKind): void {
 	const until = world.tick + POWERUP_DURATION;
 	if (kind === PowerUpKind.Shield)       world.player.shieldUntilTick       = until;
 	else if (kind === PowerUpKind.DoubleFire)  world.player.doubleFireUntilTick  = until;
+	else if (kind === PowerUpKind.FiveShot)    world.player.fiveShotUntilTick   = until;
 	else                                 world.player.doubleScoreUntilTick  = until;
 }
 
@@ -535,9 +555,10 @@ function trySpawnPowerUp(world: WorldState, enemy: EnemyState): void {
 
 	const roll = rngFloat(world.rng);
 	const kind: PowerUpKind =
-		roll < 0.33 ? PowerUpKind.Shield :
-		roll < 0.66 ? PowerUpKind.DoubleFire :
-		PowerUpKind.DoubleScore;
+		roll < 0.25 ? PowerUpKind.Shield :
+		roll < 0.5 ? PowerUpKind.DoubleFire :
+		roll < 0.75 ? PowerUpKind.DoubleScore :
+		PowerUpKind.FiveShot;
 
 	world.powerUps.push({
 		id: world.nextId++,
@@ -567,6 +588,7 @@ function buildFrame(world: WorldState, scratch: StepScratch): EngineFrame {
 	player.shieldActive = world.player.shieldUntilTick > world.tick;
 	player.invincible = world.player.invincibleUntilTick > world.tick;
 	player.doubleFireActive = world.player.doubleFireUntilTick > world.tick;
+	player.fiveShotActive = world.player.fiveShotUntilTick > world.tick;
 	player.doubleScoreActive = world.player.doubleScoreUntilTick > world.tick;
 
 	let i = 0;

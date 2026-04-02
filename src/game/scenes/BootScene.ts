@@ -43,6 +43,7 @@ export class BootScene extends Phaser.Scene {
     this.load.svg(TextureKey.PowerupShield, assetUrl('sprites/powerup-shield.svg'));
     this.load.svg(TextureKey.PowerupDoubleFire, assetUrl('sprites/powerup-double-fire.svg'));
     this.load.svg(TextureKey.PowerupDoubleScore, assetUrl('sprites/powerup-double-score.svg'));
+    this.load.svg(TextureKey.PowerupFiveShot, assetUrl('sprites/powerup-five-shot.svg'));
 
     // this.load.audio('bgm', assetUrl('audio/bgm_loop.wav'))
     this.load.audio(AudioKey.Bgm, assetUrl('audio/bg_synthwave_city_loop.mp3'));

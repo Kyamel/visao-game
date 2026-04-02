@@ -19,6 +19,7 @@ function initialPlayer(): PlayerState {
 		invincibleUntilTick: 0,
 		shieldUntilTick: 0,
 		doubleFireUntilTick: 0,
+		fiveShotUntilTick: 0,
 		doubleScoreUntilTick: 0,
 		lastShotTick: 0
 	};

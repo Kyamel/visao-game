@@ -46,7 +46,7 @@ export class StartScene extends Phaser.Scene {
     this.add
       .text(GAME_WIDTH / 2, subtitleY, 'Destrua inimigos, enfrente o boss\ne salve seu score.', {
         fontFamily: 'Aquire',
-        fontSize: uiFont(13),
+        fontSize: uiFont(14),
         color: '#8aaa6e',
         align: 'center'
       })
@@ -97,7 +97,7 @@ export class StartScene extends Phaser.Scene {
     const playLabel = this.add
       .text(0, 0, 'JOGAR', {
         fontFamily: 'Aquire',
-        fontSize: uiFont(20),
+        fontSize: uiFont(22),
         fontStyle: 'bold',
         color: '#07110c'
       })
@@ -107,7 +107,7 @@ export class StartScene extends Phaser.Scene {
     const playIcon = this.add
       .text(0, 0, '▶', {
         fontFamily: 'Arial',
-        fontSize: uiFont(18),
+        fontSize: uiFont(22),
         color: '#07110c'
       })
       .setOrigin(0.5, 0.5)

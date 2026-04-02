@@ -30,7 +30,8 @@ export enum TextureKey {
 
   PowerupShield = 'powerupShield',
   PowerupDoubleFire = 'powerupDoubleFire',
-  PowerupDoubleScore = 'powerupDoubleScore'
+  PowerupDoubleScore = 'powerupDoubleScore',
+  PowerupFiveShot = 'powerupFiveShot'
 }
 
 export enum AudioKey {

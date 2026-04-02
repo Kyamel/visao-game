@@ -27,6 +27,7 @@ export type PlayerState = {
 	invincibleUntilTick: number; // invencibilidade pós-dano (não para escudo)
 	shieldUntilTick: number;
 	doubleFireUntilTick: number;
+	fiveShotUntilTick: number;
 	doubleScoreUntilTick: number;
 	lastShotTick: number;
 };
@@ -66,7 +67,8 @@ export type BulletState = {
 export enum PowerUpKind {
 	Shield = 'shield',
 	DoubleFire = 'double_fire',
-	DoubleScore = 'double_score'
+	DoubleScore = 'double_score',
+	FiveShot = 'five_shot'
 }
 
 export type PowerUpState = {
@@ -129,6 +131,7 @@ export type EngineFrame = {
 		shieldActive: boolean;
 		invincible: boolean;
 		doubleFireActive: boolean;
+		fiveShotActive: boolean;
 		doubleScoreActive: boolean;
 	};
 	enemies: Array<{
@@ -169,7 +172,7 @@ export type EngineEvent =
 	| { kind: EngineEventKind.Shot; source: 'player' | 'enemy'; fast?: boolean }
 	| { kind: EngineEventKind.PlayerHit; lives: number }
 	| { kind: EngineEventKind.EnemyHit; enemyKind: EnemyKind; x: number; y: number; hp: number }
-	| { kind: EngineEventKind.EnemyDestroyed; enemyId: number; enemyKind: EnemyKind; x: number; y: number }
+	| { kind: EngineEventKind.EnemyDestroyed; enemyId: number; enemyKind: EnemyKind; x: number; y: number; points: number }
 	| { kind: EngineEventKind.PowerupCollected; powerKind: PowerUpKind }
 	| { kind: EngineEventKind.BossSpawned; hp: number }
 	| { kind: EngineEventKind.GameOver; reason: GameOverReason };

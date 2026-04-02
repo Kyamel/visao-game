@@ -17,6 +17,7 @@ import { PlayerRenderer } from '../entities/PlayerRenderer';
 import { FighterRenderer } from '../entities/enemies/FighterRenderer';
 import { AsteroidRenderer } from '../entities/enemies/AsteroidRenderer';
 import { BossRenderer } from '../entities/enemies/BossRenderer';
+import { uiFont, uiPx } from '../ui';
 
 const MAX_FRAME_DELTA_MS = 250;
 
@@ -151,6 +152,30 @@ export class WorldScene extends Phaser.Scene {
       duration: 220,
       ease: 'Power2',
       onComplete: () => circle.destroy()
+    });
+  }
+
+  public spawnEnemyScorePopup(points: number, x: number, y: number) {
+    const label = this.add
+      .text(x, y - uiPx(6), `+${Math.round(points)}`, {
+        fontFamily: 'Aquire',
+        fontSize: uiFont(18),
+        color: '#b8de6b',
+        stroke: '#07110c',
+        strokeThickness: 3,
+        fontStyle: 'bold'
+      })
+      .setOrigin(0.5)
+      .setDepth(21);
+    label.setColor('#b8de6b').setStroke('#07110c', 3);
+
+    this.tweens.add({
+      targets: label,
+      y: y - uiPx(32),
+      alpha: 0,
+      duration: 650,
+      ease: 'Power1',
+      onComplete: () => label.destroy()
     });
   }
 

@@ -193,6 +193,7 @@ export class ReplayScene extends Phaser.Scene {
     const buffs: string[] = [];
     if (frame.player.shieldActive) buffs.push('escudo');
     if (frame.player.doubleFireActive) buffs.push('tiro 2×');
+    if (frame.player.fiveShotActive) buffs.push('tiro 5×');
     if (frame.player.doubleScoreActive) buffs.push('score 2×');
     const status = `Buffs: ${buffs.length ? buffs.join(' · ') : '—'}`;
     const boss = frame.enemies.find((e) => e.kind === EnemyKind.Boss);
@@ -369,6 +370,7 @@ export class ReplayScene extends Phaser.Scene {
           this.sound.play('explosion', { volume: base * this.sfxVolume });
         }
         this.worldScene?.spawnEnemyExplosion(ev.enemyKind, ev.x, ev.y);
+        this.worldScene?.spawnEnemyScorePopup(ev.points, ev.x, ev.y);
         break;
       }
 
