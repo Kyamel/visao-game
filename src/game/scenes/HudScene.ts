@@ -74,7 +74,7 @@ export class HudScene extends Phaser.Scene {
     const secondRowY = uiPx(54);
     const panelY = uiPx(50);
     const panelH = uiPx(70);
-    const pauseY = uiPx(22);
+    const pauseY = uiPx(32);
     const bossBarY = uiPx(98);
     this.bossBarW = GAME_WIDTH - sidePad * 2;
     this.hudSecondRowY = secondRowY;
@@ -144,7 +144,7 @@ export class HudScene extends Phaser.Scene {
           fontStyle: 'bold',
           color: '#ff9944'
         })
-        .setOrigin(0.5, 0)
+        .setOrigin(0.5, 0.5)
         .setDepth(22);
     } else if (this.mode === 'replay') {
       this.statusBadge = this.add
@@ -154,7 +154,7 @@ export class HudScene extends Phaser.Scene {
           fontStyle: 'bold',
           color: '#ff4d4d'
         })
-        .setOrigin(0.5, 0)
+        .setOrigin(0.5, 0.5)
         .setDepth(22);
     }
 
@@ -264,12 +264,12 @@ export class HudScene extends Phaser.Scene {
   private positionFpsText() {
     if (!this.fpsText) return;
     if (this.statusBadge) {
-      const gap = uiPx(8);
+      const gap = uiPx(10);
       const bounds = this.statusBadge.getBounds();
-      this.fpsText.setOrigin(0, 0);
-      this.fpsText.setPosition(bounds.right + gap, this.hudSecondRowY);
-    } else {
       this.fpsText.setOrigin(0.5, 0);
+      this.fpsText.setPosition(GAME_WIDTH / 2, bounds.bottom + gap);
+    } else {
+      this.fpsText.setOrigin(0.5, 0.5);
       this.fpsText.setPosition(GAME_WIDTH / 2, this.hudSecondRowY);
     }
   }

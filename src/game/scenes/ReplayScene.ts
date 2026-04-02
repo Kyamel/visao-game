@@ -229,12 +229,20 @@ export class ReplayScene extends Phaser.Scene {
 
     const maxSteps = 5;
     let steps = 0;
+    let frame: EngineFrame | null = null;
 
     while (this.tickAccumulator >= msPerTick && steps < maxSteps) {
       if (this.frameIdx >= this.frames.length) break;
-      this.renderFrame(this.frames[this.frameIdx++]);
+      frame = this.frames[this.frameIdx++];
+      for (const ev of frame.events) {
+        this.handleEvent(ev);
+      }
       this.tickAccumulator -= msPerTick;
       steps += 1;
+    }
+
+    if (frame) {
+      this.renderFrame(frame, false);
     }
 
     if (steps === maxSteps && this.tickAccumulator >= msPerTick) {
@@ -248,7 +256,7 @@ export class ReplayScene extends Phaser.Scene {
     }
   }
 
-  private renderFrame(frame: EngineFrame) {
+  private renderFrame(frame: EngineFrame, handleEvents = true) {
     this.lastFrame = frame;
     this.playerRenderer.update(frame.player, frame.tick);
 
@@ -263,8 +271,10 @@ export class ReplayScene extends Phaser.Scene {
     this.enemyFastBulletRenderer.sync(this, enemyFast);
     this.powerUpRenderer.sync(this, frame.powerUps);
 
-    for (const ev of frame.events) {
-      this.handleEvent(ev);
+    if (handleEvents) {
+      for (const ev of frame.events) {
+        this.handleEvent(ev);
+      }
     }
 
     // HUD
