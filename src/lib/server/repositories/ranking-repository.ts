@@ -1,7 +1,7 @@
 import type { Db } from '$lib/server/db/client';
 import { players, runs } from '$lib/server/db/schema';
 import type { InferSelectModel } from 'drizzle-orm';
-import { gt, and, eq, like, desc, inArray, count } from 'drizzle-orm';
+import { gt, and, eq, like, desc, inArray } from 'drizzle-orm';
 
 export type Player = InferSelectModel<typeof players>;
 export type PlayerWithRunId = Player & { bestRunId: string | null };
