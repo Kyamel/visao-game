@@ -84,8 +84,8 @@ export const ENEMY_DRIFT_MAX        = 30 * FEEL_SCALE;      // velocidade horizo
 export const ASTEROID_PROB_BASE     = 0.12;                 // chance inicial de ser asteroide
 export const ASTEROID_PROB_M_SCALE  = 0.05;                 // crescimento por multiplicador
 export const ASTEROID_PROB_MAX      = 0.45;                 // chance máxima de ser asteroide
-export const ENEMY_FIRE_CD_MS_MIN   = scaleMs(2000);        // cooldown mínimo de tiro inimigo (ms)
-export const ENEMY_FIRE_CD_MS_BASE  = scaleMs(4000);        // cooldown base de tiro inimigo (ms)
+export const ENEMY_FIRE_CD_MS_MIN   = scaleMs(6000);        // cooldown mínimo de tiro inimigo (ms)
+export const ENEMY_FIRE_CD_MS_BASE  = scaleMs(8000);        // cooldown base de tiro inimigo (ms)
 export const ENEMY_FIRE_CD_M_SCALE  = scaleMs(260);         // redução por multiplicador
 
 // Boss — cadência de tiro (separada dos fighters)
