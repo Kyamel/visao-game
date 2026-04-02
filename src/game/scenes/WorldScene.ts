@@ -64,7 +64,10 @@ export class WorldScene extends Phaser.Scene {
     this.bossRenderer = new BossRenderer();
     this.kamikazeRenderer = new KamikazeRenderer();
 
-    this.playerBulletRenderer = new BulletRenderer({ texture: TextureKey.PlayerBullet });
+    this.playerBulletRenderer = new BulletRenderer({
+      texture: TextureKey.PlayerBullet,
+      rotateToMovement: true
+    });
     this.enemyBulletRenderer = new BulletRenderer({
       texture: TextureKey.EnemyBullet,
       rotateToMovement: true
