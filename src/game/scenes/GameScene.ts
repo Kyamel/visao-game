@@ -83,6 +83,7 @@ export class GameScene extends Phaser.Scene {
   private retryText?: Phaser.GameObjects.Text;
   private retryBg?: Phaser.GameObjects.Graphics;
   private kamikazeChargeSound?: Phaser.Sound.BaseSound;
+  private kamikazeChargeTween?: Phaser.Tweens.Tween;
 
   // Visibility handler (armazenado para poder remover no shutdown)
   private onVisibilityChange = () => {
@@ -396,18 +397,24 @@ export class GameScene extends Phaser.Scene {
     const durationMs = ((KAMIKAZE_AIM_TICKS + KAMIKAZE_LOCK_TICKS) / tickRate) * 1000;
     const sound = this.sound.add('kamikazeSiren', { loop: false, volume: 0 });
     sound.play();
-    this.tweens.add({
-      targets: sound,
-      volume: 0.35 * this.sfxVolume,
+    this.kamikazeChargeTween = this.tweens.addCounter({
+      from: 0,
+      to: 1,
       duration: durationMs,
-      ease: 'Linear'
+      ease: 'Linear',
+      onUpdate: (tween) => {
+        this.kamikazeChargeSound?.setVolume(tween.getValue() * 0.65 * this.sfxVolume);
+      }
     });
     this.kamikazeChargeSound = sound;
   }
 
   private stopKamikazeCharge() {
     if (!this.kamikazeChargeSound) return;
-    this.tweens.killTweensOf(this.kamikazeChargeSound);
+    if (this.kamikazeChargeTween) {
+      this.kamikazeChargeTween.stop();
+      this.kamikazeChargeTween = undefined;
+    }
     this.kamikazeChargeSound.stop();
     this.kamikazeChargeSound.destroy();
     this.kamikazeChargeSound = undefined;
@@ -474,13 +481,13 @@ export class GameScene extends Phaser.Scene {
 
       case EngineEventKind.RailgunCharge:
         this.sound.play(AudioKey.RailgunCharge, {
-          volume: 0.32 * this.sfxVolume
+          volume: 0.5 * this.sfxVolume
         });
         break;
 
       case EngineEventKind.RailgunFire:
         this.sound.play(AudioKey.RailgunFire, {
-          volume: 0.34 * this.sfxVolume
+          volume: 0.75 * this.sfxVolume
         });
         break;
     }

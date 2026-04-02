@@ -114,6 +114,14 @@ export const RAILGUN_HIT_RADIUS = 8;                       // px (raio do dano e
 export const SPAWN_INTERVAL_MS_MIN  = scaleMs(600);         // intervalo mínimo entre spawns (ms)
 export const SPAWN_INTERVAL_MS_BASE = scaleMs(2200);        // intervalo base (ms)
 export const SPAWN_INTERVAL_M_SCALE = scaleMs(200);         // redução por unidade de multiplicador
+export const COMMON_DIFFICULTY_SCORE_SCALE = 5000;
+export const COMMON_DIFFICULTY_EXP = 1.4;
+export const COMMON_PLATEAU_SCORE_START = 10000;
+export const COMMON_PLATEAU_SCORE_END = 50000;
+
+export const SPECIAL_DIFFICULTY_EXP = 1.4;
+export const KAMIKAZE_DIFFICULTY_SCORE_SCALE = 12000;
+export const RAILGUN_DIFFICULTY_SCORE_SCALE = 16000;
 export const ENEMY_SPEED_BASE       = 85 * FEEL_SCALE;      // velocidade base dos inimigos (px/s)
 export const ENEMY_SPEED_M_SCALE    = 11 * FEEL_SCALE;      // aceleração por unidade de multiplicador
 export const ENEMY_DRIFT_MAX        = 30 * FEEL_SCALE;      // velocidade horizontal máxima (px/s)
@@ -124,7 +132,7 @@ export const ENEMY_FIRE_CD_MS_MIN   = scaleMs(6000);        // cooldown mínimo 
 export const ENEMY_FIRE_CD_MS_BASE  = scaleMs(8000);        // cooldown base de tiro inimigo (ms)
 export const ENEMY_FIRE_CD_M_SCALE  = scaleMs(260);         // redução por multiplicador
 
-// Boss — cadência de tiro (separada dos fighters)
+// Boss - cadência de tiro (separada dos fighters)
 export const BOSS_FIRE_CD_MS_BASE   = scaleMs(3000);        // cooldown base do boss (ms)
 export const BOSS_FIRE_CD_MS_MIN    = scaleMs(1500);        // cooldown mínimo do boss (ms)
 export const BOSS_FIRE_CD_SEC_SCALE = 8 / FEEL_SCALE;       // redução por segundo de jogo

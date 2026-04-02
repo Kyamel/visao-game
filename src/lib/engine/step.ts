@@ -96,6 +96,13 @@ import {
 	SPAWN_INTERVAL_MS_MIN,
 	SPAWN_INTERVAL_MS_BASE,
 	SPAWN_INTERVAL_M_SCALE,
+	COMMON_DIFFICULTY_SCORE_SCALE,
+	COMMON_DIFFICULTY_EXP,
+	COMMON_PLATEAU_SCORE_START,
+	COMMON_PLATEAU_SCORE_END,
+	SPECIAL_DIFFICULTY_EXP,
+	KAMIKAZE_DIFFICULTY_SCORE_SCALE,
+	RAILGUN_DIFFICULTY_SCORE_SCALE,
 	ENEMY_SPEED_BASE,
 	ENEMY_SPEED_M_SCALE,
 	ENEMY_DRIFT_MAX,
@@ -254,6 +261,22 @@ function isPlayerProtected(world: WorldState): boolean {
 
 function getDifficultyMultiplier(elapsedSec: number): number {
 	return 1 + Math.pow(elapsedSec / 30, 1.4);
+}
+
+function scorePlateau(score: number, start: number, end: number): number {
+	const head = Math.min(score, start);
+	const tail = Math.max(0, score - end);
+	return head + tail;
+}
+
+function getCommonDifficultyMultiplier(score: number): number {
+	const effectiveScore = scorePlateau(score, COMMON_PLATEAU_SCORE_START, COMMON_PLATEAU_SCORE_END);
+	return 1 + Math.pow(effectiveScore / COMMON_DIFFICULTY_SCORE_SCALE, COMMON_DIFFICULTY_EXP);
+}
+
+function getSpecialDifficultyMultiplier(score: number, startScore: number, scale: number): number {
+	const effectiveScore = Math.max(0, score - startScore);
+	return 1 + Math.pow(effectiveScore / scale, SPECIAL_DIFFICULTY_EXP);
 }
 
 function scoreMultiplier(world: WorldState): number {
@@ -588,8 +611,7 @@ function stepEnemyFire(world: WorldState, events: EngineEvent[]): void {
 		const dist = Math.hypot(dx, dy);
 		if (dist === 0) continue;
 
-		const elapsedSec = world.tick / TICK_RATE;
-		const m = getDifficultyMultiplier(elapsedSec);
+		const m = getCommonDifficultyMultiplier(world.score);
 		const fastChance = Math.min(
 			ENEMY_FAST_BULLET_CHANCE_MAX,
 			ENEMY_FAST_BULLET_CHANCE_BASE + m * ENEMY_FAST_BULLET_CHANCE_M_SCALE
@@ -618,18 +640,17 @@ function stepEnemyFire(world: WorldState, events: EngineEvent[]): void {
 function stepEnemySpawn(world: WorldState): void {
 	if (world.tick < world.nextSpawnTick) return;
 
-	const elapsedSec = world.tick / TICK_RATE;
-	const m          = getDifficultyMultiplier(elapsedSec);
+	const mCommon = getCommonDifficultyMultiplier(world.score);
 
-	const intervalMs    = Math.max(SPAWN_INTERVAL_MS_MIN, SPAWN_INTERVAL_MS_BASE - m * SPAWN_INTERVAL_M_SCALE);
+	const intervalMs    = Math.max(SPAWN_INTERVAL_MS_MIN, SPAWN_INTERVAL_MS_BASE - mCommon * SPAWN_INTERVAL_M_SCALE);
 	const intervalTicks = Math.max(1, Math.round(intervalMs / (1000 / TICK_RATE)));
 	world.nextSpawnTick = world.tick + intervalTicks;
 
-	const isAsteroid  = rngBool(world.rng, Math.min(ASTEROID_PROB_MAX, ASTEROID_PROB_BASE + m * ASTEROID_PROB_M_SCALE));
+	const isAsteroid  = rngBool(world.rng, Math.min(ASTEROID_PROB_MAX, ASTEROID_PROB_BASE + mCommon * ASTEROID_PROB_M_SCALE));
 	const kind: EnemyKind = isAsteroid ? EnemyKind.Asteroid : EnemyKind.Fighter;
 
-	const speedPxS    = ENEMY_SPEED_BASE + m * ENEMY_SPEED_M_SCALE;
-	const fireCdMs    = Math.max(ENEMY_FIRE_CD_MS_MIN, ENEMY_FIRE_CD_MS_BASE - m * ENEMY_FIRE_CD_M_SCALE);
+	const speedPxS    = ENEMY_SPEED_BASE + mCommon * ENEMY_SPEED_M_SCALE;
+	const fireCdMs    = Math.max(ENEMY_FIRE_CD_MS_MIN, ENEMY_FIRE_CD_MS_BASE - mCommon * ENEMY_FIRE_CD_M_SCALE);
 	const fireCdTicks = Math.max(1, Math.round(fireCdMs / (1000 / TICK_RATE)));
 
 	const x  = rngInt(world.rng, 40, WORLD_W - 40);
@@ -701,8 +722,11 @@ function spawnKamikaze(world: WorldState, edge: KamikazeEdge, coord: number): vo
 }
 
 function nextRailgunDelayTicks(world: WorldState): number {
-	const elapsedSec = world.tick / TICK_RATE;
-	const m = getDifficultyMultiplier(elapsedSec);
+	const m = getSpecialDifficultyMultiplier(
+		world.score,
+		RAILGUN_MIN_SCORE,
+		RAILGUN_DIFFICULTY_SCORE_SCALE
+	);
 	const scale = Math.max(1, m * RAILGUN_INTERVAL_M_SCALE);
 	const minTicks = Math.max(
 		RAILGUN_INTERVAL_FLOOR_TICKS,
@@ -730,8 +754,11 @@ function createRailgun(world: WorldState, x: number, y: number, angle: number): 
 }
 
 function spawnRailgunGroup(world: WorldState): number {
-	const elapsedSec = world.tick / TICK_RATE;
-	const m = getDifficultyMultiplier(elapsedSec);
+	const m = getSpecialDifficultyMultiplier(
+		world.score,
+		RAILGUN_MIN_SCORE,
+		RAILGUN_DIFFICULTY_SCORE_SCALE
+	);
 	const tripleChance = Math.min(
 		RAILGUN_TRIPLE_CHANCE_MAX,
 		RAILGUN_TRIPLE_CHANCE_BASE + m * RAILGUN_TRIPLE_CHANCE_M_SCALE
@@ -771,8 +798,11 @@ function stepKamikaze(world: WorldState, events: EngineEvent[]): void {
 		if (world.tick >= warning.spawnTick) {
 			spawnKamikaze(world, warning.edge, warning.coord);
 			world.kamikazeWarning = null;
-			const elapsedSec = world.tick / TICK_RATE;
-			const m = getDifficultyMultiplier(elapsedSec);
+			const m = getSpecialDifficultyMultiplier(
+				world.score,
+				KAMIKAZE_MIN_SCORE,
+				KAMIKAZE_DIFFICULTY_SCORE_SCALE
+			);
 			const scale = Math.max(1, m * KAMIKAZE_INTERVAL_M_SCALE);
 			const minTicks = Math.max(
 				KAMIKAZE_INTERVAL_FLOOR_TICKS,
