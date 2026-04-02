@@ -78,7 +78,9 @@ import {
 	RAILGUN_INTERVAL_MAX_TICKS,
 	RAILGUN_INTERVAL_M_SCALE,
 	RAILGUN_INTERVAL_FLOOR_TICKS,
-	RAILGUN_TRIPLE_CHANCE,
+	RAILGUN_TRIPLE_CHANCE_BASE,
+	RAILGUN_TRIPLE_CHANCE_M_SCALE,
+	RAILGUN_TRIPLE_CHANCE_MAX,
 	RAILGUN_OVERLAP_CHANCE,
 	RAILGUN_HIT_RADIUS,
 	bossScoreForAppearance,
@@ -729,7 +731,13 @@ function createRailgun(world: WorldState, x: number, y: number, angle: number): 
 }
 
 function spawnRailgunGroup(world: WorldState): number {
-	const triple = rngBool(world.rng, RAILGUN_TRIPLE_CHANCE);
+	const elapsedSec = world.tick / TICK_RATE;
+	const m = getDifficultyMultiplier(elapsedSec);
+	const tripleChance = Math.min(
+		RAILGUN_TRIPLE_CHANCE_MAX,
+		RAILGUN_TRIPLE_CHANCE_BASE + m * RAILGUN_TRIPLE_CHANCE_M_SCALE
+	);
+	const triple = rngBool(world.rng, tripleChance);
 	if (!triple) {
 		const x = rngFloat(world.rng) * WORLD_W;
 		const y = rngFloat(world.rng) * WORLD_H;
