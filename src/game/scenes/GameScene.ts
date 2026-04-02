@@ -5,37 +5,20 @@
 // GameScene lê o teclado, avança a engine, e renderiza o EngineFrame resultante.
 
 import Phaser from 'phaser';
-import { GAME_WIDTH, GAME_HEIGHT, STARFIELD_SPEED } from '../config';
+import { GAME_WIDTH, GAME_HEIGHT } from '../config';
 import { createEngineSession } from '$lib/engine/session';
 import { InputBits, EnemyKind, EngineEventKind, EndReason } from '$lib/engine/types';
 import type { EngineSession } from '$lib/engine/session';
 import type { EngineFrame, EngineEvent, RunContext } from '$lib/engine/types';
-import {
-  ENGINE_VERSION,
-  TICK_RATE,
-  WORLD_W,
-  WORLD_H,
-  PLAYER_LIVES,
-  PLAYER_R,
-  FIGHTER_R,
-  ASTEROID_R,
-  BOSS_R,
-  EBULLET_R,
-  POWERUP_R
-} from '$lib/engine/constants';
+import { ENGINE_VERSION, TICK_RATE, WORLD_W, WORLD_H, PLAYER_LIVES } from '$lib/engine/constants';
 import type { StartRunResponse, GameOverData } from '../types';
 import { startRun } from '../api/runClient';
-import { BulletRenderer } from '../entities/BulletRenderer';
-import { PowerUpRenderer } from '../entities/PowerUpRenderer';
 import { uiFont, uiPx } from '../ui/metrics';
 import { saveOfflineReplay } from '../stores/offlineReplayStore';
-import { PlayerRenderer } from '../entities/PlayerRenderer';
-import { FighterRenderer } from '../entities/enemies/FighterRenderer';
-import { AsteroidRenderer } from '../entities/enemies/AsteroidRenderer';
-import { BossRenderer } from '../entities/enemies/BossRenderer';
 import type { HudScene } from './HudScene';
 import type { PauseScene } from './PauseScene';
 import type { JoystickScene } from './JoystickScene';
+import type { WorldScene } from './WorldScene';
 import {
   readPersistedBoolAsync,
   readPersistedBoolSync,
@@ -80,22 +63,8 @@ export class GameScene extends Phaser.Scene {
   private isPaused = false;
   private tickAccumulator = 0;
 
-  // Background
-  private stars!: Phaser.GameObjects.TileSprite;
-
-  // Player
-  private playerRenderer!: PlayerRenderer;
-
-  // Pools de entidades - sincronizados com engine IDs a cada frame
-  private playerBulletRenderer!: BulletRenderer;
-  private enemyBulletRenderer!: BulletRenderer;
-  private enemyFastBulletRenderer!: BulletRenderer;
-  private powerUpRenderer!: PowerUpRenderer;
-
-  // Enemy renderers
-  private fighterRenderer!: FighterRenderer;
-  private asteroidRenderer!: AsteroidRenderer;
-  private bossRenderer!: BossRenderer;
+  // World
+  private worldScene?: WorldScene;
 
   // HUD
   private hudScene?: HudScene;
@@ -103,8 +72,6 @@ export class GameScene extends Phaser.Scene {
 
   // Debug collision
   private showCollisionDebug = false;
-  private debugGraphics?: Phaser.GameObjects.Graphics;
-  private lastFrame?: EngineFrame;
   private musicVolume = 0.22;
   private sfxVolume = 1;
 
@@ -148,13 +115,7 @@ export class GameScene extends Phaser.Scene {
     const applyCollisionDebug = (value: boolean) => {
       this.showCollisionDebug = value;
       this.registry.set('__showCollisionDebug', value);
-      if (this.debugGraphics) {
-        this.debugGraphics.setVisible(this.showCollisionDebug);
-        if (!this.showCollisionDebug) this.debugGraphics.clear();
-      }
-      if (this.showCollisionDebug && this.lastFrame) {
-        this.renderCollisionDebug(this.lastFrame);
-      }
+      this.worldScene?.setCollisionDebug(this.showCollisionDebug);
       this.getPauseScene()?.refreshLabels();
     };
 
@@ -181,29 +142,10 @@ export class GameScene extends Phaser.Scene {
     this.sfxVolume = readStoredVolume(LS_SFX_VOL_KEY, this.sfxVolume);
 
     // Renderers
-    this.playerBulletRenderer = new BulletRenderer({ texture: 'playerBullet' });
-    this.enemyBulletRenderer = new BulletRenderer({
-      texture: 'enemyBullet',
-      rotateToMovement: true
-    });
-    this.enemyFastBulletRenderer = new BulletRenderer({
-      texture: 'enemyBulletFast',
-      rotateToMovement: true,
-      scale: 0.55
-    });
-    this.powerUpRenderer = new PowerUpRenderer();
-
-    // Background
-    this.stars = this.add
-      .tileSprite(GAME_WIDTH / 2, GAME_HEIGHT / 2, GAME_WIDTH, GAME_HEIGHT, 'starfield')
-      .setAlpha(0.92)
-      .setDepth(0);
-
-    // Renderers
-    this.playerRenderer = new PlayerRenderer(this);
-    this.fighterRenderer = new FighterRenderer();
-    this.asteroidRenderer = new AsteroidRenderer();
-    this.bossRenderer = new BossRenderer();
+    // World
+    this.scene.launch('world');
+    this.worldScene = this.scene.get('world') as WorldScene;
+    this.worldScene?.setPaused(this.isPaused);
 
     // HUD
     const hudMode = this.registry.get('__offline') === true ? 'offline' : 'game';
@@ -218,9 +160,11 @@ export class GameScene extends Phaser.Scene {
       isBlocked: (x: number, y: number) => this.hudScene?.isOverPauseButton(x, y) ?? false
     });
     this.joystickScene = this.scene.get('joystick') as JoystickScene;
+    this.scene.sendToBack('world');
     this.scene.bringToTop('hud');
+    this.scene.bringToTop('joystick');
     this.hudScene.setPaused(this.isPaused);
-    this.debugGraphics = this.add.graphics().setDepth(25).setVisible(this.showCollisionDebug);
+    this.worldScene?.setCollisionDebug(this.showCollisionDebug);
 
     // Input
     this.cursors = this.input.keyboard!.createCursorKeys();
@@ -238,6 +182,7 @@ export class GameScene extends Phaser.Scene {
       if (this.scene.isActive('pause')) this.scene.stop('pause');
       if (this.scene.isActive('hud')) this.scene.stop('hud');
       if (this.scene.isActive('joystick')) this.scene.stop('joystick');
+      if (this.scene.isActive('world')) this.scene.stop('world');
     });
 
     // Expõe pause/resume para o host externo (ex: StandaloneApp)
@@ -293,10 +238,6 @@ export class GameScene extends Phaser.Scene {
 
   update(_time: number, delta: number) {
     const safeDelta = Math.min(delta, 250);
-    if (!this.isPaused) {
-      this.stars.tilePositionY -= (safeDelta / 1000) * STARFIELD_SPEED;
-    }
-
     if (this.isWaitingForRun || this.isGameOver || !this.session || this.isPaused) {
       this.tickAccumulator = 0;
       return;
@@ -347,6 +288,7 @@ export class GameScene extends Phaser.Scene {
     this.isPaused = !this.isPaused;
     this.hudScene?.setPaused(this.isPaused);
     if (this.isPaused) this.joystickScene?.reset();
+    this.worldScene?.setPaused(this.isPaused);
     if (this.isPaused) this.tickAccumulator = 0;
 
     const bgm = this.sound.get('bgm');
@@ -365,13 +307,7 @@ export class GameScene extends Phaser.Scene {
           this.showCollisionDebug = !this.showCollisionDebug;
           this.registry.set('__showCollisionDebug', this.showCollisionDebug);
           writePersistedBool(LS_DEBUG_KEY, this.showCollisionDebug);
-          if (this.debugGraphics) {
-            this.debugGraphics.setVisible(this.showCollisionDebug);
-            if (!this.showCollisionDebug) this.debugGraphics.clear();
-          }
-          if (this.showCollisionDebug && this.lastFrame) {
-            this.renderCollisionDebug(this.lastFrame);
-          }
+          this.worldScene?.setCollisionDebug(this.showCollisionDebug);
           this.getPauseScene()?.refreshLabels();
         },
         onToggleFps: () => {
@@ -418,20 +354,7 @@ export class GameScene extends Phaser.Scene {
 
   // Rendering
   private renderFrame(frame: EngineFrame) {
-    this.lastFrame = frame;
-    this.playerRenderer.update(frame.player, frame.tick);
-
-    // Entidades - sincroniza pools com IDs da engine
-    this.fighterRenderer.sync(this, frame.enemies, frame.tick);
-    this.asteroidRenderer.sync(this, frame.enemies, frame.tick);
-    this.bossRenderer.sync(this, frame.enemies, frame.tick);
-
-    this.playerBulletRenderer.sync(this, frame.playerBullets);
-    const enemyFast = frame.enemyBullets.filter((b) => b.fast);
-    const enemyNormal = frame.enemyBullets.filter((b) => !b.fast);
-    this.enemyBulletRenderer.sync(this, enemyNormal);
-    this.enemyFastBulletRenderer.sync(this, enemyFast);
-    this.powerUpRenderer.sync(this, frame.powerUps);
+    this.worldScene?.setFrame(frame);
 
     // HUD
     const buffs: string[] = [];
@@ -450,48 +373,6 @@ export class GameScene extends Phaser.Scene {
       boss: boss ? { hp: boss.hp, maxHp: boss.maxHp } : null
     });
 
-    this.renderCollisionDebug(frame);
-  }
-
-  private renderCollisionDebug(frame: EngineFrame) {
-    if (!this.debugGraphics) return;
-    const g = this.debugGraphics;
-    g.clear();
-    if (!this.showCollisionDebug) return;
-
-    const draw = (x: number, y: number, r: number, color: number, alpha = 0.7) => {
-      g.lineStyle(1, color, alpha);
-      g.strokeCircle(x, y, r);
-    };
-
-    const enemyR = (kind: EnemyKind) => {
-      if (kind === EnemyKind.Boss) return BOSS_R;
-      if (kind === EnemyKind.Asteroid) return ASTEROID_R;
-      return FIGHTER_R;
-    };
-
-    // Player
-    draw(frame.player.x, frame.player.y, PLAYER_R, 0x8db34b, 0.9);
-
-    // Enemies
-    for (const e of frame.enemies) {
-      draw(e.x, e.y, enemyR(e.kind), 0xff8ed8, 0.8);
-    }
-
-    // Player bullets
-    for (const b of frame.playerBullets) {
-      draw(b.x, b.y, EBULLET_R, 0xb8de6b, 0.7);
-    }
-
-    // Enemy bullets
-    for (const b of frame.enemyBullets) {
-      draw(b.x, b.y, EBULLET_R, 0xff6b6b, 0.7);
-    }
-
-    // Power-ups
-    for (const p of frame.powerUps) {
-      draw(p.x, p.y, POWERUP_R, 0x8db34b, 0.55);
-    }
   }
 
   private handleEvent(ev: EngineEvent) {
@@ -524,17 +405,7 @@ export class GameScene extends Phaser.Scene {
           const base = ev.enemyKind === EnemyKind.Boss ? 0.38 : 0.22;
           this.sound.play('explosion', { volume: base * this.sfxVolume });
         }
-        const r = ev.enemyKind === EnemyKind.Boss ? 32 : 16;
-        const circle = this.add.circle(ev.x, ev.y, r, 0xff83cf, 0.8).setDepth(20);
-        this.tweens.add({
-          targets: circle,
-          alpha: 0,
-          scaleX: 2.5,
-          scaleY: 2.5,
-          duration: 220,
-          ease: 'Power2',
-          onComplete: () => circle.destroy()
-        });
+        this.worldScene?.spawnEnemyExplosion(ev.enemyKind, ev.x, ev.y);
         break;
       }
 

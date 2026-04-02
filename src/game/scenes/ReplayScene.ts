@@ -5,29 +5,16 @@
 // Os frames são pré-simulados em create() e avançados a 60 ticks/s em update().
 
 import Phaser from 'phaser';
-import { GAME_WIDTH, GAME_HEIGHT, STARFIELD_SPEED } from '../config';
+import { GAME_WIDTH, GAME_HEIGHT } from '../config';
 import { createReplaySession } from '$lib/engine/replay';
-import {
-  TICK_RATE,
-  PLAYER_R,
-  FIGHTER_R,
-  ASTEROID_R,
-  BOSS_R,
-  EBULLET_R,
-  POWERUP_R
-} from '$lib/engine/constants';
+import { TICK_RATE } from '$lib/engine/constants';
 import { EnemyKind, EngineEventKind } from '$lib/engine/types';
 import type { EngineFrame, EngineEvent } from '$lib/engine/types';
 import type { ReplayData } from '../types';
-import { BulletRenderer } from '../entities/BulletRenderer';
-import { PowerUpRenderer } from '../entities/PowerUpRenderer';
 import { uiFont, uiPx } from '../ui/metrics';
-import { PlayerRenderer } from '../entities/PlayerRenderer';
-import { FighterRenderer } from '../entities/enemies/FighterRenderer';
-import { AsteroidRenderer } from '../entities/enemies/AsteroidRenderer';
-import { BossRenderer } from '../entities/enemies/BossRenderer';
 import type { HudScene } from './HudScene';
 import type { PauseScene } from './PauseScene';
+import type { WorldScene } from './WorldScene';
 import {
   readPersistedBoolAsync,
   readPersistedBoolSync,
@@ -70,24 +57,12 @@ export class ReplayScene extends Phaser.Scene {
   private endShown = false;
   private isPaused = false;
 
-  private stars!: Phaser.GameObjects.TileSprite;
-  private playerRenderer!: PlayerRenderer;
-  private debugGraphics?: Phaser.GameObjects.Graphics;
+  private worldScene?: WorldScene;
   private showCollisionDebug = false;
-  private lastFrame?: EngineFrame;
   private showFps = false;
   private hudScene?: HudScene;
   private musicVolume = 0.22;
   private sfxVolume = 1;
-
-  private playerBulletRenderer!: BulletRenderer;
-  private enemyBulletRenderer!: BulletRenderer;
-  private enemyFastBulletRenderer!: BulletRenderer;
-  private powerUpRenderer!: PowerUpRenderer;
-
-  private fighterRenderer!: FighterRenderer;
-  private asteroidRenderer!: AsteroidRenderer;
-  private bossRenderer!: BossRenderer;
 
   private replayData!: ReplayData;
   private onPauseKey = (event: KeyboardEvent) => {
@@ -113,13 +88,7 @@ export class ReplayScene extends Phaser.Scene {
     const applyCollisionDebug = (value: boolean) => {
       this.showCollisionDebug = value;
       this.registry.set('__showCollisionDebug', value);
-      if (this.debugGraphics) {
-        this.debugGraphics.setVisible(this.showCollisionDebug);
-        if (!this.showCollisionDebug) this.debugGraphics.clear();
-      }
-      if (this.showCollisionDebug && this.lastFrame) {
-        this.renderCollisionDebug(this.lastFrame);
-      }
+      this.worldScene?.setCollisionDebug(this.showCollisionDebug);
       this.getPauseScene()?.refreshLabels();
     };
 
@@ -161,30 +130,9 @@ export class ReplayScene extends Phaser.Scene {
       this.frames.push(session.step());
     }
 
-    // Renderers
-    this.playerBulletRenderer = new BulletRenderer({ texture: 'playerBullet' });
-    this.enemyBulletRenderer = new BulletRenderer({
-      texture: 'enemyBullet',
-      rotateToMovement: true
-    });
-    this.enemyFastBulletRenderer = new BulletRenderer({
-      texture: 'enemyBulletFast',
-      rotateToMovement: true,
-      scale: 0.55
-    });
-    this.powerUpRenderer = new PowerUpRenderer();
-
-    // Background
-    this.stars = this.add
-      .tileSprite(GAME_WIDTH / 2, GAME_HEIGHT / 2, GAME_WIDTH, GAME_HEIGHT, 'starfield')
-      .setAlpha(0.92)
-      .setDepth(0);
-
-    // Renderers
-    this.playerRenderer = new PlayerRenderer(this);
-    this.fighterRenderer = new FighterRenderer();
-    this.asteroidRenderer = new AsteroidRenderer();
-    this.bossRenderer = new BossRenderer();
+    // World
+    this.scene.launch('world');
+    this.worldScene = this.scene.get('world') as WorldScene;
 
     // HUD
     this.scene.launch('hud', {
@@ -193,15 +141,17 @@ export class ReplayScene extends Phaser.Scene {
       onPauseToggle: () => this.togglePause()
     });
     this.hudScene = this.scene.get('hud') as HudScene;
+    this.scene.sendToBack('world');
     this.scene.bringToTop('hud');
     this.hudScene.setPaused(this.isPaused);
-
-    this.debugGraphics = this.add.graphics().setDepth(25).setVisible(this.showCollisionDebug);
+    this.worldScene?.setPaused(this.isPaused);
+    this.worldScene?.setCollisionDebug(this.showCollisionDebug);
     this.input.keyboard?.on('keydown-SPACE', this.onPauseKey);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       this.input.keyboard?.off('keydown-SPACE', this.onPauseKey);
       if (this.scene.isActive('pause')) this.scene.stop('pause');
       if (this.scene.isActive('hud')) this.scene.stop('hud');
+      if (this.scene.isActive('world')) this.scene.stop('world');
     });
 
     this.playMusic();
@@ -209,9 +159,6 @@ export class ReplayScene extends Phaser.Scene {
 
   update(_time: number, delta: number) {
     const safeDelta = Math.min(delta, MAX_FRAME_DELTA_MS);
-    if (!this.isPaused) {
-      this.stars.tilePositionY -= (safeDelta / 1000) * STARFIELD_SPEED;
-    }
 
     if (this.isPaused) return;
 
@@ -257,19 +204,7 @@ export class ReplayScene extends Phaser.Scene {
   }
 
   private renderFrame(frame: EngineFrame, handleEvents = true) {
-    this.lastFrame = frame;
-    this.playerRenderer.update(frame.player, frame.tick);
-
-    // Entities
-    this.fighterRenderer.sync(this, frame.enemies, frame.tick);
-    this.asteroidRenderer.sync(this, frame.enemies, frame.tick);
-    this.bossRenderer.sync(this, frame.enemies, frame.tick);
-    this.playerBulletRenderer.sync(this, frame.playerBullets);
-    const enemyFast = frame.enemyBullets.filter((b) => b.fast);
-    const enemyNormal = frame.enemyBullets.filter((b) => !b.fast);
-    this.enemyBulletRenderer.sync(this, enemyNormal);
-    this.enemyFastBulletRenderer.sync(this, enemyFast);
-    this.powerUpRenderer.sync(this, frame.powerUps);
+    this.worldScene?.setFrame(frame);
 
     if (handleEvents) {
       for (const ev of frame.events) {
@@ -294,7 +229,6 @@ export class ReplayScene extends Phaser.Scene {
       boss: boss ? { hp: boss.hp, maxHp: boss.maxHp } : null
     });
 
-    this.renderCollisionDebug(frame);
   }
 
   private showReplayEnd() {
@@ -377,6 +311,7 @@ export class ReplayScene extends Phaser.Scene {
     this.isPaused = !this.isPaused;
     this.hudScene?.setPaused(this.isPaused);
     if (this.isPaused) this.tickAccumulator = 0;
+    this.worldScene?.setPaused(this.isPaused);
 
     const bgm = this.sound.get('bgm');
     if (this.isPaused) {
@@ -393,13 +328,7 @@ export class ReplayScene extends Phaser.Scene {
           this.showCollisionDebug = !this.showCollisionDebug;
           this.registry.set('__showCollisionDebug', this.showCollisionDebug);
           writePersistedBool(LS_DEBUG_KEY, this.showCollisionDebug);
-          if (this.debugGraphics) {
-            this.debugGraphics.setVisible(this.showCollisionDebug);
-            if (!this.showCollisionDebug) this.debugGraphics.clear();
-          }
-          if (this.showCollisionDebug && this.lastFrame) {
-            this.renderCollisionDebug(this.lastFrame);
-          }
+          this.worldScene?.setCollisionDebug(this.showCollisionDebug);
           this.getPauseScene()?.refreshLabels();
         },
         onToggleFps: () => {
@@ -432,42 +361,6 @@ export class ReplayScene extends Phaser.Scene {
     return scene ?? null;
   }
 
-  private renderCollisionDebug(frame: EngineFrame) {
-    if (!this.debugGraphics) return;
-    const g = this.debugGraphics;
-    g.clear();
-    if (!this.showCollisionDebug) return;
-
-    const draw = (x: number, y: number, r: number, color: number, alpha = 0.7) => {
-      g.lineStyle(1, color, alpha);
-      g.strokeCircle(x, y, r);
-    };
-
-    const enemyR = (kind: EnemyKind) => {
-      if (kind === EnemyKind.Boss) return BOSS_R;
-      if (kind === EnemyKind.Asteroid) return ASTEROID_R;
-      return FIGHTER_R;
-    };
-
-    draw(frame.player.x, frame.player.y, PLAYER_R, 0x8db34b, 0.9);
-
-    for (const e of frame.enemies) {
-      draw(e.x, e.y, enemyR(e.kind), 0xff8ed8, 0.8);
-    }
-
-    for (const b of frame.playerBullets) {
-      draw(b.x, b.y, EBULLET_R, 0xb8de6b, 0.7);
-    }
-
-    for (const b of frame.enemyBullets) {
-      draw(b.x, b.y, EBULLET_R, 0xff6b6b, 0.7);
-    }
-
-    for (const p of frame.powerUps) {
-      draw(p.x, p.y, POWERUP_R, 0x8db34b, 0.55);
-    }
-  }
-
   private handleEvent(ev: EngineEvent) {
     switch (ev.kind) {
       case EngineEventKind.Shot:
@@ -498,17 +391,7 @@ export class ReplayScene extends Phaser.Scene {
           const base = ev.enemyKind === EnemyKind.Boss ? 0.38 : 0.22;
           this.sound.play('explosion', { volume: base * this.sfxVolume });
         }
-        const r = ev.enemyKind === EnemyKind.Boss ? 32 : 16;
-        const circle = this.add.circle(ev.x, ev.y, r, 0xff83cf, 0.8).setDepth(15);
-        this.tweens.add({
-          targets: circle,
-          alpha: 0,
-          scaleX: 2.5,
-          scaleY: 2.5,
-          duration: 220,
-          ease: 'Power2',
-          onComplete: () => circle.destroy()
-        });
+        this.worldScene?.spawnEnemyExplosion(ev.enemyKind, ev.x, ev.y);
         break;
       }
 

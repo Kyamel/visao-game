@@ -11,6 +11,7 @@ export async function createReplayRunner(
     { default: Phaser },
     { BootScene },
     { ReplayScene },
+    { WorldScene },
     { HudScene },
     { PauseScene },
     { GAME_WIDTH, GAME_HEIGHT }
@@ -18,6 +19,7 @@ export async function createReplayRunner(
     import('phaser'),
     import('../scenes/BootScene'),
     import('../scenes/ReplayScene'),
+    import('../scenes/WorldScene'),
     import('../scenes/HudScene'),
     import('../scenes/PauseScene'),
     import('../config')
@@ -28,7 +30,7 @@ export async function createReplayRunner(
     parent: container,
     width: GAME_WIDTH,
     height: GAME_HEIGHT,
-    scenes: [BootScene, ReplayScene, HudScene, PauseScene]
+    scenes: [BootScene, ReplayScene, WorldScene, HudScene, PauseScene]
   });
 
   // BootScene lê __nextScene para redirecionar para 'replay' em vez de 'start'
