@@ -50,6 +50,9 @@
 
           {#if dropdownOpen}
             <div class="menu-panel">
+              <a href="/" class="dropdown-item" onclick={closeDropdown}>
+                Início
+              </a>
               <a href="/play" class="dropdown-item" onclick={closeDropdown}>
                 Jogar
               </a>
