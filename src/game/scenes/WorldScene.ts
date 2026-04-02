@@ -39,6 +39,8 @@ export class WorldScene extends Phaser.Scene {
   private enemyBulletRenderer!: BulletRenderer;
   private enemyFastBulletRenderer!: BulletRenderer;
   private powerUpRenderer!: PowerUpRenderer;
+  private enemyBulletsFast: EngineFrame['enemyBullets'] = [];
+  private enemyBulletsNormal: EngineFrame['enemyBullets'] = [];
 
   constructor() {
     super('world');
@@ -120,10 +122,17 @@ export class WorldScene extends Phaser.Scene {
     this.asteroidRenderer.sync(this, frame.enemies, frame.tick);
     this.bossRenderer.sync(this, frame.enemies, frame.tick);
     this.playerBulletRenderer.sync(this, frame.playerBullets);
-    const enemyFast = frame.enemyBullets.filter((b) => b.fast);
-    const enemyNormal = frame.enemyBullets.filter((b) => !b.fast);
-    this.enemyBulletRenderer.sync(this, enemyNormal);
-    this.enemyFastBulletRenderer.sync(this, enemyFast);
+    this.enemyBulletsFast.length = 0;
+    this.enemyBulletsNormal.length = 0;
+    for (const b of frame.enemyBullets) {
+      if (b.fast) {
+        this.enemyBulletsFast.push(b);
+      } else {
+        this.enemyBulletsNormal.push(b);
+      }
+    }
+    this.enemyBulletRenderer.sync(this, this.enemyBulletsNormal);
+    this.enemyFastBulletRenderer.sync(this, this.enemyBulletsFast);
     this.powerUpRenderer.sync(this, frame.powerUps);
 
     if (this.showCollisionDebug) {

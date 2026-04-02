@@ -2,11 +2,11 @@
 //
 // Renderiza um replay determinístico usando a engine canônica.
 // Phaser é apenas o renderer — toda a lógica vem da engine.
-// Os frames são pré-simulados em create() e avançados a 60 ticks/s em update().
+// A simulação avança em tempo real e renderiza o frame atual.
 
 import Phaser from 'phaser';
 import { GAME_WIDTH, GAME_HEIGHT } from '../config';
-import { createReplaySession } from '$lib/engine/replay';
+import { createReplaySession, type ReplaySession } from '$lib/engine/replay';
 import { TICK_RATE } from '$lib/engine/constants';
 import { EnemyKind, EngineEventKind } from '$lib/engine/types';
 import type { EngineFrame, EngineEvent } from '$lib/engine/types';
@@ -51,8 +51,7 @@ function writeStoredVolume(key: string, value: number) {
 }
 
 export class ReplayScene extends Phaser.Scene {
-  private frames: EngineFrame[] = [];
-  private frameIdx = 0;
+  private session?: ReplaySession;
   private tickAccumulator = 0;
   private endShown = false;
   private isPaused = false;
@@ -114,8 +113,8 @@ export class ReplayScene extends Phaser.Scene {
     this.musicVolume = readStoredVolume(LS_MUSIC_VOL_KEY, this.musicVolume);
     this.sfxVolume = readStoredVolume(LS_SFX_VOL_KEY, this.sfxVolume);
 
-    // Pré-simula todos os frames
-    const session = createReplaySession(
+    // Sessão de replay (streaming)
+    this.session = createReplaySession(
       {
         runId: this.replayData.runId,
         seed: this.replayData.seed,
@@ -125,10 +124,6 @@ export class ReplayScene extends Phaser.Scene {
       this.replayData.inputs,
       this.replayData.finalTick
     );
-
-    while (!session.isOver()) {
-      this.frames.push(session.step());
-    }
 
     // World
     this.scene.launch('world');
@@ -162,7 +157,8 @@ export class ReplayScene extends Phaser.Scene {
 
     if (this.isPaused) return;
 
-    if (this.frameIdx >= this.frames.length) {
+    if (!this.session) return;
+    if (this.session.isOver()) {
       if (!this.endShown) {
         this.endShown = true;
         this.showReplayEnd();
@@ -179,8 +175,8 @@ export class ReplayScene extends Phaser.Scene {
     let frame: EngineFrame | null = null;
 
     while (this.tickAccumulator >= msPerTick && steps < maxSteps) {
-      if (this.frameIdx >= this.frames.length) break;
-      frame = this.frames[this.frameIdx++];
+      if (this.session.isOver()) break;
+      frame = this.session.step();
       for (const ev of frame.events) {
         this.handleEvent(ev);
       }
@@ -197,7 +193,7 @@ export class ReplayScene extends Phaser.Scene {
       this.tickAccumulator = 0;
     }
 
-    if (this.frameIdx >= this.frames.length && !this.endShown) {
+    if (this.session.isOver() && !this.endShown) {
       this.endShown = true;
       this.showReplayEnd();
     }
