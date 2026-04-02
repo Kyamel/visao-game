@@ -33,7 +33,7 @@
 
       <div class="footer__links">
         <span class="footer__title">Navegação</span>
-        <a href="/" class="footer__link">Campanha</a>
+        <a href="/" class="footer__link">Início</a>
         <a href="/play" class="footer__link">Jogar agora</a>
         <a href="/leaderboard" class="footer__link">Leaderboard</a>
         <a href="/me" class="footer__link">Meu perfil</a>
