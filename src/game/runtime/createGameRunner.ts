@@ -1,4 +1,5 @@
 import { createPhaserGame } from './createPhaserGame';
+import { ensureGameFontsLoaded } from './loadGameFonts';
 import type { GameHandle, GameHostOptions } from './types';
 
 export async function createGameRunner(
@@ -28,6 +29,8 @@ export async function createGameRunner(
     import('../scenes/PauseScene'),
     import('../config')
   ]);
+
+  await ensureGameFontsLoaded();
 
   const game = createPhaserGame({
     Phaser,

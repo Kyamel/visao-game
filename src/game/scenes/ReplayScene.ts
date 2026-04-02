@@ -224,7 +224,7 @@ export class ReplayScene extends Phaser.Scene {
 
     this.add
       .text(cx, cy - uiPx(72), 'FIM DO REPLAY', {
-        fontFamily: 'Arial',
+        fontFamily: 'Aquire',
         fontSize: uiFont(22),
         color: '#8db34b',
         fontStyle: 'bold'
@@ -235,7 +235,7 @@ export class ReplayScene extends Phaser.Scene {
     const name = this.replayData.playerName ?? 'Jogador';
     this.add
       .text(cx, cy - uiPx(30), name, {
-        fontFamily: 'Arial',
+        fontFamily: 'Aquire',
         fontSize: uiFont(15),
         color: '#ddecc8',
         wordWrap: { width: panelW - uiPx(40) }
@@ -245,7 +245,7 @@ export class ReplayScene extends Phaser.Scene {
 
     this.add
       .text(cx, cy + uiPx(14), `Score: ${this.replayData.score.toLocaleString('pt-BR')}`, {
-        fontFamily: 'Arial',
+        fontFamily: 'Aquire',
         fontSize: uiFont(28),
         color: '#ffffff',
         fontStyle: 'bold'
@@ -261,7 +261,7 @@ export class ReplayScene extends Phaser.Scene {
 
     this.add
       .text(cx, buttonY, '← Voltar', {
-        fontFamily: 'Arial',
+        fontFamily: 'Aquire',
         fontSize: uiFont(16),
         color: '#ffffff',
         fontStyle: 'bold'

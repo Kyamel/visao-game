@@ -36,7 +36,7 @@ export class StartScene extends Phaser.Scene {
 
     this.add
       .text(GAME_WIDTH / 2, titleY, 'Visão Challenge', {
-        fontFamily: 'Arial',
+        fontFamily: 'Aquire',
         fontSize: uiFont(28),
         fontStyle: 'bold',
         color: '#ddecc8'
@@ -45,7 +45,7 @@ export class StartScene extends Phaser.Scene {
 
     this.add
       .text(GAME_WIDTH / 2, subtitleY, 'Destrua inimigos, enfrente o boss\ne salve seu score.', {
-        fontFamily: 'Arial',
+        fontFamily: 'Aquire',
         fontSize: uiFont(13),
         color: '#8aaa6e',
         align: 'center'
@@ -62,7 +62,7 @@ export class StartScene extends Phaser.Scene {
     gfx.strokeRoundedRect(cardX, cardY, cardW, cardH, uiPx(14));
 
     const iStyle: Phaser.Types.GameObjects.Text.TextStyle = {
-      fontFamily: 'Arial',
+      fontFamily: 'Aquire',
       fontSize: uiFont(12),
       color: '#b5d0a0'
     };
@@ -71,7 +71,7 @@ export class StartScene extends Phaser.Scene {
       .text(cardX + uiPx(16), cardY + uiPx(20), '← → ↑ ↓     Mover nave', iStyle)
       .setOrigin(0.0, 0.5);
     this.add
-      .text(cardX + uiPx(16), cardY + uiPx(50), 'TOUCH      Joystick Virtual', iStyle)
+      .text(cardX + uiPx(16), cardY + uiPx(50), 'TOUCH        Joystick Virtual', iStyle)
       .setOrigin(0.0, 0.5);
     this.add
       .text(cardX + uiPx(16), cardY + uiPx(80), 'AUTO         Tiro automático', iStyle)
@@ -94,15 +94,29 @@ export class StartScene extends Phaser.Scene {
     };
     drawBtn(false);
 
-    this.add
-      .text(btnX, buttonY, '▶  JOGAR', {
-        fontFamily: 'Arial',
+    const playLabel = this.add
+      .text(0, 0, 'JOGAR', {
+        fontFamily: 'Aquire',
         fontSize: uiFont(20),
         fontStyle: 'bold',
         color: '#07110c'
       })
       .setOrigin(0.5, 0.5)
       .setDepth(11);
+
+    const playIcon = this.add
+      .text(0, 0, '▶', {
+        fontFamily: 'Arial',
+        fontSize: uiFont(18),
+        color: '#07110c'
+      })
+      .setOrigin(0.5, 0.5)
+      .setDepth(11);
+
+    const iconGap = uiPx(10);
+    const totalWidth = playIcon.width + iconGap + playLabel.width;
+    playIcon.setPosition(btnX - totalWidth / 2 + playIcon.width / 2, buttonY);
+    playLabel.setPosition(btnX + totalWidth / 2 - playLabel.width / 2, buttonY);
 
     this.add
       .zone(btnX, buttonY, buttonW, buttonH)

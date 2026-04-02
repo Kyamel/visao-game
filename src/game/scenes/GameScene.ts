@@ -467,7 +467,7 @@ export class GameScene extends Phaser.Scene {
     this.hideTransientUi();
     this.loadingText = this.add
       .text(GAME_WIDTH / 2, GAME_HEIGHT / 2, message, {
-        fontFamily: 'Arial',
+        fontFamily: 'Aquire',
         fontSize: uiFont(18),
         color: '#ddecc8'
       })
@@ -480,7 +480,7 @@ export class GameScene extends Phaser.Scene {
 
     this.errorText = this.add
       .text(GAME_WIDTH / 2, GAME_HEIGHT / 2 - 28, message, {
-        fontFamily: 'Arial',
+        fontFamily: 'Aquire',
         fontSize: uiFont(15),
         color: '#ff8a8a',
         align: 'center',
@@ -505,7 +505,7 @@ export class GameScene extends Phaser.Scene {
 
     this.retryText = this.add
       .text(GAME_WIDTH / 2, retryY, 'Tentar novamente', {
-        fontFamily: 'Arial',
+        fontFamily: 'Aquire',
         fontSize: uiFont(15),
         fontStyle: 'bold',
         color: '#07110c'

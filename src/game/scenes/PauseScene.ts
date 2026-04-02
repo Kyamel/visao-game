@@ -103,7 +103,7 @@ export class PauseScene extends Phaser.Scene {
         .setDepth(41);
       const btnLabel = this.add
         .text(cx, y, label, {
-          fontFamily: 'Arial',
+          fontFamily: 'Aquire',
           fontSize: uiFont(13),
           fontStyle: 'bold',
           color: '#ddecc8'
@@ -136,7 +136,7 @@ export class PauseScene extends Phaser.Scene {
 
       const labelText = this.add
         .text(cx, y - uiPx(26), '', {
-          fontFamily: 'Arial',
+          fontFamily: 'Aquire',
           fontSize: uiFont(12),
           fontStyle: 'bold',
           color: '#ddecc8'

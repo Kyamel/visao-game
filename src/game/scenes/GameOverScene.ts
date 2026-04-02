@@ -36,7 +36,7 @@ export class GameOverScene extends Phaser.Scene {
 
     this.add
       .text(panelX + uiPx(22), panelY + uiPx(24), 'FIM DA RUN', {
-        fontFamily: 'Arial',
+        fontFamily: 'Aquire',
         fontSize: uiFont(12),
         fontStyle: 'bold',
         color: '#8db34b'
@@ -45,7 +45,7 @@ export class GameOverScene extends Phaser.Scene {
 
     this.add
       .text(panelX + uiPx(22), panelY + uiPx(58), score.toLocaleString('pt-BR'), {
-        fontFamily: 'Arial',
+        fontFamily: 'Aquire',
         fontSize: uiFont(48),
         fontStyle: 'bold',
         color: '#b8de6b'
@@ -54,7 +54,7 @@ export class GameOverScene extends Phaser.Scene {
 
     this.add
       .text(panelX + uiPx(22), panelY + uiPx(116), `PONTOS · ${duration}s`, {
-        fontFamily: 'Arial',
+        fontFamily: 'Aquire',
         fontSize: uiFont(15),
         color: '#7d9468'
       })
@@ -71,7 +71,7 @@ export class GameOverScene extends Phaser.Scene {
 
       this.add
         .text(cx, badgeY + uiPx(21), 'Novo recorde pessoal!', {
-          fontFamily: 'Arial',
+          fontFamily: 'Aquire',
           fontSize: uiFont(14),
           fontStyle: 'bold',
           color: '#b8de6b'
@@ -88,7 +88,7 @@ export class GameOverScene extends Phaser.Scene {
           ? 'Modo offline — score não enviado ao servidor.'
           : 'No app com Svelte, o envio de score aparece como overlay HTML.',
         {
-          fontFamily: 'Arial',
+          fontFamily: 'Aquire',
           fontSize: uiFont(13),
           color: isOffline ? '#ff9944' : '#b5d0a0',
           align: 'center',
@@ -149,7 +149,7 @@ export class GameOverScene extends Phaser.Scene {
 
     this.add
       .text(x, y, label, {
-        fontFamily: 'Arial',
+        fontFamily: 'Aquire',
         fontSize: uiFont(15),
         fontStyle: 'bold',
         color: primary ? '#07110c' : '#ddecc8'

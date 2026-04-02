@@ -1,11 +1,11 @@
 @font-face {
   font-family: 'Aquire';
-  src: url('./assets/fonts/AquireRegular.ttf') format('opentype');
+  src: url('/fonts/AquireRegular.ttf') format('opentype');
 }
 
 @font-face {
   font-family: 'AquireBold';
-  src: url('./assets/fonts/AquireBold-8Ma60.otf') format('opentype');
+  src: url('/fonts/AquireBold-8Ma60.otf') format('opentype');
 }
 
 :root {

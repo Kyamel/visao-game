@@ -1,5 +1,6 @@
 import type { ReplayData } from '../types';
 import { createPhaserGame } from './createPhaserGame';
+import { ensureGameFontsLoaded } from './loadGameFonts';
 import type { ReplayHandle, ReplayHostOptions } from './types';
 
 export async function createReplayRunner(
@@ -24,6 +25,8 @@ export async function createReplayRunner(
     import('../scenes/PauseScene'),
     import('../config')
   ]);
+
+  await ensureGameFontsLoaded();
 
   const game = createPhaserGame({
     Phaser,

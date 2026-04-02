@@ -80,7 +80,7 @@ export class HudScene extends Phaser.Scene {
     this.hudSecondRowY = secondRowY;
 
     const textStyle: Phaser.Types.GameObjects.Text.TextStyle = {
-      fontFamily: 'Arial',
+      fontFamily: 'Aquire',
       fontSize: uiFont(18),
       color: '#f0f7e4',
       fontStyle: 'bold'
@@ -111,7 +111,7 @@ export class HudScene extends Phaser.Scene {
       .setDepth(21);
     this.hudStatus = this.add
       .text(GAME_WIDTH - sidePad, secondRowY - uiPx(2), 'Buffs: —', {
-        fontFamily: 'Arial',
+        fontFamily: 'Aquire',
         fontSize: uiFont(12),
         color: '#b5d0a0'
       })
@@ -146,7 +146,7 @@ export class HudScene extends Phaser.Scene {
     if (this.mode === 'offline') {
       this.statusBadge = this.add
         .text(GAME_WIDTH / 2, secondRowY, 'OFFLINE', {
-          fontFamily: 'Arial',
+          fontFamily: 'Aquire',
           fontSize: uiFont(11),
           fontStyle: 'bold',
           color: '#ff9944'
@@ -156,7 +156,7 @@ export class HudScene extends Phaser.Scene {
     } else if (this.mode === 'replay') {
       this.statusBadge = this.add
         .text(GAME_WIDTH / 2, secondRowY, 'REPLAY', {
-          fontFamily: 'Arial',
+          fontFamily: 'Aquire',
           fontSize: uiFont(11),
           fontStyle: 'bold',
           color: '#ff4d4d'
@@ -167,7 +167,7 @@ export class HudScene extends Phaser.Scene {
 
     this.fpsText = this.add
       .text(0, secondRowY, '', {
-        fontFamily: 'Arial',
+        fontFamily: 'Aquire',
         fontSize: uiFont(11),
         fontStyle: 'bold',
         color: '#8cc7ff'

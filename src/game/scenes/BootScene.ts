@@ -83,7 +83,7 @@ export class BootScene extends Phaser.Scene {
     const overlay = this.add.rectangle(cx, cy, GAME_WIDTH, GAME_HEIGHT, 0x0b1426, 1);
     const title = this.add
       .text(cx, cy - 36, 'Carregando...', {
-        fontFamily: 'Arial',
+        fontFamily: 'Aquire',
         fontSize: '18px',
         fontStyle: 'bold',
         color: '#ddecc8'
@@ -97,7 +97,7 @@ export class BootScene extends Phaser.Scene {
       .setOrigin(0, 0.5);
     const percent = this.add
       .text(cx, cy + 22, '0%', {
-        fontFamily: 'Arial',
+        fontFamily: 'Aquire',
         fontSize: '12px',
         color: '#cfe7b8'
       })
