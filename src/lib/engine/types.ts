@@ -142,6 +142,7 @@ export type EngineFrame = {
 		y: number;
 		lives: number;
 		shieldActive: boolean;
+		shieldBlink: boolean;
 		invincible: boolean;
 		tripleShotActive: boolean;
 		fiveShotActive: boolean;
@@ -153,6 +154,8 @@ export type EngineFrame = {
 		bossVariant?: number;
 		x: number;
 		y: number;
+		vx: number;
+		vy: number;
 		hp: number;
 		maxHp: number;
 		warning?: boolean;

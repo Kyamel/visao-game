@@ -47,7 +47,8 @@ export const ENEMY_FAST_BULLET_WARNING_TICKS = 24;           // ticks de aviso a
 // Power-ups
 export const POWERUP_R  = 16;
 export const POWERUP_VY = (65 * FEEL_SCALE) / TICK_RATE;    // px/tick — cai para baixo
-export const POWERUP_DURATION = 600	;                        // ticks = 12 s
+export const POWERUP_DURATION = 600	;                        // ticks = 10 s
+export const SHIELD_DURATION = 420;                          // ticks = 7 s
 export const FIVE_SHOT_DURATION = Math.max(1, Math.round(POWERUP_DURATION / 2));
 
 // Invencibilidade após dano (ticks)
@@ -85,13 +86,15 @@ export const BOSS_WANDER_SEG_TICKS = Math.round(TICK_RATE * 1.6);
 
 // Kamikaze
 export const KAMIKAZE_MIN_SCORE = 12000;
-export const KAMIKAZE_AIM_TICKS = Math.round(TICK_RATE * 2);
-export const KAMIKAZE_LOCK_TICKS = Math.round(TICK_RATE * 1);
-export const KAMIKAZE_SPEED = 520 * FEEL_SCALE;            // px/s
+export const KAMIKAZE_AIM_TICKS = Math.round(TICK_RATE * 1.5);
+export const KAMIKAZE_LOCK_TICKS = Math.round(TICK_RATE * 0.5);
+export const KAMIKAZE_SPEED = 700 * FEEL_SCALE;            // px/s
 export const KAMIKAZE_OFFSCREEN = 60;
 export const KAMIKAZE_WARNING_MARGIN = 24;
-export const KAMIKAZE_INTERVAL_MIN_TICKS = Math.round(TICK_RATE * 6);
+export const KAMIKAZE_INTERVAL_MIN_TICKS = Math.round(TICK_RATE * 4);
 export const KAMIKAZE_INTERVAL_MAX_TICKS = Math.round(TICK_RATE * 10);
+export const KAMIKAZE_INTERVAL_M_SCALE = 0.45;             // acelera com dificuldade
+export const KAMIKAZE_INTERVAL_FLOOR_TICKS = Math.round(TICK_RATE * 1.8);
 
 // Spawn de inimigos regulares — dificuldade dinâmica
 export const SPAWN_INTERVAL_MS_MIN  = scaleMs(600);         // intervalo mínimo entre spawns (ms)

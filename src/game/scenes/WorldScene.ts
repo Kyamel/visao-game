@@ -214,12 +214,13 @@ export class WorldScene extends Phaser.Scene {
       rotation = -Math.PI / 2;
     }
 
-    const blinkOn = warning.locked ? true : Math.floor(frame.tick / 6) % 2 === 0;
+    const pulse = warning.locked ? 1 : 0.55 + 0.45 * Math.sin(frame.tick / 4);
+    const alpha = warning.locked ? 1 : 0.4 + 0.5 * pulse;
     this.kamikazeWarning
       .setPosition(x, y)
       .setRotation(rotation)
-      .setVisible(blinkOn)
-      .setAlpha(warning.locked ? 1 : 0.75);
+      .setVisible(true)
+      .setAlpha(alpha);
   }
 
   public spawnEnemyScorePopup(points: number, x: number, y: number) {

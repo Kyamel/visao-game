@@ -69,7 +69,10 @@ import {
 	KAMIKAZE_WARNING_MARGIN,
 	KAMIKAZE_INTERVAL_MIN_TICKS,
 	KAMIKAZE_INTERVAL_MAX_TICKS,
+	KAMIKAZE_INTERVAL_M_SCALE,
+	KAMIKAZE_INTERVAL_FLOOR_TICKS,
 	bossScoreForAppearance,
+	SHIELD_DURATION,
 	ENEMY_OFFSCREEN_Y,
 	ENEMY_OFFSCREEN_X,
 	BULLET_OFFSCREEN,
@@ -127,6 +130,7 @@ function getScratch(world: WorldState): StepScratch {
 			y: 0,
 			lives: 0,
 			shieldActive: false,
+			shieldBlink: false,
 			invincible: false,
 			tripleShotActive: false,
 			fiveShotActive: false,
@@ -620,16 +624,24 @@ function stepKamikaze(world: WorldState, events: EngineEvent[]): void {
 		if (world.tick >= warning.spawnTick) {
 			spawnKamikaze(world, warning.edge, warning.coord);
 			world.kamikazeWarning = null;
-			world.nextKamikazeTick =
-				world.tick +
-				rngInt(world.rng, KAMIKAZE_INTERVAL_MIN_TICKS, KAMIKAZE_INTERVAL_MAX_TICKS);
+			const elapsedSec = world.tick / TICK_RATE;
+			const m = getDifficultyMultiplier(elapsedSec);
+			const scale = Math.max(1, m * KAMIKAZE_INTERVAL_M_SCALE);
+			const minTicks = Math.max(
+				KAMIKAZE_INTERVAL_FLOOR_TICKS,
+				Math.round(KAMIKAZE_INTERVAL_MIN_TICKS / scale)
+			);
+			const maxTicks = Math.max(
+				minTicks + 1,
+				Math.round(KAMIKAZE_INTERVAL_MAX_TICKS / scale)
+			);
+			world.nextKamikazeTick = world.tick + rngInt(world.rng, minTicks, maxTicks);
 			events.push({ kind: EngineEventKind.KamikazeSpawned });
 		}
 		return;
 	}
 
 	if (world.tick < world.nextKamikazeTick) return;
-	if (world.enemies.some((e) => e.kind === EnemyKind.Kamikaze)) return;
 
 	const edgeIndex = rngInt(world.rng, 0, 3);
 	const edge: KamikazeEdge =
@@ -747,7 +759,10 @@ function applyDamageToPlayer(world: WorldState, amount: number, events: EngineEv
 }
 
 function applyPowerUp(world: WorldState, kind: PowerUpKind): void {
-	const duration = kind === PowerUpKind.FiveShot ? FIVE_SHOT_DURATION : POWERUP_DURATION;
+	const duration =
+		kind === PowerUpKind.Shield ? SHIELD_DURATION :
+		kind === PowerUpKind.FiveShot ? FIVE_SHOT_DURATION :
+		POWERUP_DURATION;
 	const until = world.tick + duration;
 	if (kind === PowerUpKind.Shield)       world.player.shieldUntilTick       = until;
 	else if (kind === PowerUpKind.TripleShot) {
@@ -799,6 +814,9 @@ function buildFrame(world: WorldState, scratch: StepScratch): EngineFrame {
 	player.y = world.player.y;
 	player.lives = world.player.lives;
 	player.shieldActive = world.player.shieldUntilTick > world.tick;
+	player.shieldBlink =
+		world.player.shieldUntilTick > world.tick &&
+		world.player.shieldUntilTick - world.tick <= TICK_RATE;
 	player.invincible = world.player.invincibleUntilTick > world.tick;
 	player.tripleShotActive = world.player.tripleShotUntilTick > world.tick;
 	player.fiveShotActive = world.player.fiveShotUntilTick > world.tick;
@@ -814,6 +832,8 @@ function buildFrame(world: WorldState, scratch: StepScratch): EngineFrame {
 				kind: EnemyKind.Fighter,
 				x: 0,
 				y: 0,
+				vx: 0,
+				vy: 0,
 				hp: 0,
 				maxHp: 0
 			};
@@ -824,6 +844,8 @@ function buildFrame(world: WorldState, scratch: StepScratch): EngineFrame {
 		out.bossVariant = e.bossVariant;
 		out.x = e.x;
 		out.y = e.y;
+		out.vx = e.vx;
+		out.vy = e.vy;
 		out.hp = e.hp;
 		out.maxHp = e.maxHp;
 		const warning =

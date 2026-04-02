@@ -59,6 +59,16 @@ export class PlayerRenderer {
     this.updateAnimation(animTick, frame.x);
     this.sprite.setPosition(frame.x, frame.y);
     this.shield.setPosition(frame.x, frame.y).setVisible(frame.shieldActive);
+    if (frame.shieldActive) {
+      if (frame.shieldBlink) {
+        const blinkOn = tick % 6 < 3;
+        this.shield.setAlpha(blinkOn ? 0.95 : 0.2);
+      } else {
+        this.shield.setAlpha(0.8);
+      }
+    } else {
+      this.shield.setAlpha(0);
+    }
 
     if (frame.invincible) {
       const blinkOn = tick % this.options.invincibleBlinkTicks < this.options.invincibleBlinkTicks / 2;

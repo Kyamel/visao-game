@@ -409,7 +409,10 @@ export class GameScene extends Phaser.Scene {
         break;
 
       case EngineEventKind.KamikazeSpawned:
-        this.sound.play('kamikazeFlyby', { volume: 0.35 * this.sfxVolume });
+        this.sound.play('kamikazeFlyby', {
+          volume: 0.5 * this.sfxVolume,
+          rate: 1.12
+        });
         break;
     }
   }
