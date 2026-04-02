@@ -88,8 +88,15 @@ export class HudScene extends Phaser.Scene {
 
     this.add
       .rectangle(GAME_WIDTH / 2, panelY, GAME_WIDTH - sidePad, panelH, 0x0b1426, 1)
-      .setStrokeStyle(1, 0x8db34b, 1)
+      .setFillStyle(0x0b1426, 1)
+      .setAlpha(0.4)
       .setDepth(20);
+
+    this.add
+      .rectangle(GAME_WIDTH / 2, panelY, GAME_WIDTH - sidePad, panelH, 0x0b1426, 1)
+      .setStrokeStyle(1, 0x8db34b, 1)
+      .setFillStyle(0x000000, 0)
+      .setDepth(21);  // sem preenchimento
 
     this.hudScore = this.add.text(sidePad, topY, 'Score: 0', textStyle).setDepth(21);
     this.hudLives = this.add
