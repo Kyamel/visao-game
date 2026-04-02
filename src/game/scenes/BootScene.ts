@@ -62,6 +62,8 @@ export class BootScene extends Phaser.Scene {
     this.load.audio(AudioKey.KamikazeSiren, assetUrl('audio/kamikaze_siren.wav'));
     this.load.audio(AudioKey.KamikazeFlyby, assetUrl('audio/kamikaze_flyby.wav'));
     this.load.audio(AudioKey.KamikazeExplode, assetUrl('audio/kamikaze_explode.wav'));
+    this.load.audio(AudioKey.RailgunCharge, assetUrl('audio/railgun_charge.wav'));
+    this.load.audio(AudioKey.RailgunFire, assetUrl('audio/railgun_fire.wav'));
 
     // opcional, se existir
     this.load.image(ImageKey.Logo, assetUrl('visao/logo.png'));

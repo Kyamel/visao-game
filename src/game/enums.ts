@@ -51,7 +51,9 @@ export enum AudioKey {
   BossIntro = 'boss',
   KamikazeSiren = 'kamikazeSiren',
   KamikazeFlyby = 'kamikazeFlyby',
-  KamikazeExplode = 'kamikazeExplode'
+  KamikazeExplode = 'kamikazeExplode',
+  RailgunCharge = 'railgunCharge',
+  RailgunFire = 'railgunFire'
 }
 
 export enum ImageKey {
