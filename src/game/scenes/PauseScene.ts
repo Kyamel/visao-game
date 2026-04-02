@@ -7,6 +7,8 @@ export type PauseSceneFlags = {
   showFps: boolean;
   musicVolume: number;
   sfxVolume: number;
+  debugInvincible: boolean;
+  debugRunInvalid: boolean;
 };
 
 export type PauseSceneData = {
@@ -14,6 +16,7 @@ export type PauseSceneData = {
   onTogglePause?: () => void;
   onToggleCollision?: () => void;
   onToggleFps?: () => void;
+  onToggleDebugInvincible?: () => void;
   onSetMusicVolume?: (value: number) => void;
   onSetSfxVolume?: (value: number) => void;
 };
@@ -22,6 +25,8 @@ export class PauseScene extends Phaser.Scene {
   private sceneData: PauseSceneData = {};
   private pauseHitboxLabel?: Phaser.GameObjects.Text;
   private pauseFpsLabel?: Phaser.GameObjects.Text;
+  private pauseDebugLabel?: Phaser.GameObjects.Text;
+  private pauseDebugNote?: Phaser.GameObjects.Text;
   private musicSlider?: {
     label: Phaser.GameObjects.Text;
     track: Phaser.GameObjects.Rectangle;
@@ -203,6 +208,7 @@ export class PauseScene extends Phaser.Scene {
     const sliderGap = uiPx(46);
     const btnStartY = sliderStartY + sliderGap * 2 + uiPx(8);
     const btnGap = uiPx(12);
+    const btnStep = uiPx(38) + btnGap;
 
     const musicSlider = makeSlider(
       sliderStartY,
@@ -225,15 +231,37 @@ export class PauseScene extends Phaser.Scene {
       this.sceneData.onToggleCollision?.();
       this.refreshLabels();
     });
-    const fpsBtn = makeButton(btnStartY + uiPx(38) + btnGap, this.getFpsLabel(), () => {
+    const fpsBtn = makeButton(btnStartY + btnStep, this.getFpsLabel(), () => {
       this.sceneData.onToggleFps?.();
       this.refreshLabels();
     });
+    const debugBtn = this.sceneData.onToggleDebugInvincible
+      ? makeButton(btnStartY + btnStep * 2, this.getDebugLabel(), () => {
+          this.sceneData.onToggleDebugInvincible?.();
+          this.refreshLabels();
+        })
+      : null;
+
+    let debugNote: Phaser.GameObjects.Text | undefined;
+    if (debugBtn) {
+      debugNote = this.add
+        .text(cx, debugBtn.btnLabel.y + uiPx(24), this.getDebugNote(), {
+          fontFamily: 'Aquire',
+          fontSize: uiFont(11),
+          color: '#ff9944',
+          align: 'center',
+          wordWrap: { width: uiPx(240) }
+        })
+        .setOrigin(0.5, 0.0)
+        .setDepth(42);
+    }
 
     this.musicSlider = musicSlider;
     this.sfxSlider = sfxSlider;
     this.pauseHitboxLabel = hitboxBtn.btnLabel;
     this.pauseFpsLabel = fpsBtn.btnLabel;
+    this.pauseDebugLabel = debugBtn?.btnLabel;
+    this.pauseDebugNote = debugNote;
 
     this.add
       .container(0, 0, [
@@ -254,7 +282,11 @@ export class PauseScene extends Phaser.Scene {
         hitboxBtn.btnZone,
         fpsBtn.btnBg,
         fpsBtn.btnLabel,
-        fpsBtn.btnZone
+        fpsBtn.btnZone,
+        ...(debugBtn
+          ? [debugBtn.btnBg, debugBtn.btnLabel, debugBtn.btnZone]
+          : []),
+        ...(debugNote ? [debugNote] : [])
       ])
       .setDepth(40);
   }
@@ -269,6 +301,14 @@ export class PauseScene extends Phaser.Scene {
       this.pauseFpsLabel.setText(this.getFpsLabel());
       this.pauseFpsLabel.setOrigin(0.5);
     }
+    if (this.pauseDebugLabel) {
+      this.pauseDebugLabel.setText(this.getDebugLabel());
+      this.pauseDebugLabel.setOrigin(0.5);
+    }
+    if (this.pauseDebugNote) {
+      this.pauseDebugNote.setText(this.getDebugNote());
+      this.pauseDebugNote.setOrigin(0.5, 0.0);
+    }
   }
 
   private getFlags(): PauseSceneFlags {
@@ -276,7 +316,9 @@ export class PauseScene extends Phaser.Scene {
       showCollisionDebug: false,
       showFps: false,
       musicVolume: 0.22,
-      sfxVolume: 1
+      sfxVolume: 1,
+      debugInvincible: false,
+      debugRunInvalid: false
     };
   }
 
@@ -288,6 +330,19 @@ export class PauseScene extends Phaser.Scene {
   private getFpsLabel() {
     const { showFps } = this.getFlags();
     return showFps ? 'FPS: ON' : 'FPS: OFF';
+  }
+
+  private getDebugLabel() {
+    const { debugInvincible } = this.getFlags();
+    return debugInvincible ? 'Debug: ON (invencivel)' : 'Debug: OFF';
+  }
+
+  private getDebugNote() {
+    const { debugInvincible, debugRunInvalid } = this.getFlags();
+    if (debugInvincible || debugRunInvalid) {
+      return 'Debugger ativo: run invalida. Score nao vai pro leaderboard.';
+    }
+    return 'Feature de debugger: ativa invencivel e invalida a run.';
   }
 
   private getMusicVolume() {

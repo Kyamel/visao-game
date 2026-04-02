@@ -34,7 +34,11 @@
       const { createGameRunner } = await import('../../../game/runtime/createGameRunner');
       gameHandle = await createGameRunner(container!, {
         onGameOver: (data) => {
-          gameOverIsPersonalBest = updateLocalBestScore(data.score);
+          if (data.invalidRun) {
+            gameOverIsPersonalBest = false;
+          } else {
+            gameOverIsPersonalBest = updateLocalBestScore(data.score);
+          }
           gameOverData = data;
         }
       });

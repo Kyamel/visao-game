@@ -50,10 +50,15 @@
   let submitResult = $state<SubmitRunResponse['result'] | null>(null);
   let resolvedPlayerId = $state<string | null>(null);
   let verifyEmail = $state(storedPlayer.email);
+  let isInvalidRun = $state(false);
 
   const verifyVisible = $derived(
     !!submitResult && !submitResult.verified && !!playerEmail.trim() && !verifySent
   );
+
+  $effect(() => {
+    isInvalidRun = data.invalidRun === true;
+  });
 
   async function handleSubmit() {
     const name = playerName.trim();
@@ -166,7 +171,14 @@
 
     <hr />
 
-    {#if !submitResult}
+    {#if isInvalidRun}
+      <div class="form-section">
+        <p class="section-title">Run invalida</p>
+        <p class="error">
+          Debugger ativo — score não será enviado ao leaderboard.
+        </p>
+      </div>
+    {:else if !submitResult}
       <div class="form-section">
         <p class="section-title">Salvar score</p>
 

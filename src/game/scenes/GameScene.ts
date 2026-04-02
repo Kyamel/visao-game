@@ -63,6 +63,8 @@ export class GameScene extends Phaser.Scene {
   private showCollisionDebug = false;
   private musicVolume = 0.22;
   private sfxVolume = 1;
+  private debugInvincible = false;
+  private debugRunInvalid = false;
 
   // Input
   private cursors!: Phaser.Types.Input.Keyboard.CursorKeys;
@@ -214,6 +216,10 @@ export class GameScene extends Phaser.Scene {
       };
 
       this.session = createEngineSession(ctx);
+      this.debugInvincible = false;
+      this.debugRunInvalid = false;
+      this.registry.set('__debugRun', false);
+      this.session.setDebugInvincible(false);
 
       this.isWaitingForRun = false;
       this.isGameOver = false;
@@ -290,7 +296,9 @@ export class GameScene extends Phaser.Scene {
           showCollisionDebug: this.showCollisionDebug,
           showFps: this.showFps,
           musicVolume: this.musicVolume,
-          sfxVolume: this.sfxVolume
+          sfxVolume: this.sfxVolume,
+          debugInvincible: this.debugInvincible,
+          debugRunInvalid: this.debugRunInvalid
         }),
         onTogglePause: () => this.togglePause(),
         onToggleCollision: () => {
@@ -305,6 +313,10 @@ export class GameScene extends Phaser.Scene {
           this.registry.set('__showFps', this.showFps);
           writePersistedBool(LS_FPS_KEY, this.showFps);
           this.hudScene?.setShowFps(this.showFps);
+          this.getPauseScene()?.refreshLabels();
+        },
+        onToggleDebugInvincible: () => {
+          this.toggleDebugInvincible();
           this.getPauseScene()?.refreshLabels();
         },
         onSetMusicVolume: (value: number) => {
@@ -330,6 +342,16 @@ export class GameScene extends Phaser.Scene {
     return scene ?? null;
   }
 
+  private toggleDebugInvincible() {
+    const next = !this.debugInvincible;
+    this.debugInvincible = next;
+    if (next) {
+      this.debugRunInvalid = true;
+      this.registry.set('__debugRun', true);
+    }
+    this.session?.setDebugInvincible(next);
+  }
+
   // Input
 
   private readButtons(): number {
@@ -352,6 +374,7 @@ export class GameScene extends Phaser.Scene {
     if (frame.player.tripleShotActive) buffs.push('tiro 3×');
     if (frame.player.fiveShotActive) buffs.push('tiro 5×');
     if (frame.player.tripleScoreActive) buffs.push('score 3×');
+    if (this.debugRunInvalid) buffs.push('DEBUG');
     const status = `Buffs: ${buffs.length ? buffs.join(' · ') : '—'}`;
     const boss = frame.enemies.find((e) => e.kind === EnemyKind.Boss);
     const tickRate = this.runMeta?.tickRate ?? TICK_RATE;
@@ -490,10 +513,12 @@ export class GameScene extends Phaser.Scene {
       submitToken: this.runMeta.submitToken,
       inputs: this.session.getInputLog(),
       finalTick: this.session.getTick(),
-      endReason
+      endReason,
+      invalidRun: this.debugRunInvalid,
+      invalidReason: this.debugRunInvalid ? 'Modo debugger ativo' : undefined
     };
 
-    if (isOffline) {
+    if (isOffline && !this.debugRunInvalid) {
       saveOfflineReplay({
         id: this.runMeta.runId,
         createdAt: new Date().toISOString(),

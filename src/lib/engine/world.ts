@@ -37,6 +37,7 @@ export function createInitialWorld(seed: string): WorldState {
 		bossCount: 0,
 		nextKamikazeTick: TICK_RATE * 4,
 		nextRailgunTick: TICK_RATE * 6,
+		debugInvincible: false,
 
 		player: initialPlayer(),
 		enemies: [],
@@ -67,6 +68,7 @@ export function snapshotWorld(world: WorldState): WorldState {
 		bossCount: world.bossCount,
 		nextKamikazeTick: world.nextKamikazeTick,
 		nextRailgunTick: world.nextRailgunTick,
+		debugInvincible: world.debugInvincible,
 
 		player: { ...world.player },
 		enemies: world.enemies.map((e) => ({ ...e })),

@@ -36,6 +36,9 @@ export type EngineSession = {
 
 	/** Retorna o log de inputs registrado até agora */
 	getInputLog: () => InputFrame[];
+
+	/** Liga/desliga invencibilidade de debug (invalida a run no cliente) */
+	setDebugInvincible: (enabled: boolean) => void;
 };
 
 export function createEngineSession(ctx: RunContext): EngineSession {
@@ -71,6 +74,10 @@ export function createEngineSession(ctx: RunContext): EngineSession {
 
 		getInputLog(): InputFrame[] {
 			return inputLog;
+		},
+
+		setDebugInvincible(enabled: boolean): void {
+			world.debugInvincible = enabled;
 		}
 	};
 }

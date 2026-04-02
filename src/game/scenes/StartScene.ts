@@ -25,7 +25,8 @@ export class StartScene extends Phaser.Scene {
       .tileSprite(GAME_WIDTH / 2, GAME_HEIGHT / 2, GAME_WIDTH, GAME_HEIGHT, 'starfield')
       .setAlpha(0.92);
 
-    this.add.rectangle(GAME_WIDTH / 2, GAME_HEIGHT / 2, GAME_WIDTH, GAME_HEIGHT, 0x040a14, 0.22);
+    this.add
+      .rectangle(GAME_WIDTH / 2, GAME_HEIGHT / 2, GAME_WIDTH, GAME_HEIGHT, 0x040a14, 0.22);
 
     if (this.textures.exists('logo')) {
       this.add
@@ -60,6 +61,7 @@ export class StartScene extends Phaser.Scene {
     gfx.fillRoundedRect(cardX, cardY, cardW, cardH, uiPx(14));
     gfx.lineStyle(1, 0x8db34b, 1);
     gfx.strokeRoundedRect(cardX, cardY, cardW, cardH, uiPx(14));
+    gfx.setAlpha(0.4);
 
     const iStyle: Phaser.Types.GameObjects.Text.TextStyle = {
       fontFamily: 'Aquire',

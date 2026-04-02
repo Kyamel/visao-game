@@ -27,6 +27,8 @@ export interface GameOverData {
   inputs: InputFrame[];
   finalTick: number;
   endReason: RunEndReason;
+  invalidRun?: boolean;
+  invalidReason?: string;
 }
 
 export interface GameHostCallbacks {

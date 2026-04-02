@@ -58,6 +58,7 @@ export class PlayerRenderer {
     const animTick = tick * this.options.animTickScale;
     this.updateAnimation(animTick, frame.x);
     this.sprite.setPosition(frame.x, frame.y);
+    this.sprite.setAlpha(frame.debugInvincible ? 0.55 : 1);
     this.shield.setPosition(frame.x, frame.y).setVisible(frame.shieldActive);
     if (frame.shieldActive) {
       if (frame.shieldBlink) {

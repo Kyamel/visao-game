@@ -17,9 +17,10 @@ export class GameOverScene extends Phaser.Scene {
     const panelH = uiPx(360);
     const panelX = cx - panelW / 2;
     const panelY = cy - panelH / 2;
+    const isInvalid = data.invalidRun === true;
     const isOffline =
-      this.registry.get('__offline') === true || data.runId.startsWith('offline-');
-    const isPersonalBest = updateLocalBestScore(score, { offline: isOffline });
+      isInvalid || this.registry.get('__offline') === true || data.runId.startsWith('offline-');
+    const isPersonalBest = isInvalid ? false : updateLocalBestScore(score, { offline: isOffline });
 
     this.add
       .tileSprite(GAME_WIDTH / 2, GAME_HEIGHT / 2, GAME_WIDTH, GAME_HEIGHT, 'starfield');
@@ -84,9 +85,11 @@ export class GameOverScene extends Phaser.Scene {
       .text(
         cx,
         panelY + uiPx(214),
-        isOffline
-          ? 'Modo offline — score não enviado ao servidor.'
-          : 'No app com Svelte, o envio de score aparece como overlay HTML.',
+        isInvalid
+          ? 'Debugger ativo — run invalida e score fora do leaderboard.'
+          : isOffline
+            ? 'Modo offline — score não enviado ao servidor.'
+            : 'No app com Svelte, o envio de score aparece como overlay HTML.',
         {
           fontFamily: 'Aquire',
           fontSize: uiFont(13),

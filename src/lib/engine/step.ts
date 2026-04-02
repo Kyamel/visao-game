@@ -143,6 +143,7 @@ function getScratch(world: WorldState): StepScratch {
 			lives: 0,
 			shieldActive: false,
 			shieldBlink: false,
+			debugInvincible: false,
 			invincible: false,
 			tripleShotActive: false,
 			fiveShotActive: false,
@@ -246,7 +247,8 @@ function enemyRadius(kind: EnemyKind): number {
 }
 
 function isPlayerProtected(world: WorldState): boolean {
-	return world.player.shieldUntilTick > world.tick ||
+	return world.debugInvincible ||
+		world.player.shieldUntilTick > world.tick ||
 		world.player.invincibleUntilTick > world.tick;
 }
 
@@ -1000,6 +1002,7 @@ function buildFrame(world: WorldState, scratch: StepScratch): EngineFrame {
 	player.shieldBlink =
 		world.player.shieldUntilTick > world.tick &&
 		world.player.shieldUntilTick - world.tick <= TICK_RATE;
+	player.debugInvincible = world.debugInvincible;
 	player.invincible = world.player.invincibleUntilTick > world.tick;
 	player.tripleShotActive = world.player.tripleShotUntilTick > world.tick;
 	player.fiveShotActive = world.player.fiveShotUntilTick > world.tick;

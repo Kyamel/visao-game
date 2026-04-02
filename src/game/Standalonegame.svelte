@@ -39,7 +39,11 @@
   }
 
   function onGameOver(data: GameOverData) {
-    gameOverIsPersonalBest = updateLocalBestScore(data.score, { offline });
+    if (data.invalidRun) {
+      gameOverIsPersonalBest = false;
+    } else {
+      gameOverIsPersonalBest = updateLocalBestScore(data.score, { offline });
+    }
     gameOverData = data;
   }
 

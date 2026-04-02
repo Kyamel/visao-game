@@ -127,6 +127,7 @@ export type WorldState = {
 	bossCount: number; // quantos bosses já spawnaram nesta run
 	nextKamikazeTick: number;
 	nextRailgunTick: number;
+	debugInvincible: boolean;
 
 	player: PlayerState;
 	enemies: EnemyState[];
@@ -156,6 +157,7 @@ export type EngineFrame = {
 		lives: number;
 		shieldActive: boolean;
 		shieldBlink: boolean;
+		debugInvincible: boolean;
 		invincible: boolean;
 		tripleShotActive: boolean;
 		fiveShotActive: boolean;
