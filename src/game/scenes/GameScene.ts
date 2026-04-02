@@ -8,6 +8,7 @@ import Phaser from 'phaser';
 import { GAME_WIDTH, GAME_HEIGHT } from '../config';
 import { createEngineSession } from '$lib/engine/session';
 import { InputBits, EnemyKind, EngineEventKind, EndReason } from '$lib/engine/types';
+import { AudioKey } from '../enums';
 import type { EngineSession } from '$lib/engine/session';
 import type { EngineFrame, EngineEvent, RunContext } from '$lib/engine/types';
 import {
@@ -416,33 +417,33 @@ export class GameScene extends Phaser.Scene {
     switch (ev.kind) {
       case EngineEventKind.Shot:
         if (ev.source === 'enemy') {
-          const key = ev.fast ? 'enemyShootFast' : 'enemyShoot';
+          const key = ev.fast ? AudioKey.EnemyShootFast : AudioKey.EnemyShoot;
           const base = ev.fast ? 0.22 : 0.16;
           this.sound.play(key, { volume: base * this.sfxVolume });
         } else {
-          this.sound.play('shoot', { volume: 0.12 * this.sfxVolume });
+          this.sound.play(AudioKey.Shoot, { volume: 0.12 * this.sfxVolume });
         }
         break;
 
       case EngineEventKind.PlayerHit:
-        this.sound.play('hit', { volume: 0.22 * this.sfxVolume });
+        this.sound.play(AudioKey.Hit, { volume: 0.22 * this.sfxVolume });
         this.cameras.main.shake(90, 0.007);
         break;
 
       case EngineEventKind.EnemyHit:
         if (ev.enemyKind === EnemyKind.Asteroid) {
-          this.sound.play('meteorHit', { volume: 0.2 * this.sfxVolume });
+          this.sound.play(AudioKey.MeteorHit, { volume: 0.2 * this.sfxVolume });
         }
         break;
 
       case EngineEventKind.EnemyDestroyed: {
         if (ev.enemyKind === EnemyKind.Asteroid) {
-          this.sound.play('meteorExplode', { volume: 0.3 * this.sfxVolume });
+          this.sound.play(AudioKey.MeteorExplode, { volume: 0.3 * this.sfxVolume });
         } else if (ev.enemyKind === EnemyKind.Kamikaze) {
-          this.sound.play('kamikazeExplode', { volume: 0.28 * this.sfxVolume });
+          this.sound.play(AudioKey.KamikazeExplode, { volume: 0.28 * this.sfxVolume });
         } else {
           const base = ev.enemyKind === EnemyKind.Boss ? 0.38 : 0.22;
-          this.sound.play('explosion', { volume: base * this.sfxVolume });
+          this.sound.play(AudioKey.Explosion, { volume: base * this.sfxVolume });
         }
         this.worldScene?.spawnEnemyExplosion(ev.enemyKind, ev.x, ev.y);
         if (ev.points > 0) {
@@ -452,11 +453,11 @@ export class GameScene extends Phaser.Scene {
       }
 
       case EngineEventKind.PowerupCollected:
-        this.sound.play('pickup', { volume: 0.2 * this.sfxVolume });
+        this.sound.play(AudioKey.Pickup, { volume: 0.2 * this.sfxVolume });
         break;
 
       case EngineEventKind.BossSpawned:
-        this.sound.play('boss', { volume: 0.24 * this.sfxVolume });
+        this.sound.play(AudioKey.BossIntro, { volume: 0.24 * this.sfxVolume });
         break;
 
       case EngineEventKind.KamikazeWarning:
@@ -465,20 +466,20 @@ export class GameScene extends Phaser.Scene {
 
       case EngineEventKind.KamikazeSpawned:
         this.stopKamikazeCharge();
-        this.sound.play('kamikazeFlyby', {
+        this.sound.play(AudioKey.KamikazeFlyby, {
           volume: 0.5 * this.sfxVolume,
           rate: 1.12
         });
         break;
 
       case EngineEventKind.RailgunCharge:
-        this.sound.play('railgunCharge', {
+        this.sound.play(AudioKey.RailgunCharge, {
           volume: 0.32 * this.sfxVolume
         });
         break;
 
       case EngineEventKind.RailgunFire:
-        this.sound.play('railgunFire', {
+        this.sound.play(AudioKey.RailgunFire, {
           volume: 0.34 * this.sfxVolume
         });
         break;
