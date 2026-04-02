@@ -35,13 +35,13 @@ export class JoystickScene extends Phaser.Scene {
     this.joystickBase = this.add
       .image(0, 0, TextureKey.Joystick)
       .setDisplaySize(baseSize, baseSize)
-      .setAlpha(0.7)
+      .setAlpha(1)
       .setDepth(23)
       .setVisible(false);
 
     this.joystickKnob = this.add
-      .circle(0, 0, uiPx(14), 0xffffff, 0.75)
-      .setStrokeStyle(2, 0xb8de6b, 0.8)
+      .circle(0, 0, uiPx(14), 0xffffff, 1)
+      .setStrokeStyle(2, 0xb8de6b, 1)
       .setDepth(24)
       .setVisible(false);
 

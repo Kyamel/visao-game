@@ -49,7 +49,6 @@ export class WorldScene extends Phaser.Scene {
   create() {
     this.stars = this.add
       .tileSprite(GAME_WIDTH / 2, GAME_HEIGHT / 2, GAME_WIDTH, GAME_HEIGHT, TextureKey.Starfield)
-      .setAlpha(0.92)
       .setDepth(0);
 
     this.playerRenderer = new PlayerRenderer(this);
@@ -144,10 +143,9 @@ export class WorldScene extends Phaser.Scene {
 
   public spawnEnemyExplosion(kind: EnemyKind, x: number, y: number) {
     const r = kind === EnemyKind.Boss ? 32 : 16;
-    const circle = this.add.circle(x, y, r, 0xff83cf, 0.8).setDepth(20);
+    const circle = this.add.circle(x, y, r, 0xff83cf, 1).setDepth(20);
     this.tweens.add({
       targets: circle,
-      alpha: 0,
       scaleX: 2.5,
       scaleY: 2.5,
       duration: 220,

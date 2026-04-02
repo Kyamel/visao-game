@@ -239,7 +239,7 @@ export class ReplayScene extends Phaser.Scene {
     const buttonH = uiPx(52);
     const buttonY = cy + uiPx(78);
 
-    this.add.rectangle(cx, cy, panelW, panelH, 0x07111f, 0.92).setDepth(50);
+    this.add.rectangle(cx, cy, panelW, panelH, 0x07111f, 1).setDepth(50);
 
     this.add
       .text(cx, cy - uiPx(72), 'FIM DO REPLAY', {

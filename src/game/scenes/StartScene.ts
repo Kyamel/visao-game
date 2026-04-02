@@ -56,9 +56,9 @@ export class StartScene extends Phaser.Scene {
     const cardX = contentSide;
 
     const gfx = this.add.graphics();
-    gfx.fillStyle(0xffffff, 0.04);
+    gfx.fillStyle(0x0b1426, 1);
     gfx.fillRoundedRect(cardX, cardY, cardW, cardH, uiPx(14));
-    gfx.lineStyle(1, 0x8db34b, 0.18);
+    gfx.lineStyle(1, 0x8db34b, 1);
     gfx.strokeRoundedRect(cardX, cardY, cardW, cardH, uiPx(14));
 
     const iStyle: Phaser.Types.GameObjects.Text.TextStyle = {

@@ -80,7 +80,7 @@ export class BootScene extends Phaser.Scene {
     const barW = 220;
     const barH = 12;
 
-    const overlay = this.add.rectangle(cx, cy, GAME_WIDTH, GAME_HEIGHT, 0x040a14, 0.92);
+    const overlay = this.add.rectangle(cx, cy, GAME_WIDTH, GAME_HEIGHT, 0x0b1426, 1);
     const title = this.add
       .text(cx, cy - 36, 'Carregando...', {
         fontFamily: 'Arial',
@@ -90,10 +90,10 @@ export class BootScene extends Phaser.Scene {
       })
       .setOrigin(0.5);
     const barBg = this.add
-      .rectangle(cx, cy, barW, barH, 0x0b1426, 0.95)
-      .setStrokeStyle(1, 0x8db34b, 0.35);
+      .rectangle(cx, cy, barW, barH, 0x0b1426, 1)
+      .setStrokeStyle(1, 0x8db34b, 1);
     const barFill = this.add
-      .rectangle(cx - barW / 2, cy, 0, barH, 0x8db34b, 0.8)
+      .rectangle(cx - barW / 2, cy, 0, barH, 0x8db34b, 1)
       .setOrigin(0, 0.5);
     const percent = this.add
       .text(cx, cy + 22, '0%', {

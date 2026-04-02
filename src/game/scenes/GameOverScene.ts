@@ -22,16 +22,15 @@ export class GameOverScene extends Phaser.Scene {
     const isPersonalBest = updateLocalBestScore(score, { offline: isOffline });
 
     this.add
-      .tileSprite(GAME_WIDTH / 2, GAME_HEIGHT / 2, GAME_WIDTH, GAME_HEIGHT, 'starfield')
-      .setAlpha(0.5);
+      .tileSprite(GAME_WIDTH / 2, GAME_HEIGHT / 2, GAME_WIDTH, GAME_HEIGHT, 'starfield');
 
-    this.add.rectangle(GAME_WIDTH / 2, GAME_HEIGHT / 2, GAME_WIDTH, GAME_HEIGHT, 0x040a14, 0.88);
+    this.add.rectangle(GAME_WIDTH / 2, GAME_HEIGHT / 2, GAME_WIDTH, GAME_HEIGHT, 0x0b1426, 1);
 
     const panel = this.add.graphics().setDepth(10);
-    panel.fillStyle(0x07111f, 0.96);
+    panel.fillStyle(0x07111f, 1);
     panel.fillRoundedRect(panelX, panelY, panelW, panelH, uiPx(18));
     if (!isOffline) {
-      panel.lineStyle(1, 0x8db34b, 0.18);
+      panel.lineStyle(1, 0x8db34b, 1);
       panel.strokeRoundedRect(panelX, panelY, panelW, panelH, uiPx(18));
     }
 
@@ -65,8 +64,8 @@ export class GameOverScene extends Phaser.Scene {
       const badgeY = panelY + uiPx(154);
       const badgeW = panelW - uiPx(44);
       const badge = this.add.graphics().setDepth(11);
-      badge.fillStyle(0x8db34b, 0.12);
-      badge.lineStyle(1, 0x8db34b, 0.22);
+      badge.fillStyle(0x1f2b19, 1);
+      badge.lineStyle(1, 0x8db34b, 1);
       badge.fillRoundedRect(panelX + uiPx(22), badgeY, badgeW, uiPx(42), 999);
       badge.strokeRoundedRect(panelX + uiPx(22), badgeY, badgeW, uiPx(42), 999);
 
@@ -138,7 +137,7 @@ export class GameOverScene extends Phaser.Scene {
         bg.fillStyle(hover ? 0x9ec654 : 0x8db34b, 1);
       } else {
         bg.fillStyle(hover ? 0x1f2b19 : 0x151c11, 1);
-        bg.lineStyle(1, 0x8db34b, 0.18);
+        bg.lineStyle(1, 0x8db34b, 1);
       }
       bg.fillRoundedRect(x - width / 2, y - height / 2, width, height, 999);
       if (!primary) {

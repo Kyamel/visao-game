@@ -87,8 +87,8 @@ export class HudScene extends Phaser.Scene {
     };
 
     this.add
-      .rectangle(GAME_WIDTH / 2, panelY, GAME_WIDTH - sidePad, panelH, 0x0b1426, 0.72)
-      .setStrokeStyle(1, 0x8db34b, 0.3)
+      .rectangle(GAME_WIDTH / 2, panelY, GAME_WIDTH - sidePad, panelH, 0x0b1426, 1)
+      .setStrokeStyle(1, 0x8db34b, 1)
       .setDepth(20);
 
     this.hudScore = this.add.text(sidePad, topY, 'Score: 0', textStyle).setDepth(21);
@@ -120,18 +120,18 @@ export class HudScene extends Phaser.Scene {
       .setOrigin(0.5)
       .setDepth(22)
       .setInteractive({ useHandCursor: true })
-      .on('pointerover', () => this.pauseBtn?.setAlpha(0.7))
-      .on('pointerout', () => this.pauseBtn?.setAlpha(1))
+      .on('pointerover', () => this.pauseBtn?.setColor('#b8de6b'))
+      .on('pointerout', () => this.pauseBtn?.setColor('#ddecc8'))
       .on('pointerup', () => this.onPauseToggle?.());
 
     this.bossBarFrame = this.add
       .rectangle(GAME_WIDTH / 2, bossBarY, this.bossBarW, uiPx(12))
-      .setStrokeStyle(1, 0xff8ed8, 0.55)
+      .setStrokeStyle(1, 0xff8ed8, 1)
       .setDepth(21)
       .setVisible(false);
 
     this.bossBarFill = this.add
-      .rectangle(sidePad, bossBarY, this.bossBarW, uiPx(10), 0xff8ed8, 0.9)
+      .rectangle(sidePad, bossBarY, this.bossBarW, uiPx(10), 0xff8ed8, 1)
       .setOrigin(0, 0.5)
       .setDepth(21)
       .setVisible(false);

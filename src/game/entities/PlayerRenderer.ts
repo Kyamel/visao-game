@@ -14,7 +14,7 @@ type PlayerRendererOptions = {
   animTickScale: number;
   idleFrameDivisor: number;
   idleFrameCount: number;
-  invincibleAlpha: number;
+  invincibleTint: number;
   invincibleBlinkTicks: number;
 };
 
@@ -24,11 +24,11 @@ const DEFAULT_OPTIONS: PlayerRendererOptions = {
   scale: 1.5,
   shieldRadius: 34,
   shieldColor: 0x4488ff,
-  shieldAlpha: 0.28,
+  shieldAlpha: 0,
   animTickScale: 0.7,
   idleFrameDivisor: 8,
   idleFrameCount: 3,
-  invincibleAlpha: 0.35,
+  invincibleTint: 0x8fd0ff,
   invincibleBlinkTicks: 8
 };
 
@@ -47,6 +47,7 @@ export class PlayerRenderer {
 
     this.shield = scene.add
       .circle(0, 0, this.options.shieldRadius, this.options.shieldColor, this.options.shieldAlpha)
+      .setStrokeStyle(2, this.options.shieldColor, 1)
       .setDepth(this.options.shieldDepth)
       .setVisible(false);
 
@@ -61,9 +62,13 @@ export class PlayerRenderer {
 
     if (frame.invincible) {
       const blinkOn = tick % this.options.invincibleBlinkTicks < this.options.invincibleBlinkTicks / 2;
-      this.sprite.setAlpha(blinkOn ? this.options.invincibleAlpha : 1);
+      if (blinkOn) {
+        this.sprite.setTint(this.options.invincibleTint);
+      } else {
+        this.sprite.clearTint();
+      }
     } else {
-      this.sprite.setAlpha(1);
+      this.sprite.clearTint();
     }
 
     this.lastX = frame.x;

@@ -58,8 +58,8 @@ export class PauseScene extends Phaser.Scene {
     const bg = this.add.rectangle(cx, cy, GAME_WIDTH, GAME_HEIGHT, 0x040a14, 0.55).setDepth(40);
 
     const circle = this.add.graphics().setDepth(41);
-    circle.fillStyle(0x8db34b, 0.18);
-    circle.lineStyle(2, 0x8db34b, 0.45);
+    circle.fillStyle(0x1b2a12, 1);
+    circle.lineStyle(2, 0x8db34b, 1);
     circle.fillCircle(cx, cy, r);
     circle.strokeCircle(cx, cy, r);
 
@@ -80,15 +80,15 @@ export class PauseScene extends Phaser.Scene {
 
     zone.on('pointerover', () => {
       circle.clear();
-      circle.fillStyle(0x8db34b, 0.30);
-      circle.lineStyle(2, 0x8db34b, 0.7);
+      circle.fillStyle(0x2d421b, 1);
+      circle.lineStyle(2, 0x8db34b, 1);
       circle.fillCircle(cx, cy, r);
       circle.strokeCircle(cx, cy, r);
     });
     zone.on('pointerout', () => {
       circle.clear();
-      circle.fillStyle(0x8db34b, 0.18);
-      circle.lineStyle(2, 0x8db34b, 0.45);
+      circle.fillStyle(0x1b2a12, 1);
+      circle.lineStyle(2, 0x8db34b, 1);
       circle.fillCircle(cx, cy, r);
       circle.strokeCircle(cx, cy, r);
     });
@@ -98,8 +98,8 @@ export class PauseScene extends Phaser.Scene {
       const w = uiPx(220);
       const h = uiPx(38);
       const btnBg = this.add
-        .rectangle(cx, y, w, h, 0x0b1426, 0.92)
-        .setStrokeStyle(1, 0x8db34b, 0.28)
+        .rectangle(cx, y, w, h, 0x0b1426, 1)
+        .setStrokeStyle(1, 0x8db34b, 1)
         .setDepth(41);
       const btnLabel = this.add
         .text(cx, y, label, {
@@ -115,8 +115,8 @@ export class PauseScene extends Phaser.Scene {
         .setDepth(43)
         .setInteractive({ useHandCursor: true });
 
-      btnZone.on('pointerover', () => btnBg.setFillStyle(0x132235, 0.95));
-      btnZone.on('pointerout', () => btnBg.setFillStyle(0x0b1426, 0.92));
+      btnZone.on('pointerover', () => btnBg.setFillStyle(0x132235, 1));
+      btnZone.on('pointerout', () => btnBg.setFillStyle(0x0b1426, 1));
       btnZone.on('pointerup', onClick);
 
       return { btnBg, btnLabel, btnZone };
@@ -145,12 +145,12 @@ export class PauseScene extends Phaser.Scene {
         .setDepth(41);
 
       const track = this.add
-        .rectangle(cx, y, w, h, 0x0b1426, 0.92)
-        .setStrokeStyle(1, 0x8db34b, 0.28)
+        .rectangle(cx, y, w, h, 0x0b1426, 1)
+        .setStrokeStyle(1, 0x8db34b, 1)
         .setDepth(41);
 
       const fill = this.add
-        .rectangle(leftX, y, w * value, h, 0x8db34b, 0.7)
+        .rectangle(leftX, y, w * value, h, 0x8db34b, 1)
         .setOrigin(0, 0.5)
         .setDepth(42);
 
