@@ -383,12 +383,16 @@ export class GameScene extends Phaser.Scene {
       case EngineEventKind.EnemyDestroyed: {
         if (ev.enemyKind === EnemyKind.Asteroid) {
           this.sound.play('meteorExplode', { volume: 0.3 * this.sfxVolume });
+        } else if (ev.enemyKind === EnemyKind.Kamikaze) {
+          this.sound.play('kamikazeExplode', { volume: 0.28 * this.sfxVolume });
         } else {
           const base = ev.enemyKind === EnemyKind.Boss ? 0.38 : 0.22;
           this.sound.play('explosion', { volume: base * this.sfxVolume });
         }
         this.worldScene?.spawnEnemyExplosion(ev.enemyKind, ev.x, ev.y);
-        this.worldScene?.spawnEnemyScorePopup(ev.points, ev.x, ev.y);
+        if (ev.points > 0) {
+          this.worldScene?.spawnEnemyScorePopup(ev.points, ev.x, ev.y);
+        }
         break;
       }
 
@@ -398,6 +402,14 @@ export class GameScene extends Phaser.Scene {
 
       case EngineEventKind.BossSpawned:
         this.sound.play('boss', { volume: 0.24 * this.sfxVolume });
+        break;
+
+      case EngineEventKind.KamikazeWarning:
+        this.sound.play('kamikazeSiren', { volume: 0.3 * this.sfxVolume });
+        break;
+
+      case EngineEventKind.KamikazeSpawned:
+        this.sound.play('kamikazeFlyby', { volume: 0.35 * this.sfxVolume });
         break;
     }
   }

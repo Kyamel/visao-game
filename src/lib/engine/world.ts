@@ -35,12 +35,14 @@ export function createInitialWorld(seed: string): WorldState {
 		rng: createRng(seed),
 		nextId: 1,
 		bossCount: 0,
+		nextKamikazeTick: TICK_RATE * 4,
 
 		player: initialPlayer(),
 		enemies: [],
 		playerBullets: [],
 		enemyBullets: [],
 		powerUps: [],
+		kamikazeWarning: null,
 
 		score: 0,
 		nextBossScore: bossScoreForAppearance(0),
@@ -61,12 +63,14 @@ export function snapshotWorld(world: WorldState): WorldState {
 		rng: cloneRng(world.rng),
 		nextId: world.nextId,
 		bossCount: world.bossCount,
+		nextKamikazeTick: world.nextKamikazeTick,
 
 		player: { ...world.player },
 		enemies: world.enemies.map((e) => ({ ...e })),
 		playerBullets: world.playerBullets.map((b) => ({ ...b })),
 		enemyBullets: world.enemyBullets.map((b) => ({ ...b })),
 		powerUps: world.powerUps.map((p) => ({ ...p })),
+		kamikazeWarning: world.kamikazeWarning ? { ...world.kamikazeWarning } : null,
 
 		score: world.score,
 		nextBossScore: world.nextBossScore,

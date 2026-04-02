@@ -27,6 +27,7 @@ export class BootScene extends Phaser.Scene {
     this.load.svg(TextureKey.Asteroid1, assetUrl('sprites/animations/meterous/meteor_1.svg'));
     this.load.svg(TextureKey.Asteroid2, assetUrl('sprites/animations/meterous/meteor_2.svg'));
     this.load.svg(TextureKey.Asteroid3, assetUrl('sprites/animations/meterous/meteor_3.svg'));
+    this.load.svg(TextureKey.Kamikaze, assetUrl('sprites/kamikaze.svg'));
 
     this.load.svg(TextureKey.Boss1, assetUrl('sprites/b1.svg'));
     this.load.svg(TextureKey.Boss2, assetUrl('sprites/b2.svg'));
@@ -44,6 +45,8 @@ export class BootScene extends Phaser.Scene {
     this.load.svg(TextureKey.PowerupTripleShot, assetUrl('sprites/powerup-triple-shot.svg'));
     this.load.svg(TextureKey.PowerupTripleScore, assetUrl('sprites/powerup-triple-score.svg'));
     this.load.svg(TextureKey.PowerupFiveShot, assetUrl('sprites/powerup-five-shot.svg'));
+    this.load.svg(TextureKey.KamikazeWarning, assetUrl('sprites/kamikaze-warning.svg'));
+    this.load.svg(TextureKey.KamikazeExplosion, assetUrl('sprites/kamikaze-explosion.svg'));
 
     // this.load.audio('bgm', assetUrl('audio/bgm_loop.wav'))
     this.load.audio(AudioKey.Bgm, assetUrl('audio/bg_synthwave_city_loop.mp3'));
@@ -56,6 +59,9 @@ export class BootScene extends Phaser.Scene {
     this.load.audio(AudioKey.MeteorHit, assetUrl('audio/meteor_hit.wav'));
     this.load.audio(AudioKey.MeteorExplode, assetUrl('audio/meteor_explode.wav'));
     this.load.audio(AudioKey.BossIntro, assetUrl('audio/boss_intro.wav'));
+    this.load.audio(AudioKey.KamikazeSiren, assetUrl('audio/kamikaze_siren.wav'));
+    this.load.audio(AudioKey.KamikazeFlyby, assetUrl('audio/kamikaze_flyby.wav'));
+    this.load.audio(AudioKey.KamikazeExplode, assetUrl('audio/kamikaze_explode.wav'));
 
     // opcional, se existir
     this.load.image(ImageKey.Logo, assetUrl('visao/logo.png'));

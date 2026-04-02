@@ -1,0 +1,15 @@
+import type { EngineFrame } from '$lib/engine/types';
+import { EnemyKind } from '$lib/engine/types';
+import { BaseEnemyRenderer } from './BaseEnemyRenderer';
+
+type EnemyFrame = EngineFrame['enemies'][number];
+
+export class KamikazeRenderer extends BaseEnemyRenderer {
+  protected kind = EnemyKind.Kamikaze;
+  protected depth = 8;
+  protected scale = 1.05;
+
+  protected getTexture(_enemy: EnemyFrame, _tick: number): string {
+    return 'kamikaze';
+  }
+}

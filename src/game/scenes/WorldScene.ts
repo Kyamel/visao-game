@@ -6,6 +6,8 @@ import {
   ASTEROID_R,
   BOSS_R,
   EBULLET_R,
+  KAMIKAZE_R,
+  KAMIKAZE_WARNING_MARGIN,
   PLAYER_R,
   FIGHTER_R,
   POWERUP_R
@@ -17,6 +19,7 @@ import { PlayerRenderer } from '../entities/PlayerRenderer';
 import { FighterRenderer } from '../entities/enemies/FighterRenderer';
 import { AsteroidRenderer } from '../entities/enemies/AsteroidRenderer';
 import { BossRenderer } from '../entities/enemies/BossRenderer';
+import { KamikazeRenderer } from '../entities/enemies/KamikazeRenderer';
 import { uiFont, uiPx } from '../ui';
 
 const MAX_FRAME_DELTA_MS = 250;
@@ -36,12 +39,14 @@ export class WorldScene extends Phaser.Scene {
   private fighterRenderer!: FighterRenderer;
   private asteroidRenderer!: AsteroidRenderer;
   private bossRenderer!: BossRenderer;
+  private kamikazeRenderer!: KamikazeRenderer;
   private playerBulletRenderer!: BulletRenderer;
   private enemyBulletRenderer!: BulletRenderer;
   private enemyFastBulletRenderer!: BulletRenderer;
   private powerUpRenderer!: PowerUpRenderer;
   private enemyBulletsFast: EngineFrame['enemyBullets'] = [];
   private enemyBulletsNormal: EngineFrame['enemyBullets'] = [];
+  private kamikazeWarning?: Phaser.GameObjects.Image;
 
   constructor() {
     super('world');
@@ -56,6 +61,7 @@ export class WorldScene extends Phaser.Scene {
     this.fighterRenderer = new FighterRenderer();
     this.asteroidRenderer = new AsteroidRenderer();
     this.bossRenderer = new BossRenderer();
+    this.kamikazeRenderer = new KamikazeRenderer();
 
     this.playerBulletRenderer = new BulletRenderer({ texture: TextureKey.PlayerBullet });
     this.enemyBulletRenderer = new BulletRenderer({
@@ -121,6 +127,7 @@ export class WorldScene extends Phaser.Scene {
     this.fighterRenderer.sync(this, frame.enemies, frame.tick);
     this.asteroidRenderer.sync(this, frame.enemies, frame.tick);
     this.bossRenderer.syncWithAim(this, frame.enemies, frame.tick, frame.player.x, frame.player.y);
+    this.kamikazeRenderer.sync(this, frame.enemies, frame.tick);
     this.playerBulletRenderer.sync(this, frame.playerBullets);
     this.enemyBulletsFast.length = 0;
     this.enemyBulletsNormal.length = 0;
@@ -134,6 +141,7 @@ export class WorldScene extends Phaser.Scene {
     this.enemyBulletRenderer.sync(this, this.enemyBulletsNormal);
     this.enemyFastBulletRenderer.sync(this, this.enemyBulletsFast);
     this.powerUpRenderer.sync(this, frame.powerUps);
+    this.renderKamikazeWarning(frame);
 
     if (this.showCollisionDebug) {
       this.renderCollisionDebug(frame);
@@ -143,6 +151,21 @@ export class WorldScene extends Phaser.Scene {
   }
 
   public spawnEnemyExplosion(kind: EnemyKind, x: number, y: number) {
+    if (kind === EnemyKind.Kamikaze) {
+      const burst = this.add.image(x, y, TextureKey.KamikazeExplosion).setDepth(20);
+      burst.setScale(0.7);
+      this.tweens.add({
+        targets: burst,
+        scaleX: 2.2,
+        scaleY: 2.2,
+        alpha: 0,
+        duration: 260,
+        ease: 'Power2',
+        onComplete: () => burst.destroy()
+      });
+      return;
+    }
+
     const r = kind === EnemyKind.Boss ? 32 : 16;
     const circle = this.add.circle(x, y, r, 0xff83cf, 1).setDepth(20);
     this.tweens.add({
@@ -153,6 +176,50 @@ export class WorldScene extends Phaser.Scene {
       ease: 'Power2',
       onComplete: () => circle.destroy()
     });
+  }
+
+  private renderKamikazeWarning(frame: EngineFrame) {
+    const warning = frame.kamikazeWarning;
+    if (!warning) {
+      if (this.kamikazeWarning) this.kamikazeWarning.setVisible(false);
+      return;
+    }
+
+    if (!this.kamikazeWarning) {
+      this.kamikazeWarning = this.add
+        .image(0, 0, TextureKey.KamikazeWarning)
+        .setDepth(19);
+    }
+
+    const margin = KAMIKAZE_WARNING_MARGIN;
+    let x = GAME_WIDTH / 2;
+    let y = GAME_HEIGHT / 2;
+    let rotation = 0;
+
+    if (warning.edge === 'left') {
+      x = margin;
+      y = Phaser.Math.Clamp(warning.coord, margin, GAME_HEIGHT - margin);
+      rotation = 0;
+    } else if (warning.edge === 'right') {
+      x = GAME_WIDTH - margin;
+      y = Phaser.Math.Clamp(warning.coord, margin, GAME_HEIGHT - margin);
+      rotation = Math.PI;
+    } else if (warning.edge === 'top') {
+      x = Phaser.Math.Clamp(warning.coord, margin, GAME_WIDTH - margin);
+      y = margin;
+      rotation = Math.PI / 2;
+    } else {
+      x = Phaser.Math.Clamp(warning.coord, margin, GAME_WIDTH - margin);
+      y = GAME_HEIGHT - margin;
+      rotation = -Math.PI / 2;
+    }
+
+    const blinkOn = warning.locked ? true : Math.floor(frame.tick / 6) % 2 === 0;
+    this.kamikazeWarning
+      .setPosition(x, y)
+      .setRotation(rotation)
+      .setVisible(blinkOn)
+      .setAlpha(warning.locked ? 1 : 0.75);
   }
 
   public spawnEnemyScorePopup(points: number, x: number, y: number) {
@@ -192,6 +259,7 @@ export class WorldScene extends Phaser.Scene {
 
     const enemyR = (kind: EnemyKind) => {
       if (kind === EnemyKind.Boss) return BOSS_R;
+      if (kind === EnemyKind.Kamikaze) return KAMIKAZE_R;
       if (kind === EnemyKind.Asteroid) return ASTEROID_R;
       return FIGHTER_R;
     };

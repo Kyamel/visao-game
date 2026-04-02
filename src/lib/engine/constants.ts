@@ -31,6 +31,7 @@ export const FIGHTER_R  = 16;
 export const ASTEROID_R = 20;
 export const ASTEROID_HP = 4;                              // tiros pra destruir
 export const BOSS_R     = 36;
+export const KAMIKAZE_R = 10;
 
 // Balas inimigas
 export const EBULLET_R            = 6;
@@ -46,15 +47,16 @@ export const ENEMY_FAST_BULLET_WARNING_TICKS = 24;           // ticks de aviso a
 // Power-ups
 export const POWERUP_R  = 16;
 export const POWERUP_VY = (65 * FEEL_SCALE) / TICK_RATE;    // px/tick — cai para baixo
-export const POWERUP_DURATION = 600;                        // ticks = 10 s
+export const POWERUP_DURATION = 600	;                        // ticks = 12 s
 export const FIVE_SHOT_DURATION = Math.max(1, Math.round(POWERUP_DURATION / 2));
 
 // Invencibilidade após dano (ticks)
-export const HIT_INVINCIBILITY = 96;                        // 1600 ms
+export const HIT_INVINCIBILITY = 120;                        // 2s
 
 // Pontuação
 export const FIGHTER_POINTS      = 80;
-export const ASTEROID_POINTS     = 400;                     // 5x fighter
+export const ASTEROID_POINTS     = 320;                     // 4x fighter
+export const KAMIKAZE_POINTS     = 720;
 export const BOSS_POINTS         = 900;
 export const BOSS_BONUS          = 700;                     // bônus extra ao matar o boss
 export const BOSS_SCORE_SCHEDULE = [4000, 20000, 36000];
@@ -80,6 +82,16 @@ export const BOSS_MOVE_X_MIN = BOSS_R + 40;
 export const BOSS_MOVE_X_MAX = WORLD_W - BOSS_R - 40;
 export const BOSS_MOVE_X_SPEED = 60 * FEEL_SCALE;          // px/s
 export const BOSS_WANDER_SEG_TICKS = Math.round(TICK_RATE * 1.6);
+
+// Kamikaze
+export const KAMIKAZE_MIN_SCORE = 12000;
+export const KAMIKAZE_AIM_TICKS = Math.round(TICK_RATE * 2);
+export const KAMIKAZE_LOCK_TICKS = Math.round(TICK_RATE * 1);
+export const KAMIKAZE_SPEED = 520 * FEEL_SCALE;            // px/s
+export const KAMIKAZE_OFFSCREEN = 60;
+export const KAMIKAZE_WARNING_MARGIN = 24;
+export const KAMIKAZE_INTERVAL_MIN_TICKS = Math.round(TICK_RATE * 6);
+export const KAMIKAZE_INTERVAL_MAX_TICKS = Math.round(TICK_RATE * 10);
 
 // Spawn de inimigos regulares — dificuldade dinâmica
 export const SPAWN_INTERVAL_MS_MIN  = scaleMs(600);         // intervalo mínimo entre spawns (ms)

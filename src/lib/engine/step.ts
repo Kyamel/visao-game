@@ -29,6 +29,7 @@ import {
 	ASTEROID_R,
 	ASTEROID_HP,
 	BOSS_R,
+	KAMIKAZE_R,
 	EBULLET_R,
 	FIGHTER_BULLET_SPEED,
 	BOSS_BULLET_SPEED,
@@ -45,6 +46,7 @@ import {
 	HIT_INVINCIBILITY,
 	FIGHTER_POINTS,
 	ASTEROID_POINTS,
+	KAMIKAZE_POINTS,
 	BOSS_POINTS,
 	BOSS_BONUS,
 	BASE_PASSIVE_SCORE,
@@ -59,6 +61,14 @@ import {
 	BOSS_MOVE_X_MAX,
 	BOSS_MOVE_X_SPEED,
 	BOSS_WANDER_SEG_TICKS,
+	KAMIKAZE_MIN_SCORE,
+	KAMIKAZE_AIM_TICKS,
+	KAMIKAZE_LOCK_TICKS,
+	KAMIKAZE_SPEED,
+	KAMIKAZE_OFFSCREEN,
+	KAMIKAZE_WARNING_MARGIN,
+	KAMIKAZE_INTERVAL_MIN_TICKS,
+	KAMIKAZE_INTERVAL_MAX_TICKS,
 	bossScoreForAppearance,
 	ENEMY_OFFSCREEN_Y,
 	ENEMY_OFFSCREEN_X,
@@ -86,6 +96,7 @@ import {
 } from './constants';
 import { rngFloat, rngInt, rngBool } from './rng';
 import { InputBits, EnemyKind, EngineEventKind, PowerUpKind, EndReason } from './types';
+import type { KamikazeEdge } from './types';
 import type {
 	WorldState,
 	EnemyState,
@@ -127,6 +138,7 @@ function getScratch(world: WorldState): StepScratch {
 		powerUps: [],
 		score: 0,
 		nextBossScore: 0,
+		kamikazeWarning: null,
 		events,
 		endReason: EndReason.Running
 	};
@@ -162,6 +174,7 @@ function circlesOverlap(
 function enemyRadius(kind: EnemyKind): number {
 	if (kind === EnemyKind.Boss) return BOSS_R;
 	if (kind === EnemyKind.Asteroid) return ASTEROID_R;
+	if (kind === EnemyKind.Kamikaze) return KAMIKAZE_R;
 	return FIGHTER_R;
 }
 
@@ -172,6 +185,33 @@ function isPlayerProtected(world: WorldState): boolean {
 
 function getDifficultyMultiplier(elapsedSec: number): number {
 	return 1 + Math.pow(elapsedSec / 30, 1.4);
+}
+
+function scoreMultiplier(world: WorldState): number {
+	return world.player.tripleScoreUntilTick > world.tick ? 3 : 1;
+}
+
+function pointsForEnemy(world: WorldState, enemy: EnemyState): number {
+	const bonus = enemy.kind === EnemyKind.Boss ? BOSS_BONUS : 0;
+	return (enemy.points + bonus) * scoreMultiplier(world);
+}
+
+function registerEnemyDestroyed(
+	world: WorldState,
+	enemy: EnemyState,
+	events: EngineEvent[],
+	points: number,
+	addScore: boolean
+): void {
+	if (addScore) world.score += points;
+	events.push({
+		kind: EngineEventKind.EnemyDestroyed,
+		enemyId: enemy.id,
+		enemyKind: enemy.kind,
+		x: enemy.x,
+		y: enemy.y,
+		points: addScore ? points : 0
+	});
 }
 
 // Sub-sistemas
@@ -307,26 +347,13 @@ function stepCollisions(world: WorldState, events: EngineEvent[], scratch: StepS
 
 			if (enemy.hp <= 0) {
 				removeE.add(enemy.id);
-				const mult  = world.player.tripleScoreUntilTick > world.tick ? 3 : 1;
-				const bonus =
-					enemy.kind === EnemyKind.Boss ? BOSS_BONUS
-					: 0;
-				const points = (enemy.points + bonus) * mult;
-				world.score += points;
-
-				events.push({
-					kind: EngineEventKind.EnemyDestroyed,
-					enemyId: enemy.id,
-					enemyKind: enemy.kind,
-					x: enemy.x,
-					y: enemy.y,
-					points
-				});
+				const points = pointsForEnemy(world, enemy);
+				registerEnemyDestroyed(world, enemy, events, points, true);
 
 				if (enemy.kind === EnemyKind.Boss) {
 					// Primeiro boss aos 4k, depois 20k, 36k, e segue a cada 16k.
 					world.nextBossScore = bossScoreForAppearance(world.bossCount);
-				} else {
+				} else if (enemy.kind !== EnemyKind.Kamikaze) {
 					trySpawnPowerUp(world, enemy);
 				}
 			}
@@ -340,6 +367,52 @@ function stepCollisions(world: WorldState, events: EngineEvent[], scratch: StepS
 				});
 			}
 			break; // uma bala destrói apenas um inimigo
+		}
+	}
+
+	// 1b. Kamikaze × jogador / inimigos
+	for (const kamikaze of world.enemies) {
+		if (kamikaze.kind !== EnemyKind.Kamikaze) continue;
+		if (removeE.has(kamikaze.id)) continue;
+
+		const hitPlayer = circlesOverlap(
+			world.player.x,
+			world.player.y,
+			PLAYER_R,
+			kamikaze.x,
+			kamikaze.y,
+			enemyRadius(kamikaze.kind)
+		);
+		if (hitPlayer) {
+			removeE.add(kamikaze.id);
+			if (!isPlayerProtected(world)) {
+				applyDamageToPlayer(world, 1, events);
+			}
+			registerEnemyDestroyed(world, kamikaze, events, 0, false);
+			continue;
+		}
+
+		for (const enemy of world.enemies) {
+			if (enemy.kind === EnemyKind.Kamikaze) continue;
+			if (removeE.has(enemy.id)) continue;
+			if (!circlesOverlap(kamikaze.x, kamikaze.y, enemyRadius(kamikaze.kind), enemy.x, enemy.y, enemyRadius(enemy.kind))) {
+				continue;
+			}
+
+			removeE.add(kamikaze.id);
+			removeE.add(enemy.id);
+
+			const kamikazePoints = pointsForEnemy(world, kamikaze);
+			const enemyPoints = pointsForEnemy(world, enemy);
+			registerEnemyDestroyed(world, kamikaze, events, kamikazePoints, true);
+			registerEnemyDestroyed(world, enemy, events, enemyPoints, true);
+
+			if (enemy.kind === EnemyKind.Boss) {
+				world.nextBossScore = bossScoreForAppearance(world.bossCount);
+			} else {
+				trySpawnPowerUp(world, enemy);
+			}
+			break;
 		}
 	}
 
@@ -387,7 +460,7 @@ function stepCollisions(world: WorldState, events: EngineEvent[], scratch: StepS
 
 function stepEnemyFire(world: WorldState, events: EngineEvent[]): void {
 	for (const enemy of world.enemies) {
-		if (enemy.kind === EnemyKind.Asteroid) continue;
+		if (enemy.kind === EnemyKind.Asteroid || enemy.kind === EnemyKind.Kamikaze) continue;
 
 		if (enemy.fastShotTick !== undefined) {
 			if (world.tick >= enemy.fastShotTick) {
@@ -485,6 +558,97 @@ function stepEnemySpawn(world: WorldState): void {
 	});
 }
 
+function kamikazeCoordForEdge(world: WorldState, edge: KamikazeEdge): number {
+	const coord = edge === 'top' || edge === 'bottom' ? world.player.x : world.player.y;
+	const min = KAMIKAZE_WARNING_MARGIN;
+	const max =
+		edge === 'top' || edge === 'bottom'
+			? WORLD_W - KAMIKAZE_WARNING_MARGIN
+			: WORLD_H - KAMIKAZE_WARNING_MARGIN;
+	return clamp(coord, min, max);
+}
+
+function spawnKamikaze(world: WorldState, edge: KamikazeEdge, coord: number): void {
+	const speed = KAMIKAZE_SPEED / TICK_RATE;
+	let x = coord;
+	let y = coord;
+	let vx = 0;
+	let vy = 0;
+
+	if (edge === 'top') {
+		x = coord;
+		y = -KAMIKAZE_OFFSCREEN;
+		vy = speed;
+	} else if (edge === 'bottom') {
+		x = coord;
+		y = WORLD_H + KAMIKAZE_OFFSCREEN;
+		vy = -speed;
+	} else if (edge === 'left') {
+		x = -KAMIKAZE_OFFSCREEN;
+		y = coord;
+		vx = speed;
+	} else {
+		x = WORLD_W + KAMIKAZE_OFFSCREEN;
+		y = coord;
+		vx = -speed;
+	}
+
+	world.enemies.push({
+		id: world.nextId++,
+		kind: EnemyKind.Kamikaze,
+		x,
+		y,
+		vx,
+		vy,
+		hp: 1,
+		maxHp: 1,
+		points: KAMIKAZE_POINTS,
+		fireCdTicks: 0,
+		lastShotTick: 0
+	});
+}
+
+function stepKamikaze(world: WorldState, events: EngineEvent[]): void {
+	if (world.score < KAMIKAZE_MIN_SCORE) return;
+	if (world.kamikazeWarning) {
+		const warning = world.kamikazeWarning;
+		if (world.tick < warning.lockTick) {
+			warning.coord = kamikazeCoordForEdge(world, warning.edge);
+		} else {
+			warning.locked = true;
+		}
+		if (world.tick >= warning.spawnTick) {
+			spawnKamikaze(world, warning.edge, warning.coord);
+			world.kamikazeWarning = null;
+			world.nextKamikazeTick =
+				world.tick +
+				rngInt(world.rng, KAMIKAZE_INTERVAL_MIN_TICKS, KAMIKAZE_INTERVAL_MAX_TICKS);
+			events.push({ kind: EngineEventKind.KamikazeSpawned });
+		}
+		return;
+	}
+
+	if (world.tick < world.nextKamikazeTick) return;
+	if (world.enemies.some((e) => e.kind === EnemyKind.Kamikaze)) return;
+
+	const edgeIndex = rngInt(world.rng, 0, 3);
+	const edge: KamikazeEdge =
+		edgeIndex === 0 ? 'top'
+		: edgeIndex === 1 ? 'bottom'
+		: edgeIndex === 2 ? 'left'
+		: 'right';
+
+	const coord = kamikazeCoordForEdge(world, edge);
+	world.kamikazeWarning = {
+		edge,
+		coord,
+		locked: false,
+		lockTick: world.tick + KAMIKAZE_AIM_TICKS,
+		spawnTick: world.tick + KAMIKAZE_AIM_TICKS + KAMIKAZE_LOCK_TICKS
+	};
+	events.push({ kind: EngineEventKind.KamikazeWarning, edge });
+}
+
 function stepBossTrigger(world: WorldState, events: EngineEvent[]): void {
 	if (world.score < world.nextBossScore) return;
 	if (world.enemies.some(e => e.kind === EnemyKind.Boss)) return;
@@ -517,8 +681,7 @@ function stepPassiveScore(world: WorldState): void {
 	const elapsedSec  = world.tick / TICK_RATE;
 	const m           = getDifficultyMultiplier(elapsedSec);
 	const perSec      = BASE_PASSIVE_SCORE * Math.max(1, m * 0.7);
-	const mult        = world.player.tripleScoreUntilTick > world.tick ? 3 : 1;
-	world.score      += (perSec / TICK_RATE) * mult;
+	world.score      += (perSec / TICK_RATE) * scoreMultiplier(world);
 }
 
 function stepCleanupOffscreen(world: WorldState): void {
@@ -627,6 +790,7 @@ function buildFrame(world: WorldState, scratch: StepScratch): EngineFrame {
 	frame.tick = world.tick;
 	frame.score = world.score;
 	frame.nextBossScore = world.nextBossScore;
+	frame.kamikazeWarning = world.kamikazeWarning ? { ...world.kamikazeWarning } : null;
 	frame.events = events;
 	frame.endReason = world.endReason;
 
@@ -747,6 +911,7 @@ export function step(world: WorldState, buttons: number): EngineFrame {
 	if (world.endReason === EndReason.Running) {
 		stepEnemyFire(world, events);
 		stepEnemySpawn(world);
+		stepKamikaze(world, events);
 		stepBossTrigger(world, events);
 		stepPassiveScore(world);
 		stepCleanupOffscreen(world);

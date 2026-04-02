@@ -35,6 +35,7 @@ export type PlayerState = {
 export enum EnemyKind {
 	Fighter = 'fighter',
 	Asteroid = 'asteroid',
+	Kamikaze = 'kamikaze',
 	Boss = 'boss'
 }
 
@@ -71,6 +72,16 @@ export enum PowerUpKind {
 	FiveShot = 'five_shot'
 }
 
+export type KamikazeEdge = 'top' | 'bottom' | 'left' | 'right';
+
+export type KamikazeWarning = {
+	edge: KamikazeEdge;
+	coord: number; // x (top/bottom) ou y (left/right)
+	locked: boolean;
+	lockTick: number;
+	spawnTick: number;
+};
+
 export type PowerUpState = {
 	id: number;
 	kind: PowerUpKind;
@@ -103,12 +114,14 @@ export type WorldState = {
 	rng: RngState;
 	nextId: number; // auto-increment para IDs de entidades
 	bossCount: number; // quantos bosses já spawnaram nesta run
+	nextKamikazeTick: number;
 
 	player: PlayerState;
 	enemies: EnemyState[];
 	playerBullets: BulletState[];
 	enemyBullets: BulletState[];
 	powerUps: PowerUpState[];
+	kamikazeWarning: KamikazeWarning | null;
 
 	score: number;         // float; exibir como Math.floor(score)
 	nextBossScore: number; // próximo threshold para spawnar boss
@@ -149,6 +162,7 @@ export type EngineFrame = {
 	powerUps:      Array<{ id: number; kind: PowerUpKind; x: number; y: number }>;
 	score: number;        // float acumulado
 	nextBossScore: number;
+	kamikazeWarning: KamikazeWarning | null;
 	events: EngineEvent[];
 	endReason: EngineEndReason;
 };
@@ -161,6 +175,8 @@ export enum EngineEventKind {
 	EnemyDestroyed = 'enemy_destroyed',
 	PowerupCollected = 'powerup_collected',
 	BossSpawned = 'boss_spawned',
+	KamikazeWarning = 'kamikaze_warning',
+	KamikazeSpawned = 'kamikaze_spawned',
 	GameOver = 'game_over'
 }
 
@@ -175,6 +191,8 @@ export type EngineEvent =
 	| { kind: EngineEventKind.EnemyDestroyed; enemyId: number; enemyKind: EnemyKind; x: number; y: number; points: number }
 	| { kind: EngineEventKind.PowerupCollected; powerKind: PowerUpKind }
 	| { kind: EngineEventKind.BossSpawned; hp: number }
+	| { kind: EngineEventKind.KamikazeWarning; edge: KamikazeEdge }
+	| { kind: EngineEventKind.KamikazeSpawned }
 	| { kind: EngineEventKind.GameOver; reason: GameOverReason };
 
 // Contratos de simulação
