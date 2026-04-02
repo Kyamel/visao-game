@@ -7,7 +7,7 @@
 import Phaser from 'phaser';
 import { GAME_WIDTH, GAME_HEIGHT } from '../config';
 import { createReplaySession, type ReplaySession } from '$lib/engine/replay';
-import { TICK_RATE } from '$lib/engine/constants';
+import { TICK_RATE, KAMIKAZE_AIM_TICKS, KAMIKAZE_LOCK_TICKS } from '$lib/engine/constants';
 import { EnemyKind, EngineEventKind } from '$lib/engine/types';
 import type { EngineFrame, EngineEvent } from '$lib/engine/types';
 import type { ReplayData } from '../types';
@@ -36,6 +36,7 @@ export class ReplayScene extends Phaser.Scene {
   private tickAccumulator = 0;
   private endShown = false;
   private isPaused = false;
+  private kamikazeChargeSound?: Phaser.Sound.BaseSound;
 
   private worldScene?: WorldScene;
   private showCollisionDebug = false;
@@ -211,6 +212,7 @@ export class ReplayScene extends Phaser.Scene {
 
   private showReplayEnd() {
     this.sound.get('bgm')?.stop();
+    this.stopKamikazeCharge();
     if (this.scene.isActive('pause')) this.scene.stop('pause');
     if (this.scene.isActive('hud')) this.scene.stop('hud');
     const cx = GAME_WIDTH / 2;
@@ -339,6 +341,29 @@ export class ReplayScene extends Phaser.Scene {
     return scene ?? null;
   }
 
+  private playKamikazeCharge() {
+    this.stopKamikazeCharge();
+    const tickRate = this.replayData.config?.tickRate ?? TICK_RATE;
+    const durationMs = ((KAMIKAZE_AIM_TICKS + KAMIKAZE_LOCK_TICKS) / tickRate) * 1000;
+    const sound = this.sound.add('kamikazeSiren', { loop: false, volume: 0 });
+    sound.play();
+    this.tweens.add({
+      targets: sound,
+      volume: 0.35 * this.sfxVolume,
+      duration: durationMs,
+      ease: 'Linear'
+    });
+    this.kamikazeChargeSound = sound;
+  }
+
+  private stopKamikazeCharge() {
+    if (!this.kamikazeChargeSound) return;
+    this.tweens.killTweensOf(this.kamikazeChargeSound);
+    this.kamikazeChargeSound.stop();
+    this.kamikazeChargeSound.destroy();
+    this.kamikazeChargeSound = undefined;
+  }
+
   private handleEvent(ev: EngineEvent) {
     switch (ev.kind) {
       case EngineEventKind.Shot:
@@ -387,10 +412,11 @@ export class ReplayScene extends Phaser.Scene {
         break;
 
       case EngineEventKind.KamikazeWarning:
-        this.sound.play('kamikazeSiren', { volume: 0.3 * this.sfxVolume });
+        this.playKamikazeCharge();
         break;
 
       case EngineEventKind.KamikazeSpawned:
+        this.stopKamikazeCharge();
         this.sound.play('kamikazeFlyby', {
           volume: 0.5 * this.sfxVolume,
           rate: 1.12

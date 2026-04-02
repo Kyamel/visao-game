@@ -57,7 +57,10 @@ export class PauseScene extends Phaser.Scene {
 
     const bg = this.add.rectangle(cx, cy, GAME_WIDTH, GAME_HEIGHT, 0x040a14, 0.55).setDepth(40);
 
-    const circle = this.add.graphics().setDepth(41);
+    const circle = this.add
+      .graphics()
+      .setAlpha(0.4)
+      .setDepth(41);
     circle.fillStyle(0x1b2a12, 1);
     circle.lineStyle(2, 0x8db34b, 1);
     circle.fillCircle(cx, cy, r);
@@ -100,6 +103,7 @@ export class PauseScene extends Phaser.Scene {
       const btnBg = this.add
         .rectangle(cx, y, w, h, 0x0b1426, 1)
         .setStrokeStyle(1, 0x8db34b, 1)
+        .setAlpha(0.4)
         .setDepth(41);
       const btnLabel = this.add
         .text(cx, y, label, {
@@ -147,11 +151,13 @@ export class PauseScene extends Phaser.Scene {
       const track = this.add
         .rectangle(cx, y, w, h, 0x0b1426, 1)
         .setStrokeStyle(1, 0x8db34b, 1)
+        .setAlpha(0.4)
         .setDepth(41);
 
       const fill = this.add
         .rectangle(leftX, y, w * value, h, 0x8db34b, 1)
         .setOrigin(0, 0.5)
+        .setAlpha(0.4)
         .setDepth(42);
 
       const knob = this.add

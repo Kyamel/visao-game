@@ -10,7 +10,15 @@ import { createEngineSession } from '$lib/engine/session';
 import { InputBits, EnemyKind, EngineEventKind, EndReason } from '$lib/engine/types';
 import type { EngineSession } from '$lib/engine/session';
 import type { EngineFrame, EngineEvent, RunContext } from '$lib/engine/types';
-import { ENGINE_VERSION, TICK_RATE, WORLD_W, WORLD_H, PLAYER_LIVES } from '$lib/engine/constants';
+import {
+  ENGINE_VERSION,
+  TICK_RATE,
+  WORLD_W,
+  WORLD_H,
+  PLAYER_LIVES,
+  KAMIKAZE_AIM_TICKS,
+  KAMIKAZE_LOCK_TICKS
+} from '$lib/engine/constants';
 import type { StartRunResponse, GameOverData } from '../types';
 import { startRun } from '../api/runClient';
 import { uiFont, uiPx } from '../ui';
@@ -71,6 +79,7 @@ export class GameScene extends Phaser.Scene {
   private retryZone?: Phaser.GameObjects.Zone;
   private retryText?: Phaser.GameObjects.Text;
   private retryBg?: Phaser.GameObjects.Graphics;
+  private kamikazeChargeSound?: Phaser.Sound.BaseSound;
 
   // Visibility handler (armazenado para poder remover no shutdown)
   private onVisibilityChange = () => {
@@ -357,6 +366,29 @@ export class GameScene extends Phaser.Scene {
 
   }
 
+  private playKamikazeCharge() {
+    this.stopKamikazeCharge();
+    const tickRate = this.runMeta?.tickRate ?? TICK_RATE;
+    const durationMs = ((KAMIKAZE_AIM_TICKS + KAMIKAZE_LOCK_TICKS) / tickRate) * 1000;
+    const sound = this.sound.add('kamikazeSiren', { loop: false, volume: 0 });
+    sound.play();
+    this.tweens.add({
+      targets: sound,
+      volume: 0.35 * this.sfxVolume,
+      duration: durationMs,
+      ease: 'Linear'
+    });
+    this.kamikazeChargeSound = sound;
+  }
+
+  private stopKamikazeCharge() {
+    if (!this.kamikazeChargeSound) return;
+    this.tweens.killTweensOf(this.kamikazeChargeSound);
+    this.kamikazeChargeSound.stop();
+    this.kamikazeChargeSound.destroy();
+    this.kamikazeChargeSound = undefined;
+  }
+
   private handleEvent(ev: EngineEvent) {
     switch (ev.kind) {
       case EngineEventKind.Shot:
@@ -405,10 +437,11 @@ export class GameScene extends Phaser.Scene {
         break;
 
       case EngineEventKind.KamikazeWarning:
-        this.sound.play('kamikazeSiren', { volume: 0.3 * this.sfxVolume });
+        this.playKamikazeCharge();
         break;
 
       case EngineEventKind.KamikazeSpawned:
+        this.stopKamikazeCharge();
         this.sound.play('kamikazeFlyby', {
           volume: 0.5 * this.sfxVolume,
           rate: 1.12
@@ -435,6 +468,7 @@ export class GameScene extends Phaser.Scene {
 
   private doGameOver(frame: EngineFrame) {
     this.sound.get('bgm')?.stop();
+    this.stopKamikazeCharge();
     this.joystickScene?.reset();
     if (this.scene.isActive('pause')) this.scene.stop('pause');
     if (this.scene.isActive('hud')) this.scene.stop('hud');
