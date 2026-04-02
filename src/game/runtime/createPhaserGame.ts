@@ -17,11 +17,15 @@ export function createPhaserGame({
   domContainer = false,
   registry = {}
 }: CreatePhaserGameOptions) {
-  const game = new Phaser.Game({
+  const pixelRatio =
+    typeof window !== 'undefined' ? Math.min(window.devicePixelRatio || 1, 2) : 1;
+
+  const config: Phaser.Types.Core.GameConfig & { resolution?: number } = {
     type: Phaser.AUTO,
     parent,
     width,
     height,
+    resolution: pixelRatio,
     backgroundColor: '#07111f',
     dom: domContainer
       ? {
@@ -40,7 +44,9 @@ export function createPhaserGame({
       height
     },
     scene: scenes
-  });
+  };
+
+  const game = new Phaser.Game(config);
 
   const rendererType =
     game.renderer?.type === Phaser.WEBGL ? 'webgl'
