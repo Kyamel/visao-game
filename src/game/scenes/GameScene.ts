@@ -340,9 +340,9 @@ export class GameScene extends Phaser.Scene {
     // HUD
     const buffs: string[] = [];
     if (frame.player.shieldActive) buffs.push('escudo');
-    if (frame.player.doubleFireActive) buffs.push('tiro 2×');
+    if (frame.player.tripleShotActive) buffs.push('tiro 3×');
     if (frame.player.fiveShotActive) buffs.push('tiro 5×');
-    if (frame.player.doubleScoreActive) buffs.push('score 2×');
+    if (frame.player.tripleScoreActive) buffs.push('score 3×');
     const status = `Buffs: ${buffs.length ? buffs.join(' · ') : '—'}`;
     const boss = frame.enemies.find((e) => e.kind === EnemyKind.Boss);
     const tickRate = this.runMeta?.tickRate ?? TICK_RATE;

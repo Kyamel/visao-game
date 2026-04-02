@@ -34,7 +34,7 @@
         <div class="preview-card preview-card--scan">
           <span>03.</span>
           <strong>Diagnóstico rápido</strong>
-          <small>Powerups, escudo e score 2x</small>
+          <small>Powerups, escudo e score 3x</small>
         </div>
       </div>
     </div>

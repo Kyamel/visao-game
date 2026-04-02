@@ -120,7 +120,7 @@ export class WorldScene extends Phaser.Scene {
     this.playerRenderer.update(frame.player, frame.tick);
     this.fighterRenderer.sync(this, frame.enemies, frame.tick);
     this.asteroidRenderer.sync(this, frame.enemies, frame.tick);
-    this.bossRenderer.sync(this, frame.enemies, frame.tick);
+    this.bossRenderer.syncWithAim(this, frame.enemies, frame.tick, frame.player.x, frame.player.y);
     this.playerBulletRenderer.sync(this, frame.playerBullets);
     this.enemyBulletsFast.length = 0;
     this.enemyBulletsNormal.length = 0;

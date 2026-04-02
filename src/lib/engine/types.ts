@@ -26,9 +26,9 @@ export type PlayerState = {
 	lives: number;
 	invincibleUntilTick: number; // invencibilidade pós-dano (não para escudo)
 	shieldUntilTick: number;
-	doubleFireUntilTick: number;
+	tripleShotUntilTick: number;
 	fiveShotUntilTick: number;
-	doubleScoreUntilTick: number;
+	tripleScoreUntilTick: number;
 	lastShotTick: number;
 };
 
@@ -66,8 +66,8 @@ export type BulletState = {
 
 export enum PowerUpKind {
 	Shield = 'shield',
-	DoubleFire = 'double_fire',
-	DoubleScore = 'double_score',
+	TripleShot = 'triple_shot',
+	TripleScore = 'triple_score',
 	FiveShot = 'five_shot'
 }
 
@@ -130,9 +130,9 @@ export type EngineFrame = {
 		lives: number;
 		shieldActive: boolean;
 		invincible: boolean;
-		doubleFireActive: boolean;
+		tripleShotActive: boolean;
 		fiveShotActive: boolean;
-		doubleScoreActive: boolean;
+		tripleScoreActive: boolean;
 	};
 	enemies: Array<{
 		id: number;

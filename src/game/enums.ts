@@ -29,8 +29,8 @@ export enum TextureKey {
   Joystick = 'joystick',
 
   PowerupShield = 'powerupShield',
-  PowerupDoubleFire = 'powerupDoubleFire',
-  PowerupDoubleScore = 'powerupDoubleScore',
+  PowerupTripleShot = 'powerupTripleShot',
+  PowerupTripleScore = 'powerupTripleScore',
   PowerupFiveShot = 'powerupFiveShot'
 }
 

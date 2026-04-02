@@ -18,9 +18,9 @@ function initialPlayer(): PlayerState {
 		lives: PLAYER_LIVES,
 		invincibleUntilTick: 0,
 		shieldUntilTick: 0,
-		doubleFireUntilTick: 0,
+		tripleShotUntilTick: 0,
 		fiveShotUntilTick: 0,
-		doubleScoreUntilTick: 0,
+		tripleScoreUntilTick: 0,
 		lastShotTick: 0
 	};
 }

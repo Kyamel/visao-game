@@ -41,6 +41,7 @@ import {
 	POWERUP_R,
 	POWERUP_VY,
 	POWERUP_DURATION,
+	FIVE_SHOT_DURATION,
 	HIT_INVINCIBILITY,
 	FIGHTER_POINTS,
 	ASTEROID_POINTS,
@@ -52,6 +53,12 @@ import {
 	BOSS_SPAWN_X,
 	BOSS_SPAWN_Y,
 	BOSS_SPAWN_VY,
+	BOSS_MOVE_Y_MIN,
+	BOSS_MOVE_Y_MAX,
+	BOSS_MOVE_X_MIN,
+	BOSS_MOVE_X_MAX,
+	BOSS_MOVE_X_SPEED,
+	BOSS_WANDER_SEG_TICKS,
 	bossScoreForAppearance,
 	ENEMY_OFFSCREEN_Y,
 	ENEMY_OFFSCREEN_X,
@@ -110,9 +117,9 @@ function getScratch(world: WorldState): StepScratch {
 			lives: 0,
 			shieldActive: false,
 			invincible: false,
-			doubleFireActive: false,
+			tripleShotActive: false,
 			fiveShotActive: false,
-			doubleScoreActive: false
+			tripleScoreActive: false
 		},
 		enemies: [],
 		playerBullets: [],
@@ -193,7 +200,7 @@ function stepPlayerFire(world: WorldState, events: EngineEvent[]): void {
 	if (world.tick - world.player.lastShotTick < PLAYER_FIRE_CD) return;
 
 	const { x, y } = world.player;
-	const doubleFire = world.player.doubleFireUntilTick > world.tick;
+	const tripleShot = world.player.tripleShotUntilTick > world.tick;
 	const fiveShot = world.player.fiveShotUntilTick > world.tick;
 
 	if (fiveShot) {
@@ -212,8 +219,9 @@ function stepPlayerFire(world: WorldState, events: EngineEvent[]): void {
 				damage: 1
 			});
 		}
-	} else if (doubleFire) {
+	} else if (tripleShot) {
 		world.playerBullets.push({ id: world.nextId++, x: x - PLAYER_DOUBLE_FIRE_OFFSET_X, y: y - PLAYER_BULLET_OFFSET_Y, vx: 0, vy: PLAYER_BULLET_VY, damage: 1 });
+		world.playerBullets.push({ id: world.nextId++, x, y: y - PLAYER_BULLET_OFFSET_Y, vx: 0, vy: PLAYER_BULLET_VY, damage: 1 });
 		world.playerBullets.push({ id: world.nextId++, x: x + PLAYER_DOUBLE_FIRE_OFFSET_X, y: y - PLAYER_BULLET_OFFSET_Y, vx: 0, vy: PLAYER_BULLET_VY, damage: 1 });
 	} else {
 		world.playerBullets.push({ id: world.nextId++, x, y: y - PLAYER_BULLET_OFFSET_Y, vx: 0, vy: PLAYER_BULLET_VY, damage: 1 });
@@ -226,7 +234,41 @@ function stepPlayerFire(world: WorldState, events: EngineEvent[]): void {
 function stepMoveEntities(world: WorldState): void {
 	for (const b of world.playerBullets) { b.x += b.vx; b.y += b.vy; }
 	for (const b of world.enemyBullets)  { b.x += b.vx; b.y += b.vy; }
-	for (const e of world.enemies)       { e.x += e.vx; e.y += e.vy; }
+	for (const e of world.enemies) {
+		if (e.kind === EnemyKind.Boss) {
+			if (e.vy === 0) e.vy = BOSS_SPAWN_VY;
+			let nextY = e.y + e.vy;
+			if (nextY > BOSS_MOVE_Y_MAX) {
+				nextY = BOSS_MOVE_Y_MAX;
+				e.vy = -Math.abs(e.vy);
+			} else if (nextY < BOSS_MOVE_Y_MIN) {
+				nextY = BOSS_MOVE_Y_MIN;
+				e.vy = Math.abs(e.vy);
+			}
+			e.y = nextY;
+
+			const segment = Math.floor(world.tick / BOSS_WANDER_SEG_TICKS);
+			const h = (Math.imul(e.id, 1664525) + Math.imul(segment, 1013904223)) >>> 0;
+			const idle = (h & 0x7) === 0; // ~12.5% dos segmentos sem mover
+			const t = h / 0xffffffff;
+			const targetX = idle
+				? e.x
+				: BOSS_MOVE_X_MIN + t * (BOSS_MOVE_X_MAX - BOSS_MOVE_X_MIN);
+			const dx = targetX - e.x;
+			const step = BOSS_MOVE_X_SPEED / TICK_RATE;
+			if (Math.abs(dx) <= step) {
+				e.x = targetX;
+				e.vx = 0;
+			} else {
+				const dir = Math.sign(dx);
+				e.x += dir * step;
+				e.vx = dir * step;
+			}
+		} else {
+			e.x += e.vx;
+			e.y += e.vy;
+		}
+	}
 	for (const p of world.powerUps)      { p.y += p.vy; }
 }
 
@@ -265,7 +307,7 @@ function stepCollisions(world: WorldState, events: EngineEvent[], scratch: StepS
 
 			if (enemy.hp <= 0) {
 				removeE.add(enemy.id);
-				const mult  = world.player.doubleScoreUntilTick > world.tick ? 2 : 1;
+				const mult  = world.player.tripleScoreUntilTick > world.tick ? 3 : 1;
 				const bonus =
 					enemy.kind === EnemyKind.Boss ? BOSS_BONUS
 					: 0;
@@ -475,7 +517,7 @@ function stepPassiveScore(world: WorldState): void {
 	const elapsedSec  = world.tick / TICK_RATE;
 	const m           = getDifficultyMultiplier(elapsedSec);
 	const perSec      = BASE_PASSIVE_SCORE * Math.max(1, m * 0.7);
-	const mult        = world.player.doubleScoreUntilTick > world.tick ? 2 : 1;
+	const mult        = world.player.tripleScoreUntilTick > world.tick ? 3 : 1;
 	world.score      += (perSec / TICK_RATE) * mult;
 }
 
@@ -542,11 +584,18 @@ function applyDamageToPlayer(world: WorldState, amount: number, events: EngineEv
 }
 
 function applyPowerUp(world: WorldState, kind: PowerUpKind): void {
-	const until = world.tick + POWERUP_DURATION;
+	const duration = kind === PowerUpKind.FiveShot ? FIVE_SHOT_DURATION : POWERUP_DURATION;
+	const until = world.tick + duration;
 	if (kind === PowerUpKind.Shield)       world.player.shieldUntilTick       = until;
-	else if (kind === PowerUpKind.DoubleFire)  world.player.doubleFireUntilTick  = until;
-	else if (kind === PowerUpKind.FiveShot)    world.player.fiveShotUntilTick   = until;
-	else                                 world.player.doubleScoreUntilTick  = until;
+	else if (kind === PowerUpKind.TripleShot) {
+		world.player.tripleShotUntilTick = until;
+		world.player.fiveShotUntilTick = 0; // mutualmente exclusivo
+	}
+	else if (kind === PowerUpKind.FiveShot) {
+		world.player.fiveShotUntilTick = until;
+		world.player.tripleShotUntilTick = 0; // mutualmente exclusivo
+	}
+	else                                 world.player.tripleScoreUntilTick  = until;
 }
 
 function trySpawnPowerUp(world: WorldState, enemy: EnemyState): void {
@@ -556,8 +605,8 @@ function trySpawnPowerUp(world: WorldState, enemy: EnemyState): void {
 	const roll = rngFloat(world.rng);
 	const kind: PowerUpKind =
 		roll < 0.25 ? PowerUpKind.Shield :
-		roll < 0.5 ? PowerUpKind.DoubleFire :
-		roll < 0.75 ? PowerUpKind.DoubleScore :
+		roll < 0.5 ? PowerUpKind.TripleShot :
+		roll < 0.75 ? PowerUpKind.TripleScore :
 		PowerUpKind.FiveShot;
 
 	world.powerUps.push({
@@ -587,9 +636,9 @@ function buildFrame(world: WorldState, scratch: StepScratch): EngineFrame {
 	player.lives = world.player.lives;
 	player.shieldActive = world.player.shieldUntilTick > world.tick;
 	player.invincible = world.player.invincibleUntilTick > world.tick;
-	player.doubleFireActive = world.player.doubleFireUntilTick > world.tick;
+	player.tripleShotActive = world.player.tripleShotUntilTick > world.tick;
 	player.fiveShotActive = world.player.fiveShotUntilTick > world.tick;
-	player.doubleScoreActive = world.player.doubleScoreUntilTick > world.tick;
+	player.tripleScoreActive = world.player.tripleScoreUntilTick > world.tick;
 
 	let i = 0;
 	const enemies = frame.enemies;

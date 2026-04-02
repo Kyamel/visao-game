@@ -46,7 +46,8 @@ export const ENEMY_FAST_BULLET_WARNING_TICKS = 24;           // ticks de aviso a
 // Power-ups
 export const POWERUP_R  = 16;
 export const POWERUP_VY = (65 * FEEL_SCALE) / TICK_RATE;    // px/tick — cai para baixo
-export const POWERUP_DURATION = 720;                        // ticks = 12 s
+export const POWERUP_DURATION = 600;                        // ticks = 10 s
+export const FIVE_SHOT_DURATION = Math.max(1, Math.round(POWERUP_DURATION / 2));
 
 // Invencibilidade após dano (ticks)
 export const HIT_INVINCIBILITY = 96;                        // 1600 ms
@@ -73,6 +74,12 @@ export const BASE_PASSIVE_SCORE  = 8;                       // pts/s no mínimo
 export const BOSS_SPAWN_X  = WORLD_W * 0.5;                 // 360
 export const BOSS_SPAWN_Y  = 120;
 export const BOSS_SPAWN_VY = (15 * FEEL_SCALE) / TICK_RATE; // px/tick
+export const BOSS_MOVE_Y_MIN = BOSS_SPAWN_Y;
+export const BOSS_MOVE_Y_MAX = WORLD_H * 0.5;
+export const BOSS_MOVE_X_MIN = BOSS_R + 40;
+export const BOSS_MOVE_X_MAX = WORLD_W - BOSS_R - 40;
+export const BOSS_MOVE_X_SPEED = 60 * FEEL_SCALE;          // px/s
+export const BOSS_WANDER_SEG_TICKS = Math.round(TICK_RATE * 1.6);
 
 // Spawn de inimigos regulares — dificuldade dinâmica
 export const SPAWN_INTERVAL_MS_MIN  = scaleMs(600);         // intervalo mínimo entre spawns (ms)

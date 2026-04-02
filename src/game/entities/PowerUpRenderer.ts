@@ -18,9 +18,9 @@ const DEFAULT_OPTIONS: PowerUpRendererOptions = {
 
 function powerUpTexture(kind: PowerUpKind): string {
   if (kind === PowerUpKind.Shield) return 'powerupShield';
-  if (kind === PowerUpKind.DoubleFire) return 'powerupDoubleFire';
+  if (kind === PowerUpKind.TripleShot) return 'powerupTripleShot';
   if (kind === PowerUpKind.FiveShot) return 'powerupFiveShot';
-  return 'powerupDoubleScore';
+  return 'powerupTripleScore';
 }
 
 export class PowerUpRenderer {
