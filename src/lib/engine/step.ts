@@ -86,6 +86,55 @@ import type {
 	EngineEvent
 } from './types';
 
+type StepScratch = {
+	events: EngineEvent[];
+	removePB: Set<number>;
+	removeE: Set<number>;
+	removeEB: Set<number>;
+	removePU: Set<number>;
+	frame: EngineFrame;
+};
+
+const scratchMap = new WeakMap<WorldState, StepScratch>();
+
+function getScratch(world: WorldState): StepScratch {
+	let scratch = scratchMap.get(world);
+	if (scratch) return scratch;
+
+	const events: EngineEvent[] = [];
+	const frame: EngineFrame = {
+		tick: 0,
+		player: {
+			x: 0,
+			y: 0,
+			lives: 0,
+			shieldActive: false,
+			invincible: false,
+			doubleFireActive: false,
+			doubleScoreActive: false
+		},
+		enemies: [],
+		playerBullets: [],
+		enemyBullets: [],
+		powerUps: [],
+		score: 0,
+		nextBossScore: 0,
+		events,
+		endReason: EndReason.Running
+	};
+
+	scratch = {
+		events,
+		removePB: new Set<number>(),
+		removeE: new Set<number>(),
+		removeEB: new Set<number>(),
+		removePU: new Set<number>(),
+		frame
+	};
+	scratchMap.set(world, scratch);
+	return scratch;
+}
+
 // Helpers
 
 function clamp(v: number, lo: number, hi: number): number {
@@ -163,11 +212,28 @@ function stepMoveEntities(world: WorldState): void {
 	for (const p of world.powerUps)      { p.y += p.vy; }
 }
 
-function stepCollisions(world: WorldState, events: EngineEvent[]): void {
-	const removePB  = new Set<number>(); // player bullets
-	const removeE   = new Set<number>(); // enemies
-	const removeEB  = new Set<number>(); // enemy bullets
-	const removePU  = new Set<number>(); // power-ups
+function compactById<T extends { id: number }>(items: T[], remove: Set<number>): void {
+	if (remove.size === 0) return;
+	let w = 0;
+	for (let i = 0; i < items.length; i++) {
+		const item = items[i];
+		if (!remove.has(item.id)) {
+			items[w++] = item;
+		}
+	}
+	items.length = w;
+}
+
+function stepCollisions(world: WorldState, events: EngineEvent[], scratch: StepScratch): void {
+	const removePB = scratch.removePB; // player bullets
+	const removeE = scratch.removeE; // enemies
+	const removeEB = scratch.removeEB; // enemy bullets
+	const removePU = scratch.removePU; // power-ups
+
+	removePB.clear();
+	removeE.clear();
+	removeEB.clear();
+	removePU.clear();
 
 	// 1. Balas do jogador × inimigos
 	for (const bullet of world.playerBullets) {
@@ -251,11 +317,11 @@ function stepCollisions(world: WorldState, events: EngineEvent[]): void {
 		events.push({ kind: EngineEventKind.PowerupCollected, powerKind: pu.kind });
 	}
 
-	// Filtra entidades removidas
-	if (removePB.size)  world.playerBullets = world.playerBullets.filter(b => !removePB.has(b.id));
-	if (removeE.size)   world.enemies       = world.enemies.filter(e => !removeE.has(e.id));
-	if (removeEB.size)  world.enemyBullets  = world.enemyBullets.filter(b => !removeEB.has(b.id));
-	if (removePU.size)  world.powerUps      = world.powerUps.filter(p => !removePU.has(p.id));
+	// Remove entidades in-place
+	compactById(world.playerBullets, removePB);
+	compactById(world.enemies, removeE);
+	compactById(world.enemyBullets, removeEB);
+	compactById(world.powerUps, removePU);
 }
 
 function stepEnemyFire(world: WorldState, events: EngineEvent[]): void {
@@ -395,21 +461,50 @@ function stepPassiveScore(world: WorldState): void {
 }
 
 function stepCleanupOffscreen(world: WorldState): void {
-	world.enemies = world.enemies.filter(
-		e => e.y <= ENEMY_OFFSCREEN_Y &&
+	let w = 0;
+	for (let i = 0; i < world.enemies.length; i++) {
+		const e = world.enemies[i];
+		if (
+			e.y <= ENEMY_OFFSCREEN_Y &&
 			e.x >= -ENEMY_OFFSCREEN_X &&
 			e.x <= WORLD_W + ENEMY_OFFSCREEN_X
-	);
-	world.playerBullets = world.playerBullets.filter(
-		b => b.y > -BULLET_OFFSCREEN
-	);
-	world.enemyBullets = world.enemyBullets.filter(
-		b => b.y < WORLD_H + BULLET_OFFSCREEN &&
+		) {
+			world.enemies[w++] = e;
+		}
+	}
+	world.enemies.length = w;
+
+	w = 0;
+	for (let i = 0; i < world.playerBullets.length; i++) {
+		const b = world.playerBullets[i];
+		if (b.y > -BULLET_OFFSCREEN) {
+			world.playerBullets[w++] = b;
+		}
+	}
+	world.playerBullets.length = w;
+
+	w = 0;
+	for (let i = 0; i < world.enemyBullets.length; i++) {
+		const b = world.enemyBullets[i];
+		if (
+			b.y < WORLD_H + BULLET_OFFSCREEN &&
 			b.y > -BULLET_OFFSCREEN &&
 			b.x > -BULLET_OFFSCREEN &&
 			b.x < WORLD_W + BULLET_OFFSCREEN
-	);
-	world.powerUps = world.powerUps.filter(p => p.y <= POWERUP_OFFSCREEN_Y);
+		) {
+			world.enemyBullets[w++] = b;
+		}
+	}
+	world.enemyBullets.length = w;
+
+	w = 0;
+	for (let i = 0; i < world.powerUps.length; i++) {
+		const p = world.powerUps[i];
+		if (p.y <= POWERUP_OFFSCREEN_Y) {
+			world.powerUps[w++] = p;
+		}
+	}
+	world.powerUps.length = w;
 }
 
 // Helpers de estado
@@ -455,37 +550,103 @@ function trySpawnPowerUp(world: WorldState, enemy: EnemyState): void {
 
 // Construção do frame
 
-function buildFrame(world: WorldState, events: EngineEvent[]): EngineFrame {
-	return {
-		tick: world.tick,
-		player: {
-			x: world.player.x,
-			y: world.player.y,
-			lives: world.player.lives,
-			shieldActive:      world.player.shieldUntilTick > world.tick,
-			invincible:        world.player.invincibleUntilTick > world.tick,
-			doubleFireActive:  world.player.doubleFireUntilTick > world.tick,
-			doubleScoreActive: world.player.doubleScoreUntilTick > world.tick
-		},
-		enemies:       world.enemies.map(e  => ({
-			id: e.id,
-			kind: e.kind,
-			bossVariant: e.bossVariant,
-			x: e.x,
-			y: e.y,
-			hp: e.hp,
-			maxHp: e.maxHp,
-			warning: e.fastShotTick !== undefined &&
-				world.tick >= e.fastShotTick - ENEMY_FAST_BULLET_WARNING_TICKS
-		})),
-		playerBullets: world.playerBullets.map(b => ({ id: b.id, x: b.x, y: b.y })),
-		enemyBullets:  world.enemyBullets.map(b  => ({ id: b.id, x: b.x, y: b.y, fast: b.fast })),
-		powerUps:      world.powerUps.map(p  => ({ id: p.id, kind: p.kind, x: p.x, y: p.y })),
-		score:         world.score,
-		nextBossScore: world.nextBossScore,
-		events,
-		endReason: world.endReason
-	};
+function buildFrame(world: WorldState, scratch: StepScratch): EngineFrame {
+	const frame = scratch.frame;
+	const events = scratch.events;
+
+	frame.tick = world.tick;
+	frame.score = world.score;
+	frame.nextBossScore = world.nextBossScore;
+	frame.events = events;
+	frame.endReason = world.endReason;
+
+	const player = frame.player;
+	player.x = world.player.x;
+	player.y = world.player.y;
+	player.lives = world.player.lives;
+	player.shieldActive = world.player.shieldUntilTick > world.tick;
+	player.invincible = world.player.invincibleUntilTick > world.tick;
+	player.doubleFireActive = world.player.doubleFireUntilTick > world.tick;
+	player.doubleScoreActive = world.player.doubleScoreUntilTick > world.tick;
+
+	let i = 0;
+	const enemies = frame.enemies;
+	for (const e of world.enemies) {
+		let out = enemies[i];
+		if (!out) {
+			out = {
+				id: 0,
+				kind: EnemyKind.Fighter,
+				x: 0,
+				y: 0,
+				hp: 0,
+				maxHp: 0
+			};
+			enemies[i] = out;
+		}
+		out.id = e.id;
+		out.kind = e.kind;
+		out.bossVariant = e.bossVariant;
+		out.x = e.x;
+		out.y = e.y;
+		out.hp = e.hp;
+		out.maxHp = e.maxHp;
+		const warning =
+			e.fastShotTick !== undefined &&
+			world.tick >= e.fastShotTick - ENEMY_FAST_BULLET_WARNING_TICKS;
+		out.warning = warning ? true : undefined;
+		i++;
+	}
+	enemies.length = i;
+
+	i = 0;
+	const playerBullets = frame.playerBullets;
+	for (const b of world.playerBullets) {
+		let out = playerBullets[i];
+		if (!out) {
+			out = { id: 0, x: 0, y: 0 };
+			playerBullets[i] = out;
+		}
+		out.id = b.id;
+		out.x = b.x;
+		out.y = b.y;
+		i++;
+	}
+	playerBullets.length = i;
+
+	i = 0;
+	const enemyBullets = frame.enemyBullets;
+	for (const b of world.enemyBullets) {
+		let out = enemyBullets[i];
+		if (!out) {
+			out = { id: 0, x: 0, y: 0 };
+			enemyBullets[i] = out;
+		}
+		out.id = b.id;
+		out.x = b.x;
+		out.y = b.y;
+		out.fast = b.fast ? true : undefined;
+		i++;
+	}
+	enemyBullets.length = i;
+
+	i = 0;
+	const powerUps = frame.powerUps;
+	for (const p of world.powerUps) {
+		let out = powerUps[i];
+		if (!out) {
+			out = { id: 0, kind: PowerUpKind.Shield, x: 0, y: 0 };
+			powerUps[i] = out;
+		}
+		out.id = p.id;
+		out.kind = p.kind;
+		out.x = p.x;
+		out.y = p.y;
+		i++;
+	}
+	powerUps.length = i;
+
+	return frame;
 }
 
 // API principal
@@ -498,17 +659,19 @@ function buildFrame(world: WorldState, events: EngineEvent[]): EngineFrame {
  * @param buttons - bitmask InputBits com os botões pressionados NESTE tick
  */
 export function step(world: WorldState, buttons: number): EngineFrame {
+	const scratch = getScratch(world);
+	const events = scratch.events;
+	events.length = 0;
+
 	// Partida já encerrada — retorna frame estático sem avançar
 	if (world.endReason !== EndReason.Running) {
-		return buildFrame(world, []);
+		return buildFrame(world, scratch);
 	}
-
-	const events: EngineEvent[] = [];
 
 	stepPlayerMovement(world, buttons);
 	stepPlayerFire(world, events);
 	stepMoveEntities(world);
-	stepCollisions(world, events);
+	stepCollisions(world, events, scratch);
 
 	if (world.endReason === EndReason.Running) {
 		stepEnemyFire(world, events);
@@ -526,5 +689,5 @@ export function step(world: WorldState, buttons: number): EngineFrame {
 		events.push({ kind: EngineEventKind.GameOver, reason: EndReason.Timeout });
 	}
 
-	return buildFrame(world, events);
+	return buildFrame(world, scratch);
 }
