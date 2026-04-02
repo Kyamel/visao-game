@@ -12,6 +12,6 @@ export class AsteroidRenderer extends BaseEnemyRenderer {
   protected getTexture(enemy: EnemyFrame): string {
     const maxHp = Math.max(1, enemy.maxHp);
     const stage = Math.min(3, Math.max(0, maxHp - enemy.hp));
-    return `meteor_${stage}`;
+    return `asteroid_${stage}`;
   }
 }

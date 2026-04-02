@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { GAME_WIDTH } from '../config';
-import { uiFont, uiPx } from '../ui/metrics';
+import { uiFont, uiPx } from '../ui';
 
 type HudSceneMode = 'game' | 'offline' | 'replay';
 

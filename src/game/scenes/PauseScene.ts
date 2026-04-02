@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { GAME_HEIGHT, GAME_WIDTH } from '../config';
-import { uiFont, uiPx } from '../ui/metrics';
+import { uiFont, uiPx } from '../ui';
 
 export type PauseSceneFlags = {
   showCollisionDebug: boolean;

@@ -10,7 +10,7 @@ import {
   FIGHTER_R,
   POWERUP_R
 } from '$lib/engine/constants';
-import { TextureKey } from '../assets';
+import { TextureKey } from '../enums';
 import { BulletRenderer } from '../entities/BulletRenderer';
 import { PowerUpRenderer } from '../entities/PowerUpRenderer';
 import { PlayerRenderer } from '../entities/PlayerRenderer';

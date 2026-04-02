@@ -11,15 +11,17 @@ import { TICK_RATE } from '$lib/engine/constants';
 import { EnemyKind, EngineEventKind } from '$lib/engine/types';
 import type { EngineFrame, EngineEvent } from '$lib/engine/types';
 import type { ReplayData } from '../types';
-import { uiFont, uiPx } from '../ui/metrics';
+import { uiFont, uiPx } from '../ui';
 import type { HudScene } from './HudScene';
 import type { PauseScene } from './PauseScene';
 import type { WorldScene } from './WorldScene';
 import {
   readPersistedBoolAsync,
   readPersistedBoolSync,
-  writePersistedBool
-} from '../stores/persistedBool';
+  readPersistedNumberSync,
+  writePersistedBool,
+  writePersistedNumber
+} from '../stores/gameStore';
 
 const MAX_FRAME_DELTA_MS = 250;
 const LS_DEBUG_KEY = 'vj_debug_collision';
@@ -28,27 +30,6 @@ const LS_MUSIC_VOL_KEY = 'vj_music_volume';
 const LS_SFX_VOL_KEY = 'vj_sfx_volume';
 
 const clamp01 = (value: number) => Math.max(0, Math.min(1, value));
-
-function readStoredVolume(key: string, fallback: number): number {
-  try {
-    const raw = localStorage.getItem(key);
-    if (raw == null) return fallback;
-    const parsed = Number.parseFloat(raw);
-    if (Number.isNaN(parsed)) return fallback;
-    return clamp01(parsed);
-  } catch (err) {
-    console.warn(`Nao foi possivel ler volume salvo (${key}).`, err);
-    return fallback;
-  }
-}
-
-function writeStoredVolume(key: string, value: number) {
-  try {
-    localStorage.setItem(key, String(clamp01(value)));
-  } catch (err) {
-    console.warn(`Nao foi possivel salvar volume (${key}).`, err);
-  }
-}
 
 export class ReplayScene extends Phaser.Scene {
   private session?: ReplaySession;
@@ -110,8 +91,8 @@ export class ReplayScene extends Phaser.Scene {
       if (value !== this.showFps) applyFps(value);
     });
 
-    this.musicVolume = readStoredVolume(LS_MUSIC_VOL_KEY, this.musicVolume);
-    this.sfxVolume = readStoredVolume(LS_SFX_VOL_KEY, this.sfxVolume);
+    this.musicVolume = clamp01(readPersistedNumberSync(LS_MUSIC_VOL_KEY, this.musicVolume));
+    this.sfxVolume = clamp01(readPersistedNumberSync(LS_SFX_VOL_KEY, this.sfxVolume));
 
     // Sessão de replay (streaming)
     this.session = createReplaySession(
@@ -418,11 +399,11 @@ export class ReplayScene extends Phaser.Scene {
       Phaser.Sound.HTML5AudioSound | Phaser.Sound.WebAudioSound | Phaser.Sound.NoAudioSound
     >('bgm');
     if (bgm) bgm.volume = this.musicVolume;
-    writeStoredVolume(LS_MUSIC_VOL_KEY, this.musicVolume);
+    writePersistedNumber(LS_MUSIC_VOL_KEY, this.musicVolume);
   }
 
   private setSfxVolume(value: number) {
     this.sfxVolume = clamp01(value);
-    writeStoredVolume(LS_SFX_VOL_KEY, this.sfxVolume);
+    writePersistedNumber(LS_SFX_VOL_KEY, this.sfxVolume);
   }
 }

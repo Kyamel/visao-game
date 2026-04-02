@@ -11,10 +11,10 @@ export enum TextureKey {
   Enemy3 = 'enemy_3',
 
   Asteroid = 'asteroid',
-  Meteor0 = 'meteor_0',
-  Meteor1 = 'meteor_1',
-  Meteor2 = 'meteor_2',
-  Meteor3 = 'meteor_3',
+  Asteroid0 = 'asteroid_0',
+  Asteroid1 = 'asteroid_1',
+  Asteroid2 = 'asteroid_2',
+  Asteroid3 = 'asteroid_3',
 
   Boss1 = 'boss1',
   Boss2 = 'boss2',

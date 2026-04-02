@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { GAME_WIDTH, GAME_HEIGHT } from '../config';
-import { uiFont, uiPx } from '../ui/metrics';
+import { uiFont, uiPx } from '../ui';
 
 export class StartScene extends Phaser.Scene {
   private stars!: Phaser.GameObjects.TileSprite;

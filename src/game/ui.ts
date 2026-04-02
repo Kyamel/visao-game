@@ -1,4 +1,4 @@
-import { GAME_HEIGHT, GAME_WIDTH } from '../config';
+import { GAME_HEIGHT, GAME_WIDTH } from './config';
 
 const BASE_GAME_WIDTH = 420;
 const BASE_GAME_HEIGHT = 860;

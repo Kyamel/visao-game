@@ -1,7 +1,7 @@
 // $lib/game/scenes/BootScene.ts
 import Phaser from 'phaser';
 import { GAME_HEIGHT, GAME_WIDTH } from '../config';
-import { AudioKey, ImageKey, TextureKey } from '../assets';
+import { AudioKey, ImageKey, TextureKey } from '../enums';
 
 export class BootScene extends Phaser.Scene {
   constructor() {
@@ -23,10 +23,10 @@ export class BootScene extends Phaser.Scene {
     this.load.svg(TextureKey.Enemy2, assetUrl('sprites/animations/enemy/enemy_2.svg'));
     this.load.svg(TextureKey.Enemy3, assetUrl('sprites/animations/enemy/enemy_3.svg'));
 
-    this.load.svg(TextureKey.Meteor0, assetUrl('sprites/animations/meterous/meteor_0.svg'));
-    this.load.svg(TextureKey.Meteor1, assetUrl('sprites/animations/meterous/meteor_1.svg'));
-    this.load.svg(TextureKey.Meteor2, assetUrl('sprites/animations/meterous/meteor_2.svg'));
-    this.load.svg(TextureKey.Meteor3, assetUrl('sprites/animations/meterous/meteor_3.svg'));
+    this.load.svg(TextureKey.Asteroid0, assetUrl('sprites/animations/meterous/meteor_0.svg'));
+    this.load.svg(TextureKey.Asteroid1, assetUrl('sprites/animations/meterous/meteor_1.svg'));
+    this.load.svg(TextureKey.Asteroid2, assetUrl('sprites/animations/meterous/meteor_2.svg'));
+    this.load.svg(TextureKey.Asteroid3, assetUrl('sprites/animations/meterous/meteor_3.svg'));
 
     this.load.svg(TextureKey.Boss1, assetUrl('sprites/b1.svg'));
     this.load.svg(TextureKey.Boss2, assetUrl('sprites/b2.svg'));

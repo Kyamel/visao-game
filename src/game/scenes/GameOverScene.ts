@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { GAME_WIDTH, GAME_HEIGHT } from '../config';
 import type { GameOverData } from '../types';
 import { updateLocalBestScore } from '../stores/localBest';
-import { uiFont, uiPx } from '../ui/metrics';
+import { uiFont, uiPx } from '../ui';
 
 export class GameOverScene extends Phaser.Scene {
   constructor() {

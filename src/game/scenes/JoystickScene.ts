@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { InputBits } from '$lib/engine/types';
-import { TextureKey } from '../assets';
-import { uiPx } from '../ui/metrics';
+import { TextureKey } from '../enums';
+import { uiPx } from '../ui';
 
 export type JoystickSceneData = {
   getEnabled?: () => boolean;
