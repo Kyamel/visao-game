@@ -471,27 +471,24 @@ function stepCollisions(world: WorldState, events: EngineEvent[], scratch: StepS
 			const kamikazePoints = pointsForEnemy(world, kamikaze);
 			registerEnemyDestroyed(world, kamikaze, events, kamikazePoints, true);
 
-			if (enemy.kind === EnemyKind.Boss) {
-				enemy.hp -= 10;
-				if (enemy.hp <= 0) {
-					removeE.add(enemy.id);
-					const enemyPoints = pointsForEnemy(world, enemy);
-					registerEnemyDestroyed(world, enemy, events, enemyPoints, true);
-					world.nextBossScore = bossScoreForAppearance(world.bossCount);
-				} else {
-					events.push({
-						kind: EngineEventKind.EnemyHit,
-						enemyKind: enemy.kind,
-						x: enemy.x,
-						y: enemy.y,
-						hp: enemy.hp
-					});
-				}
-			} else {
+			enemy.hp -= 10;
+			if (enemy.hp <= 0) {
 				removeE.add(enemy.id);
 				const enemyPoints = pointsForEnemy(world, enemy);
 				registerEnemyDestroyed(world, enemy, events, enemyPoints, true);
-				trySpawnPowerUp(world, enemy);
+				if (enemy.kind === EnemyKind.Boss) {
+					world.nextBossScore = bossScoreForAppearance(world.bossCount);
+				} else {
+					trySpawnPowerUp(world, enemy);
+				}
+			} else {
+				events.push({
+					kind: EngineEventKind.EnemyHit,
+					enemyKind: enemy.kind,
+					x: enemy.x,
+					y: enemy.y,
+					hp: enemy.hp
+				});
 			}
 			break;
 		}
