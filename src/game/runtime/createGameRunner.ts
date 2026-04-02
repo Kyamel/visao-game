@@ -12,6 +12,7 @@ export async function createGameRunner(
     { GameScene },
     { GameOverScene },
     { HudScene },
+    { JoystickScene },
     { PauseScene },
     { GAME_WIDTH, GAME_HEIGHT }
   ] = await Promise.all([
@@ -21,6 +22,7 @@ export async function createGameRunner(
     import('../scenes/GameScene'),
     import('../scenes/GameOverScene'),
     import('../scenes/HudScene'),
+    import('../scenes/JoystickScene'),
     import('../scenes/PauseScene'),
     import('../config')
   ]);
@@ -30,7 +32,7 @@ export async function createGameRunner(
     parent: container,
     width: GAME_WIDTH,
     height: GAME_HEIGHT,
-    scenes: [BootScene, StartScene, GameScene, GameOverScene, HudScene, PauseScene],
+    scenes: [BootScene, StartScene, GameScene, GameOverScene, HudScene, JoystickScene, PauseScene],
     domContainer: true
   });
 

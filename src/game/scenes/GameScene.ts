@@ -35,6 +35,7 @@ import { AsteroidRenderer } from '../entities/enemies/AsteroidRenderer';
 import { BossRenderer } from '../entities/enemies/BossRenderer';
 import type { HudScene } from './HudScene';
 import type { PauseScene } from './PauseScene';
+import type { JoystickScene } from './JoystickScene';
 import {
   readPersistedBoolAsync,
   readPersistedBoolSync,
@@ -111,14 +112,7 @@ export class GameScene extends Phaser.Scene {
   private cursors!: Phaser.Types.Input.Keyboard.CursorKeys;
 
   // Virtual joystick (mobile)
-  private joystickBase?: Phaser.GameObjects.Image;
-  private joystickKnob?: Phaser.GameObjects.Arc;
-  private joystickPointerId: number | null = null;
-  private joystickActive = false;
-  private joystickOrigin = new Phaser.Math.Vector2();
-  private joystickVector = new Phaser.Math.Vector2();
-  private joystickRadius = 0;
-  private joystickDeadzone = 0;
+  private joystickScene?: JoystickScene;
 
   // Dados da run
   private runMeta: StartRunResponse | null = null;
@@ -135,53 +129,6 @@ export class GameScene extends Phaser.Scene {
     if (document.hidden && !this.isPaused && !this.isGameOver && !this.isWaitingForRun) {
       this.togglePause();
     }
-  };
-
-  private onJoystickDown = (pointer: Phaser.Input.Pointer) => {
-    if (this.isPaused || this.isGameOver || this.isWaitingForRun) return;
-    if (this.joystickActive) return;
-
-    const x = pointer.worldX;
-    const y = pointer.worldY;
-
-    if (this.hudScene?.isOverPauseButton(x, y)) return;
-
-    this.joystickActive = true;
-    this.joystickPointerId = pointer.id;
-    this.joystickOrigin.set(x, y);
-    this.joystickVector.set(0, 0);
-
-    this.joystickBase?.setPosition(x, y).setVisible(true);
-    this.joystickKnob?.setPosition(x, y).setVisible(true);
-  };
-
-  private onJoystickMove = (pointer: Phaser.Input.Pointer) => {
-    if (!this.joystickActive || pointer.id !== this.joystickPointerId) return;
-
-    const dx = pointer.worldX - this.joystickOrigin.x;
-    const dy = pointer.worldY - this.joystickOrigin.y;
-    const dist = Math.hypot(dx, dy);
-    const max = this.joystickRadius;
-
-    let clampedX = dx;
-    let clampedY = dy;
-
-    if (dist > max) {
-      const scale = max / dist;
-      clampedX *= scale;
-      clampedY *= scale;
-    }
-
-    this.joystickVector.set(clampedX, clampedY);
-    this.joystickKnob?.setPosition(
-      this.joystickOrigin.x + clampedX,
-      this.joystickOrigin.y + clampedY
-    );
-  };
-
-  private onJoystickUp = (pointer: Phaser.Input.Pointer) => {
-    if (!this.joystickActive || pointer.id !== this.joystickPointerId) return;
-    this.resetJoystick();
   };
 
   constructor() {
@@ -266,13 +213,17 @@ export class GameScene extends Phaser.Scene {
       onPauseToggle: () => this.togglePause()
     });
     this.hudScene = this.scene.get('hud') as HudScene;
+    this.scene.launch('joystick', {
+      getEnabled: () => !this.isPaused && !this.isGameOver && !this.isWaitingForRun,
+      isBlocked: (x: number, y: number) => this.hudScene?.isOverPauseButton(x, y) ?? false
+    });
+    this.joystickScene = this.scene.get('joystick') as JoystickScene;
     this.scene.bringToTop('hud');
     this.hudScene.setPaused(this.isPaused);
     this.debugGraphics = this.add.graphics().setDepth(25).setVisible(this.showCollisionDebug);
 
     // Input
     this.cursors = this.input.keyboard!.createCursorKeys();
-    this.setupVirtualJoystick();
 
     // Pause via spacebar
     this.input.keyboard!.on('keydown-SPACE', (event: KeyboardEvent) => {
@@ -284,12 +235,9 @@ export class GameScene extends Phaser.Scene {
     document.addEventListener('visibilitychange', this.onVisibilityChange);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       document.removeEventListener('visibilitychange', this.onVisibilityChange);
-      this.input.off('pointerdown', this.onJoystickDown);
-      this.input.off('pointermove', this.onJoystickMove);
-      this.input.off('pointerup', this.onJoystickUp);
-      this.input.off('pointerupoutside', this.onJoystickUp);
       if (this.scene.isActive('pause')) this.scene.stop('pause');
       if (this.scene.isActive('hud')) this.scene.stop('hud');
+      if (this.scene.isActive('joystick')) this.scene.stop('joystick');
     });
 
     // Expõe pause/resume para o host externo (ex: StandaloneApp)
@@ -398,7 +346,7 @@ export class GameScene extends Phaser.Scene {
 
     this.isPaused = !this.isPaused;
     this.hudScene?.setPaused(this.isPaused);
-    if (this.isPaused) this.resetJoystick();
+    if (this.isPaused) this.joystickScene?.reset();
     if (this.isPaused) this.tickAccumulator = 0;
 
     const bgm = this.sound.get('bgm');
@@ -458,53 +406,13 @@ export class GameScene extends Phaser.Scene {
 
   // Input
 
-  private setupVirtualJoystick() {
-    const baseSize = uiPx(110);
-    this.joystickRadius = uiPx(46);
-    this.joystickDeadzone = uiPx(10);
-
-    this.joystickBase = this.add
-      .image(0, 0, 'joystick')
-      .setDisplaySize(baseSize, baseSize)
-      .setAlpha(0.7)
-      .setDepth(23)
-      .setVisible(false);
-
-    this.joystickKnob = this.add
-      .circle(0, 0, uiPx(14), 0xffffff, 0.75)
-      .setStrokeStyle(2, 0xb8de6b, 0.8)
-      .setDepth(24)
-      .setVisible(false);
-
-    this.input.on('pointerdown', this.onJoystickDown);
-    this.input.on('pointermove', this.onJoystickMove);
-    this.input.on('pointerup', this.onJoystickUp);
-    this.input.on('pointerupoutside', this.onJoystickUp);
-  }
-
-  private resetJoystick() {
-    this.joystickActive = false;
-    this.joystickPointerId = null;
-    this.joystickVector.set(0, 0);
-    this.joystickBase?.setVisible(false);
-    this.joystickKnob?.setVisible(false);
-  }
-
   private readButtons(): number {
     let b = 0;
     if (this.cursors.left.isDown)  b |= InputBits.Left;
     if (this.cursors.right.isDown) b |= InputBits.Right;
     if (this.cursors.up.isDown)    b |= InputBits.Up;
     if (this.cursors.down.isDown)  b |= InputBits.Down;
-    if (this.joystickActive) {
-      const dx = this.joystickVector.x;
-      const dy = this.joystickVector.y;
-      const dz = this.joystickDeadzone;
-      if (dx > dz)  b |= InputBits.Right;
-      if (dx < -dz) b |= InputBits.Left;
-      if (dy > dz)  b |= InputBits.Down;
-      if (dy < -dz) b |= InputBits.Up;
-    }
+    b |= this.joystickScene?.getInputBits() ?? 0;
     return b;
   }
 
@@ -644,7 +552,7 @@ export class GameScene extends Phaser.Scene {
 
   private doGameOver(frame: EngineFrame) {
     this.sound.get('bgm')?.stop();
-    this.resetJoystick();
+    this.joystickScene?.reset();
     if (this.scene.isActive('pause')) this.scene.stop('pause');
     if (this.scene.isActive('hud')) this.scene.stop('hud');
 
