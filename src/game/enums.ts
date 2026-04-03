@@ -9,6 +9,11 @@ export enum TextureKey {
   Enemy1 = 'enemy_1',
   Enemy2 = 'enemy_2',
   Enemy3 = 'enemy_3',
+  
+  special_Enemy0 = 's_enemy_0',
+  special_Enemy1 = 's_enemy_1',
+  special_Enemy2 = 's_enemy_2',
+  special_Enemy3 = 's_enemy_3',
 
   Asteroid = 'asteroid',
   Asteroid0 = 'asteroid_0',
@@ -49,6 +54,7 @@ export enum AudioKey {
   MeteorHit = 'meteorHit',
   MeteorExplode = 'meteorExplode',
   BossIntro = 'boss',
+  SpecialEnemySonar = 'specialEnemySonar',
   KamikazeSiren = 'kamikazeSiren',
   KamikazeFlyby = 'kamikazeFlyby',
   KamikazeExplode = 'kamikazeExplode',

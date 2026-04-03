@@ -40,6 +40,11 @@ const LS_DEBUG_KEY = 'vj_debug_collision';
 const LS_FPS_KEY = 'vj_show_fps';
 const LS_MUSIC_VOL_KEY = 'vj_music_volume';
 const LS_SFX_VOL_KEY = 'vj_sfx_volume';
+const SPECIAL_ENEMY_SONAR_MAX_DISTANCE = Math.hypot(WORLD_W, WORLD_H);
+const SPECIAL_ENEMY_SONAR_MIN_INTERVAL_MS = 160;
+const SPECIAL_ENEMY_SONAR_MAX_INTERVAL_MS = 900;
+const SPECIAL_ENEMY_SONAR_MIN_RATE = 0.85;
+const SPECIAL_ENEMY_SONAR_MAX_RATE = 1.45;
 
 const clamp01 = (value: number) => Math.max(0, Math.min(1, value));
 
@@ -84,6 +89,7 @@ export class GameScene extends Phaser.Scene {
   private retryBg?: Phaser.GameObjects.Graphics;
   private kamikazeChargeSound?: Phaser.Sound.WebAudioSound | Phaser.Sound.HTML5AudioSound | Phaser.Sound.NoAudioSound;
   private kamikazeChargeTween?: Phaser.Tweens.Tween;
+  private specialEnemySonarNextPingAt = 0;
 
   // Visibility handler (armazenado para poder remover no shutdown)
   private onVisibilityChange = () => {
@@ -369,6 +375,7 @@ export class GameScene extends Phaser.Scene {
   // Rendering
   private renderFrame(frame: EngineFrame) {
     this.worldScene?.setFrame(frame);
+    this.updateSpecialEnemySonar(frame);
 
     // HUD
     const buffs: string[] = [];
@@ -389,6 +396,43 @@ export class GameScene extends Phaser.Scene {
       boss: boss ? { hp: boss.hp, maxHp: boss.maxHp } : null
     });
 
+  }
+
+  private updateSpecialEnemySonar(frame: EngineFrame) {
+    const now = this.time.now;
+    const nearest = frame.enemies
+      .filter((enemy) => enemy.kind === EnemyKind.sEnemy)
+      .reduce<number | null>((best, enemy) => {
+        const distance = Math.hypot(frame.player.x - enemy.x, frame.player.y - enemy.y);
+        return best === null || distance < best ? distance : best;
+      }, null);
+
+    if (nearest === null) {
+      this.specialEnemySonarNextPingAt = 0;
+      return;
+    }
+
+    const proximity = 1 - clamp01(nearest / SPECIAL_ENEMY_SONAR_MAX_DISTANCE);
+    const intervalMs = Math.round(
+      SPECIAL_ENEMY_SONAR_MAX_INTERVAL_MS -
+        proximity * (SPECIAL_ENEMY_SONAR_MAX_INTERVAL_MS - SPECIAL_ENEMY_SONAR_MIN_INTERVAL_MS)
+    );
+
+    if (this.specialEnemySonarNextPingAt === 0) {
+      this.specialEnemySonarNextPingAt = now;
+    }
+
+    if (now < this.specialEnemySonarNextPingAt) return;
+
+    const rate = SPECIAL_ENEMY_SONAR_MIN_RATE + proximity * (SPECIAL_ENEMY_SONAR_MAX_RATE - SPECIAL_ENEMY_SONAR_MIN_RATE);
+    const volume = (0.9 + proximity * 0.9) * this.sfxVolume;
+
+    this.sound.play(AudioKey.SpecialEnemySonar, {
+      volume,
+      rate
+    });
+
+    this.specialEnemySonarNextPingAt = now + intervalMs;
   }
 
   private playKamikazeCharge() {

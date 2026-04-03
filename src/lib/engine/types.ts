@@ -36,6 +36,7 @@ export enum EnemyKind {
 	Fighter = 'fighter',
 	Asteroid = 'asteroid',
 	Kamikaze = 'kamikaze',
+	sEnemy = 'enemy',
 	Boss = 'boss'
 }
 
@@ -52,7 +53,8 @@ export type EnemyState = {
 	points: number;      // pontos base ao ser destruído
 	fireCdTicks: number; // cooldown fixado no momento do spawn
 	lastShotTick: number;
-	fastShotTick?: number; // tick agendado para disparo rapido
+	fastShotTick?: number; // tick agendado para disparo rapido.
+  chasePlayer?: boolean //para special enemies, se true, persegue o jogador; se false, move-se em linha reta. Determinado no spawn.
 };
 
 export type BulletState = {

@@ -39,6 +39,16 @@ import {
 	ENEMY_FAST_BULLET_CHANCE_M_SCALE,
 	ENEMY_FAST_BULLET_CHANCE_MAX,
 	ENEMY_FAST_BULLET_WARNING_TICKS,
+  SPECIAL_ENEMY_PROB_BASE,
+  SPECIAL_ENEMY_PROB_M_SCALE,
+  SPECIAL_ENEMY_PROB_MAX,
+  SPECIAL_ENEMY_HP,
+	SPECIAL_ENEMY_POINTS,
+	SPECIAL_ENEMY_ORBIT_RADIUS,
+	SPECIAL_ENEMY_ORBIT_SPEED,
+	SPECIAL_ENEMY_FOLLOW_DISTANCE,
+	SPECIAL_ENEMY_FOLLOW_SPEED,
+	SPECIAL_ENEMY_TURN_SMOOTH,
 	POWERUP_R,
 	POWERUP_VY,
 	POWERUP_DURATION,
@@ -105,7 +115,8 @@ import {
 	ENEMY_FIRE_CD_M_SCALE,
 	BOSS_FIRE_CD_MS_BASE,
 	BOSS_FIRE_CD_MS_MIN,
-	BOSS_FIRE_CD_SEC_SCALE
+	BOSS_FIRE_CD_SEC_SCALE,
+  SPECIAL_ENEMY_R
 } from './constants';
 import { rngFloat, rngInt, rngBool } from './rng';
 import {
@@ -248,6 +259,7 @@ function lineThroughWorld(
 
 function enemyRadius(kind: EnemyKind): number {
 	if (kind === EnemyKind.Boss) return BOSS_R;
+  if (kind === EnemyKind.sEnemy) return SPECIAL_ENEMY_R;
 	if (kind === EnemyKind.Asteroid) return ASTEROID_R;
 	if (kind === EnemyKind.Kamikaze) return KAMIKAZE_R;
 	return FIGHTER_R;
@@ -376,6 +388,47 @@ function stepMoveEntities(world: WorldState): void {
 				e.x += dir * step;
 				e.vx = dir * step;
 			}
+		} else if (e.kind === EnemyKind.sEnemy) {
+			const toPlayerX = world.player.x - e.x;
+			const toPlayerY = world.player.y - e.y;
+			const distToPlayer = Math.hypot(toPlayerX, toPlayerY);
+
+			if (!e.chasePlayer && distToPlayer <= SPECIAL_ENEMY_FOLLOW_DISTANCE) {
+				e.chasePlayer = true;
+			}
+
+			if (e.chasePlayer) {
+				const currentAngle = Math.atan2(e.y - world.player.y, e.x - world.player.x);
+				const nextAngle = currentAngle + SPECIAL_ENEMY_ORBIT_SPEED;
+				const blendedRadius =
+					distToPlayer + (SPECIAL_ENEMY_ORBIT_RADIUS - distToPlayer) * SPECIAL_ENEMY_TURN_SMOOTH;
+
+				const targetX = world.player.x + Math.cos(nextAngle) * blendedRadius;
+				const targetY = world.player.y + Math.sin(nextAngle) * blendedRadius;
+
+				const moveX = targetX - e.x;
+				const moveY = targetY - e.y;
+				const moveDist = Math.hypot(moveX, moveY);
+				const maxStep = SPECIAL_ENEMY_FOLLOW_SPEED / TICK_RATE;
+
+				if (moveDist > maxStep && moveDist > 0) {
+					const nx = moveX / moveDist;
+					const ny = moveY / moveDist;
+					e.vx = nx * maxStep;
+					e.vy = ny * maxStep;
+					e.x += e.vx;
+					e.y += e.vy;
+				} else {
+					e.vx = moveX;
+					e.vy = moveY;
+					e.x = targetX;
+					e.y = targetY;
+				}
+				continue;
+			}
+
+			e.x += e.vx;
+			e.y += e.vy;
 		} else {
 			e.x += e.vx;
 			e.y += e.vy;
@@ -555,7 +608,7 @@ function stepCollisions(world: WorldState, events: EngineEvent[], scratch: StepS
 
 function stepEnemyFire(world: WorldState, events: EngineEvent[]): void {
 	for (const enemy of world.enemies) {
-		if (enemy.kind === EnemyKind.Asteroid || enemy.kind === EnemyKind.Kamikaze) continue;
+		if (enemy.kind === EnemyKind.Asteroid || enemy.kind === EnemyKind.Kamikaze || enemy.kind == EnemyKind.sEnemy) continue;
 
 		if (enemy.fastShotTick !== undefined) {
 			if (world.tick >= enemy.fastShotTick) {
@@ -616,7 +669,7 @@ function stepEnemyFire(world: WorldState, events: EngineEvent[]): void {
 		events.push({ kind: EngineEventKind.Shot, source: 'enemy', fast: false });
 	}
 }
-
+//spawn de inimigos regulares (fighters e asteroids) baseado em timer e dificuldade
 function stepEnemySpawn(world: WorldState): void {
 	if (world.tick < world.nextSpawnTick) return;
 
@@ -626,8 +679,22 @@ function stepEnemySpawn(world: WorldState): void {
 	const intervalTicks = Math.max(1, Math.round(intervalMs / (1000 / TICK_RATE)));
 	world.nextSpawnTick = world.tick + intervalTicks;
 
-	const isAsteroid  = rngBool(world.rng, Math.min(ASTEROID_PROB_MAX, ASTEROID_PROB_BASE + mCommon * ASTEROID_PROB_M_SCALE));
-	const kind: EnemyKind = isAsteroid ? EnemyKind.Asteroid : EnemyKind.Fighter;
+	const asteroidChance = Math.min(
+		ASTEROID_PROB_MAX,
+		ASTEROID_PROB_BASE + mCommon * ASTEROID_PROB_M_SCALE
+	);
+	const specialChance = Math.min(
+		SPECIAL_ENEMY_PROB_MAX,
+		SPECIAL_ENEMY_PROB_BASE + mCommon * SPECIAL_ENEMY_PROB_M_SCALE
+	);
+
+	const roll = rngFloat(world.rng);
+	let kind: EnemyKind = EnemyKind.Fighter;
+	if (roll < specialChance) {
+		kind = EnemyKind.sEnemy;
+	} else if (roll < specialChance + asteroidChance) {
+		kind = EnemyKind.Asteroid;
+	}
 
 	const speedPxS    = ENEMY_SPEED_BASE + mCommon * ENEMY_SPEED_M_SCALE;
 	const fireCdMs    = Math.max(ENEMY_FIRE_CD_MS_MIN, ENEMY_FIRE_CD_MS_BASE - mCommon * ENEMY_FIRE_CD_M_SCALE);
@@ -636,6 +703,17 @@ function stepEnemySpawn(world: WorldState): void {
 	const x  = rngInt(world.rng, 40, WORLD_W - 40);
 	const vx = rngInt(world.rng, -ENEMY_DRIFT_MAX, ENEMY_DRIFT_MAX) / TICK_RATE;
 
+	const hp =
+		kind === EnemyKind.Asteroid ? ASTEROID_HP :
+		kind === EnemyKind.sEnemy ? SPECIAL_ENEMY_HP :
+		1;
+
+	const points =
+		kind === EnemyKind.Asteroid ? ASTEROID_POINTS :
+		kind === EnemyKind.sEnemy ? SPECIAL_ENEMY_POINTS :
+		FIGHTER_POINTS;
+
+
 	world.enemies.push({
 		id:    world.nextId++,
 		kind,
@@ -643,11 +721,12 @@ function stepEnemySpawn(world: WorldState): void {
 		y:     -40,
 		vx,
 		vy:    speedPxS / TICK_RATE,
-		hp:    isAsteroid ? ASTEROID_HP : 1,
-		maxHp: isAsteroid ? ASTEROID_HP : 1,
-		points: isAsteroid ? ASTEROID_POINTS : FIGHTER_POINTS,
+		hp,
+		maxHp: hp,
+		points,
 		fireCdTicks,
-		lastShotTick: 0
+		lastShotTick: 0,
+    chasePlayer: kind === EnemyKind.sEnemy ? false : undefined
 	});
 }
 
@@ -849,7 +928,7 @@ function stepRailgun(world: WorldState, events: EngineEvent[]): void {
 	}
 	world.nextRailgunTick = world.tick + nextRailgunDelayTicks(world);
 }
-
+//spawn de chefes baseado na pontuação, apenas um chefe pode existir por vez
 function stepBossTrigger(world: WorldState, events: EngineEvent[]): void {
 	if (world.score < world.nextBossScore) return;
 	if (world.enemies.some(e => e.kind === EnemyKind.Boss)) return;

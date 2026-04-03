@@ -84,6 +84,19 @@ export const BOSS_MOVE_X_MAX = WORLD_W - BOSS_R - 40;
 export const BOSS_MOVE_X_SPEED = 60 * FEEL_SCALE;          // px/s
 export const BOSS_WANDER_SEG_TICKS = Math.round(TICK_RATE * 1.6);
 
+// SpecialEnemy- spawn
+export const SPECIAL_ENEMY_PROB_BASE = 0.03;
+export const SPECIAL_ENEMY_PROB_M_SCALE = 0.01;
+export const SPECIAL_ENEMY_PROB_MAX = 0.3;
+export const SPECIAL_ENEMY_R = 14;
+export const SPECIAL_ENEMY_ORBIT_RADIUS = 120
+export const SPECIAL_ENEMY_ORBIT_SPEED = 0.06
+export const SPECIAL_ENEMY_HP = 1;
+export const SPECIAL_ENEMY_POINTS = 220;
+export const SPECIAL_ENEMY_FOLLOW_DISTANCE = 140;
+export const SPECIAL_ENEMY_FOLLOW_SPEED = 170 * FEEL_SCALE;
+export const SPECIAL_ENEMY_TURN_SMOOTH = 0.12;
+
 // Kamikaze
 export const KAMIKAZE_AIM_TICKS = Math.round(TICK_RATE * 1.5);
 export const KAMIKAZE_LOCK_TICKS = Math.round(TICK_RATE * 0.5);
