@@ -37,7 +37,7 @@ export class ReplayScene extends Phaser.Scene {
   private tickAccumulator = 0;
   private endShown = false;
   private isPaused = false;
-  private kamikazeChargeSound?: Phaser.Sound.BaseSound;
+  private kamikazeChargeSound?: Phaser.Sound.WebAudioSound | Phaser.Sound.HTML5AudioSound | Phaser.Sound.NoAudioSound;
   private kamikazeChargeTween?: Phaser.Tweens.Tween;
 
   private worldScene?: WorldScene;
@@ -349,18 +349,22 @@ export class ReplayScene extends Phaser.Scene {
     this.stopKamikazeCharge();
     const tickRate = this.replayData.config?.tickRate ?? TICK_RATE;
     const durationMs = ((KAMIKAZE_AIM_TICKS + KAMIKAZE_LOCK_TICKS) / tickRate) * 1000;
-    const sound = this.sound.add('kamikazeSiren', { loop: false, volume: 0 });
+    const sound =
+      this.sound.add('kamikazeSiren', { loop: false, volume: 0 }) as
+        | Phaser.Sound.WebAudioSound
+        | Phaser.Sound.HTML5AudioSound
+        | Phaser.Sound.NoAudioSound;
     sound.play();
+    this.kamikazeChargeSound = sound;
     this.kamikazeChargeTween = this.tweens.addCounter({
       from: 0,
       to: 1,
       duration: durationMs,
       ease: 'Linear',
       onUpdate: (tween) => {
-        this.kamikazeChargeSound?.setVolume(tween.getValue() * 0.65 * this.sfxVolume);
+        sound.volume = (tween.getValue() ?? 0) * 0.65 * this.sfxVolume;
       }
     });
-    this.kamikazeChargeSound = sound;
   }
 
   private stopKamikazeCharge() {

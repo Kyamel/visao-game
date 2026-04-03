@@ -128,6 +128,8 @@ export type WorldState = {
 	nextKamikazeTick: number;
 	nextRailgunTick: number;
 	debugInvincible: boolean;
+	kamikazeStartTick: number | null;
+	railgunStartTick: number | null;
 
 	player: PlayerState;
 	enemies: EnemyState[];

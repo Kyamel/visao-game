@@ -96,13 +96,6 @@ import {
 	SPAWN_INTERVAL_MS_MIN,
 	SPAWN_INTERVAL_MS_BASE,
 	SPAWN_INTERVAL_M_SCALE,
-	COMMON_DIFFICULTY_SCORE_SCALE,
-	COMMON_DIFFICULTY_EXP,
-	COMMON_PLATEAU_SCORE_START,
-	COMMON_PLATEAU_SCORE_END,
-	SPECIAL_DIFFICULTY_EXP,
-	KAMIKAZE_DIFFICULTY_SCORE_SCALE,
-	RAILGUN_DIFFICULTY_SCORE_SCALE,
 	ENEMY_SPEED_BASE,
 	ENEMY_SPEED_M_SCALE,
 	ENEMY_DRIFT_MAX,
@@ -117,6 +110,12 @@ import {
 	BOSS_FIRE_CD_SEC_SCALE
 } from './constants';
 import { rngFloat, rngInt, rngBool } from './rng';
+import {
+	allowFiveShot,
+	getCommonDifficultyMultiplier,
+	getGlobalDifficultyMultiplier,
+	getSpecialDifficultyMultiplier
+} from './dificultSystem';
 import { InputBits, EnemyKind, EngineEventKind, PowerUpKind, EndReason } from './types';
 import type { KamikazeEdge } from './types';
 import type {
@@ -257,26 +256,6 @@ function isPlayerProtected(world: WorldState): boolean {
 	return world.debugInvincible ||
 		world.player.shieldUntilTick > world.tick ||
 		world.player.invincibleUntilTick > world.tick;
-}
-
-function getDifficultyMultiplier(elapsedSec: number): number {
-	return 1 + Math.pow(elapsedSec / 30, 1.4);
-}
-
-function scorePlateau(score: number, start: number, end: number): number {
-	const head = Math.min(score, start);
-	const tail = Math.max(0, score - end);
-	return head + tail;
-}
-
-function getCommonDifficultyMultiplier(score: number): number {
-	const effectiveScore = scorePlateau(score, COMMON_PLATEAU_SCORE_START, COMMON_PLATEAU_SCORE_END);
-	return 1 + Math.pow(effectiveScore / COMMON_DIFFICULTY_SCORE_SCALE, COMMON_DIFFICULTY_EXP);
-}
-
-function getSpecialDifficultyMultiplier(score: number, startScore: number, scale: number): number {
-	const effectiveScore = Math.max(0, score - startScore);
-	return 1 + Math.pow(effectiveScore / scale, SPECIAL_DIFFICULTY_EXP);
 }
 
 function scoreMultiplier(world: WorldState): number {
@@ -722,11 +701,7 @@ function spawnKamikaze(world: WorldState, edge: KamikazeEdge, coord: number): vo
 }
 
 function nextRailgunDelayTicks(world: WorldState): number {
-	const m = getSpecialDifficultyMultiplier(
-		world.score,
-		RAILGUN_MIN_SCORE,
-		RAILGUN_DIFFICULTY_SCORE_SCALE
-	);
+	const m = getSpecialDifficultyMultiplier(world.railgunStartTick, world.tick);
 	const scale = Math.max(1, m * RAILGUN_INTERVAL_M_SCALE);
 	const minTicks = Math.max(
 		RAILGUN_INTERVAL_FLOOR_TICKS,
@@ -754,11 +729,7 @@ function createRailgun(world: WorldState, x: number, y: number, angle: number): 
 }
 
 function spawnRailgunGroup(world: WorldState): number {
-	const m = getSpecialDifficultyMultiplier(
-		world.score,
-		RAILGUN_MIN_SCORE,
-		RAILGUN_DIFFICULTY_SCORE_SCALE
-	);
+	const m = getSpecialDifficultyMultiplier(world.railgunStartTick, world.tick);
 	const tripleChance = Math.min(
 		RAILGUN_TRIPLE_CHANCE_MAX,
 		RAILGUN_TRIPLE_CHANCE_BASE + m * RAILGUN_TRIPLE_CHANCE_M_SCALE
@@ -788,6 +759,9 @@ function spawnRailgunGroup(world: WorldState): number {
 
 function stepKamikaze(world: WorldState, events: EngineEvent[]): void {
 	if (world.score < KAMIKAZE_MIN_SCORE) return;
+	if (world.kamikazeStartTick === null) {
+		world.kamikazeStartTick = world.tick;
+	}
 	if (world.kamikazeWarning) {
 		const warning = world.kamikazeWarning;
 		if (world.tick < warning.lockTick) {
@@ -798,11 +772,7 @@ function stepKamikaze(world: WorldState, events: EngineEvent[]): void {
 		if (world.tick >= warning.spawnTick) {
 			spawnKamikaze(world, warning.edge, warning.coord);
 			world.kamikazeWarning = null;
-			const m = getSpecialDifficultyMultiplier(
-				world.score,
-				KAMIKAZE_MIN_SCORE,
-				KAMIKAZE_DIFFICULTY_SCORE_SCALE
-			);
+			const m = getSpecialDifficultyMultiplier(world.kamikazeStartTick, world.tick);
 			const scale = Math.max(1, m * KAMIKAZE_INTERVAL_M_SCALE);
 			const minTicks = Math.max(
 				KAMIKAZE_INTERVAL_FLOOR_TICKS,
@@ -840,6 +810,9 @@ function stepKamikaze(world: WorldState, events: EngineEvent[]): void {
 
 function stepRailgun(world: WorldState, events: EngineEvent[]): void {
 	if (world.score < RAILGUN_MIN_SCORE) return;
+	if (world.railgunStartTick === null) {
+		world.railgunStartTick = world.tick;
+	}
 
 	// Disparo dos raios que entram na fase ativa
 	let shouldFireSound = false;
@@ -906,7 +879,7 @@ function stepBossTrigger(world: WorldState, events: EngineEvent[]): void {
 
 function stepPassiveScore(world: WorldState): void {
 	const elapsedSec  = world.tick / TICK_RATE;
-	const m           = getDifficultyMultiplier(elapsedSec);
+	const m           = getGlobalDifficultyMultiplier(elapsedSec);
 	const perSec      = BASE_PASSIVE_SCORE * Math.max(1, m * 0.7);
 	world.score      += (perSec / TICK_RATE) * scoreMultiplier(world);
 }
@@ -996,11 +969,14 @@ function trySpawnPowerUp(world: WorldState, enemy: EnemyState): void {
 	if (!rngBool(world.rng, chance)) return;
 
 	const roll = rngFloat(world.rng);
-	const kind: PowerUpKind =
+	let kind: PowerUpKind =
 		roll < 0.25 ? PowerUpKind.Shield :
 		roll < 0.5 ? PowerUpKind.TripleShot :
 		roll < 0.75 ? PowerUpKind.TripleScore :
 		PowerUpKind.FiveShot;
+	if (kind === PowerUpKind.FiveShot && !allowFiveShot(world.score)) {
+		kind = PowerUpKind.TripleScore;
+	}
 
 	world.powerUps.push({
 		id: world.nextId++,

@@ -82,7 +82,7 @@ export class GameScene extends Phaser.Scene {
   private retryZone?: Phaser.GameObjects.Zone;
   private retryText?: Phaser.GameObjects.Text;
   private retryBg?: Phaser.GameObjects.Graphics;
-  private kamikazeChargeSound?: Phaser.Sound.BaseSound;
+  private kamikazeChargeSound?: Phaser.Sound.WebAudioSound | Phaser.Sound.HTML5AudioSound | Phaser.Sound.NoAudioSound;
   private kamikazeChargeTween?: Phaser.Tweens.Tween;
 
   // Visibility handler (armazenado para poder remover no shutdown)
@@ -395,18 +395,22 @@ export class GameScene extends Phaser.Scene {
     this.stopKamikazeCharge();
     const tickRate = this.runMeta?.tickRate ?? TICK_RATE;
     const durationMs = ((KAMIKAZE_AIM_TICKS + KAMIKAZE_LOCK_TICKS) / tickRate) * 1000;
-    const sound = this.sound.add('kamikazeSiren', { loop: false, volume: 0 });
+    const sound =
+      this.sound.add('kamikazeSiren', { loop: false, volume: 0 }) as
+        | Phaser.Sound.WebAudioSound
+        | Phaser.Sound.HTML5AudioSound
+        | Phaser.Sound.NoAudioSound;
     sound.play();
+    this.kamikazeChargeSound = sound;
     this.kamikazeChargeTween = this.tweens.addCounter({
       from: 0,
       to: 1,
       duration: durationMs,
       ease: 'Linear',
       onUpdate: (tween) => {
-        this.kamikazeChargeSound?.setVolume(tween.getValue() * 0.65 * this.sfxVolume);
+        sound.volume = (tween.getValue() ?? 0) * 0.65 * this.sfxVolume;
       }
     });
-    this.kamikazeChargeSound = sound;
   }
 
   private stopKamikazeCharge() {
