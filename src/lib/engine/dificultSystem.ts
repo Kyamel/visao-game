@@ -18,8 +18,8 @@ import { EnemyKind, PowerUpKind } from './types';
 // Inimigos comuns
 const COMMON_SCORE_SCALE        = 5000;
 const COMMON_EXP                = 1.4;
-const COMMON_PLATEAU_START      = 20000; // score relativo onde o plateau começa
-const COMMON_PLATEAU_END        = 50000; // score relativo onde o plateau termina
+const COMMON_PLATEAU_START      = 10000; // freeze a partir de 10k — fase de apresentação de kamikaze/railgun
+const COMMON_PLATEAU_END        = 50000; // retoma escala depois de 50k
 
 // Dificuldade global (tempo)
 const GLOBAL_TIME_SCALE         = 120;   // denominador — crescimento lento antes de 5 min
