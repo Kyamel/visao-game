@@ -1,103 +1,222 @@
-import {
-	COMMON_DIFFICULTY_EXP,
-	COMMON_DIFFICULTY_SCORE_SCALE,
-	COMMON_PLATEAU_SCORE_END,
-	COMMON_PLATEAU_SCORE_START,
-	FIVE_SHOT_MIN_SCORE,
-	GLOBAL_DIFFICULTY_EXP,
-	GLOBAL_DIFFICULTY_FAST_DELAY_SEC,
-	GLOBAL_DIFFICULTY_FAST_EXP,
-	GLOBAL_DIFFICULTY_FAST_SCALE,
-	GLOBAL_DIFFICULTY_SLOW_GAIN,
-	GLOBAL_DIFFICULTY_TIME_SCALE,
-	SPECIAL_DIFFICULTY_EXP,
-	SPECIAL_DIFFICULTY_TIME_SCALE,
-	TICK_RATE
-} from './constants';
+/**
+ * dificultSystem.ts — sistema de dificuldade baseado em curvas matemáticas
+ *
+ * Cada entidade (inimigo ou power-up) possui uma curva com um `minScore`:
+ *   • abaixo de minScore  → entidade bloqueada (retorna 0 / false)
+ *   • em minScore         → curva começa em 1.0 (baseline)
+ *   • acima de minScore   → multiplicador cresce conforme a curva
+ *
+ * Para adicionar um novo inimigo ou power-up basta inserir a entrada
+ * no registro correspondente — nenhum if/else espalhado pelo código.
+ */
 
-type PlateauConfig = {
-	start: number;
-	end: number;
-};
+import { TICK_RATE } from './constants';
+import { EnemyKind, PowerUpKind } from './types';
 
-type ScoreCurveConfig = {
+// Constantes de dificuldade
+
+// Inimigos comuns
+const COMMON_SCORE_SCALE        = 5000;
+const COMMON_EXP                = 1.4;
+const COMMON_PLATEAU_START      = 20000; // score relativo onde o plateau começa
+const COMMON_PLATEAU_END        = 50000; // score relativo onde o plateau termina
+
+// Dificuldade global (tempo)
+const GLOBAL_TIME_SCALE         = 120;   // denominador — crescimento lento antes de 5 min
+const GLOBAL_EXP                = 1.4;
+const GLOBAL_FAST_DELAY_SEC     = 300;   // 5 min — inicia fase de aceleração
+const GLOBAL_FAST_SCALE         = 30;
+const GLOBAL_FAST_EXP           = 1.4;
+const GLOBAL_SLOW_GAIN          = 0.25;
+
+// Inimigos especiais (tempo desde unlock)
+const SPECIAL_TIME_SCALE        = 60;    // em ~2 min atinge crescimento rápido
+const SPECIAL_EXP               = 1.6;
+
+// Score mínimo para cada entidade/power-up
+const MIN_SCORE_FIVE_SHOT       = 10000;
+const MIN_SCORE_KAMIKAZE        = 12000;
+const MIN_SCORE_RAILGUN         = 28000;
+
+// Tipos primitivos de curva
+
+/**
+ * Curva em espaço de score.
+ * O multiplicador é calculado sobre (score − minScore), portanto:
+ *   - retorna 0 se score < minScore  (entidade bloqueada)
+ *   - retorna 1 se score === minScore (baseline)
+ *   - cresce acima de minScore
+ *
+ * `plateau` — trecho plano (relativo ao minScore) onde a dificuldade
+ * congela para deixar o jogador respirar antes de acelerar de novo.
+ */
+type ScoreCurve = {
+	minScore: number;
 	scale: number;
 	exp: number;
-	plateau?: PlateauConfig;
+	plateau?: { relStart: number; relEnd: number };
+	cap?: number; // multiplicador máximo (opcional)
 };
 
-type TimeCurveConfig = {
+/**
+ * Curva em espaço de tempo (segundos desde que minScore foi atingido).
+ * O timer começa no momento em que o jogo cruza minScore, NÃO no início.
+ * Retorna 1 enquanto o score ainda não atingiu minScore.
+ *
+ * Suporta fase "slow" + fase "fast" — útil para curvas com dois regimes.
+ */
+type TimeCurve = {
+	minScore: number;
 	scale: number;
 	exp: number;
-	delaySec?: number;
-	slowGain?: number;
+	// Fase de aceleração posterior (opcional)
+	fastDelaySec?: number;
 	fastScale?: number;
 	fastExp?: number;
+	slowGain?: number;
+	cap?: number;
 };
 
-const COMMON_CURVE: ScoreCurveConfig = {
-	scale: COMMON_DIFFICULTY_SCORE_SCALE,
-	exp: COMMON_DIFFICULTY_EXP,
-	plateau: {
-		start: COMMON_PLATEAU_SCORE_START,
-		end: COMMON_PLATEAU_SCORE_END
-	}
-};
+// Matemática interna
 
-const GLOBAL_CURVE: TimeCurveConfig = {
-	scale: GLOBAL_DIFFICULTY_TIME_SCALE,
-	exp: GLOBAL_DIFFICULTY_EXP,
-	delaySec: GLOBAL_DIFFICULTY_FAST_DELAY_SEC,
-	slowGain: GLOBAL_DIFFICULTY_SLOW_GAIN,
-	fastScale: GLOBAL_DIFFICULTY_FAST_SCALE,
-	fastExp: GLOBAL_DIFFICULTY_FAST_EXP
-};
-
-const SPECIAL_CURVE: TimeCurveConfig = {
-	scale: SPECIAL_DIFFICULTY_TIME_SCALE,
-	exp: SPECIAL_DIFFICULTY_EXP
-};
-
-function applyPlateau(score: number, plateau?: PlateauConfig): number {
-	if (!plateau) return score;
-	const head = Math.min(score, plateau.start);
-	const tail = Math.max(0, score - plateau.end);
+function applyPlateau(x: number, plateau?: { relStart: number; relEnd: number }): number {
+	if (!plateau) return x;
+	const head = Math.min(x, plateau.relStart);
+	const tail = Math.max(0, x - plateau.relEnd);
 	return head + tail;
 }
 
-function scoreCurve(score: number, cfg: ScoreCurveConfig): number {
-	const effectiveScore = applyPlateau(score, cfg.plateau);
-	return 1 + Math.pow(effectiveScore / cfg.scale, cfg.exp);
+function evalScoreCurve(score: number, curve: ScoreCurve): number {
+	if (score < curve.minScore) return 0;
+	const rel = applyPlateau(score - curve.minScore, curve.plateau);
+	const m = 1 + Math.pow(rel / curve.scale, curve.exp);
+	return curve.cap != null ? Math.min(m, curve.cap) : m;
 }
 
-function timeCurve(elapsedSec: number, cfg: TimeCurveConfig): number {
-	const base = Math.pow(elapsedSec / cfg.scale, cfg.exp);
-	if (cfg.delaySec == null || cfg.fastScale == null || cfg.fastExp == null || cfg.slowGain == null) {
+function evalTimeCurve(elapsedSec: number, curve: TimeCurve): number {
+	const base = Math.pow(elapsedSec / curve.scale, curve.exp);
+	if (
+		curve.fastDelaySec == null ||
+		curve.fastScale == null ||
+		curve.fastExp == null ||
+		curve.slowGain == null
+	) {
 		return 1 + base;
 	}
-
-	const slow = cfg.slowGain * base;
-	const fast = Math.pow(Math.max(0, elapsedSec - cfg.delaySec) / cfg.fastScale, cfg.fastExp);
+	const slow = curve.slowGain * base;
+	const fast = Math.pow(
+		Math.max(0, elapsedSec - curve.fastDelaySec) / curve.fastScale,
+		curve.fastExp
+	);
 	return 1 + slow + fast;
 }
 
-export function getGlobalDifficultyMultiplier(elapsedSec: number): number {
-	return timeCurve(elapsedSec, GLOBAL_CURVE);
-}
+// ─── Definições de curva ──────────────────────────────────────────────────────
 
+/**
+ * Inimigos comuns (Fighters, Asteroids) — baseado em score.
+ * Plateau entre 20k–50k dá uma respiro antes da curva acelerar de novo.
+ */
+const COMMON_ENEMY_CURVE: ScoreCurve = {
+	minScore: 0,
+	scale: COMMON_SCORE_SCALE,
+	exp: COMMON_EXP,
+	plateau: { relStart: COMMON_PLATEAU_START, relEnd: COMMON_PLATEAU_END }
+};
+
+/**
+ * Dificuldade global — cresce com o tempo de jogo.
+ * Dois regimes: crescimento lento até ~5 min, aceleração depois.
+ */
+const GLOBAL_TIME_CURVE: TimeCurve = {
+	minScore: 0,
+	scale: GLOBAL_TIME_SCALE,
+	exp: GLOBAL_EXP,
+	fastDelaySec: GLOBAL_FAST_DELAY_SEC,
+	fastScale: GLOBAL_FAST_SCALE,
+	fastExp: GLOBAL_FAST_EXP,
+	slowGain: GLOBAL_SLOW_GAIN
+};
+
+/**
+ * Curvas por tipo de inimigo especial — time-based, relativas ao momento
+ * de unlock. Cada uma tem seu próprio `minScore` (portão) e pode ter
+ * parâmetros diferentes para tuning independente.
+ */
+const SPECIAL_CURVES: Record<string, TimeCurve> = {
+	[EnemyKind.Kamikaze]: {
+		minScore: MIN_SCORE_KAMIKAZE,
+		scale: SPECIAL_TIME_SCALE,
+		exp: SPECIAL_EXP
+	},
+	railgun: {
+		minScore: MIN_SCORE_RAILGUN,
+		scale: SPECIAL_TIME_SCALE,
+		exp: SPECIAL_EXP
+	}
+};
+
+/**
+ * Score mínimo para cada power-up ser elegível para drop.
+ * Adicionar um novo power-up bloqueado: basta inserir aqui.
+ */
+const POWERUP_MIN_SCORE: Record<PowerUpKind, number> = {
+	[PowerUpKind.Shield]: 0,
+	[PowerUpKind.TripleShot]: 0,
+	[PowerUpKind.TripleScore]: 0,
+	[PowerUpKind.FiveShot]: MIN_SCORE_FIVE_SHOT
+};
+
+// API pública
+
+/** Multiplicador para inimigos comuns (spawn rate, velocidade, cooldown de tiro). */
 export function getCommonDifficultyMultiplier(score: number): number {
-	return scoreCurve(score, COMMON_CURVE);
+	// minScore=0, então nunca retorna 0 — garante baseline 1
+	return evalScoreCurve(score, COMMON_ENEMY_CURVE) || 1;
 }
 
-export function getSpecialDifficultyMultiplier(
+/** Multiplicador global baseado em tempo (score passivo, pacing geral). */
+export function getGlobalDifficultyMultiplier(elapsedSec: number): number {
+	return evalTimeCurve(elapsedSec, GLOBAL_TIME_CURVE);
+}
+
+/**
+ * Multiplicador para Kamikaze — cresce com o tempo desde o unlock.
+ * `startTick` é o tick em que o Kamikaze foi desbloqueado (score cruzou minScore).
+ */
+export function getKamikazeDifficultyMultiplier(
 	startTick: number | null,
 	currentTick: number
 ): number {
 	if (startTick == null || currentTick < startTick) return 1;
 	const elapsedSec = (currentTick - startTick) / TICK_RATE;
-	return timeCurve(elapsedSec, SPECIAL_CURVE);
+	return evalTimeCurve(elapsedSec, SPECIAL_CURVES[EnemyKind.Kamikaze]);
 }
 
-export function allowFiveShot(score: number): boolean {
-	return score >= FIVE_SHOT_MIN_SCORE;
+/**
+ * Multiplicador para Railgun — cresce com o tempo desde o unlock.
+ * `startTick` é o tick em que o Railgun foi desbloqueado (score cruzou minScore).
+ */
+export function getRailgunDifficultyMultiplier(
+	startTick: number | null,
+	currentTick: number
+): number {
+	if (startTick == null || currentTick < startTick) return 1;
+	const elapsedSec = (currentTick - startTick) / TICK_RATE;
+	return evalTimeCurve(elapsedSec, SPECIAL_CURVES['railgun']);
+}
+
+/** True se o Kamikaze pode começar a spawnar neste score. */
+export function kamikazeUnlocked(score: number): boolean {
+	return score >= SPECIAL_CURVES[EnemyKind.Kamikaze].minScore;
+}
+
+/** True se o Railgun pode começar a spawnar neste score. */
+export function railgunUnlocked(score: number): boolean {
+	return score >= SPECIAL_CURVES['railgun'].minScore;
+}
+
+/** True se este power-up pode ser dropado neste score. */
+export function powerUpUnlocked(kind: PowerUpKind, score: number): boolean {
+	return score >= POWERUP_MIN_SCORE[kind];
 }

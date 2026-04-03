@@ -50,7 +50,6 @@ export const POWERUP_VY = (65 * FEEL_SCALE) / TICK_RATE;    // px/tick — cai p
 export const POWERUP_DURATION = 600	;                        // ticks = 10 s
 export const SHIELD_DURATION = 420;                          // ticks = 7 s
 export const FIVE_SHOT_DURATION = POWERUP_DURATION;
-export const FIVE_SHOT_MIN_SCORE = 10000;
 
 // Invencibilidade após dano (ticks)
 export const HIT_INVINCIBILITY = 120;                        // 2s
@@ -86,7 +85,6 @@ export const BOSS_MOVE_X_SPEED = 60 * FEEL_SCALE;          // px/s
 export const BOSS_WANDER_SEG_TICKS = Math.round(TICK_RATE * 1.6);
 
 // Kamikaze
-export const KAMIKAZE_MIN_SCORE = 12000;
 export const KAMIKAZE_AIM_TICKS = Math.round(TICK_RATE * 1.5);
 export const KAMIKAZE_LOCK_TICKS = Math.round(TICK_RATE * 0.5);
 export const KAMIKAZE_SPEED = 700 * FEEL_SCALE;            // px/s
@@ -98,7 +96,6 @@ export const KAMIKAZE_INTERVAL_M_SCALE = 0.45;             // acelera com dificu
 export const KAMIKAZE_INTERVAL_FLOOR_TICKS = Math.round(TICK_RATE * 1.8);
 
 // Railgun
-export const RAILGUN_MIN_SCORE = 28000;
 export const RAILGUN_CHARGE_TICKS = Math.round(TICK_RATE * 1);
 export const RAILGUN_FIRE_TICKS = Math.round(TICK_RATE * 1);
 export const RAILGUN_INTERVAL_MIN_TICKS = Math.round(TICK_RATE * 9);
@@ -115,20 +112,6 @@ export const RAILGUN_HIT_RADIUS = 8;                       // px (raio do dano e
 export const SPAWN_INTERVAL_MS_MIN  = scaleMs(600);         // intervalo mínimo entre spawns (ms)
 export const SPAWN_INTERVAL_MS_BASE = scaleMs(2200);        // intervalo base (ms)
 export const SPAWN_INTERVAL_M_SCALE = scaleMs(200);         // redução por unidade de multiplicador
-export const COMMON_DIFFICULTY_SCORE_SCALE = 5000;
-export const COMMON_DIFFICULTY_EXP = 1.4;
-export const COMMON_PLATEAU_SCORE_START = 20000;
-export const COMMON_PLATEAU_SCORE_END = 50000;
-
-export const GLOBAL_DIFFICULTY_EXP = 1.4;
-export const GLOBAL_DIFFICULTY_TIME_SCALE = 120;           // crescimento lento antes de 5 min
-export const GLOBAL_DIFFICULTY_FAST_DELAY_SEC = 300;       // 5 min
-export const GLOBAL_DIFFICULTY_FAST_SCALE = 30;            // acelera depois do delay
-export const GLOBAL_DIFFICULTY_FAST_EXP = 1.4;
-export const GLOBAL_DIFFICULTY_SLOW_GAIN = 0.25;
-
-export const SPECIAL_DIFFICULTY_TIME_SCALE = 60;           // em ~2 min atinge crescimento rapido
-export const SPECIAL_DIFFICULTY_EXP = 1.6;
 export const ENEMY_SPEED_BASE       = 85 * FEEL_SCALE;      // velocidade base dos inimigos (px/s)
 export const ENEMY_SPEED_M_SCALE    = 11 * FEEL_SCALE;      // aceleração por unidade de multiplicador
 export const ENEMY_SPEED_MAX        = 320 * FEEL_SCALE;     // teto da velocidade vertical (px/s)

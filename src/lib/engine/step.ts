@@ -61,7 +61,6 @@ import {
 	BOSS_MOVE_X_MAX,
 	BOSS_MOVE_X_SPEED,
 	BOSS_WANDER_SEG_TICKS,
-	KAMIKAZE_MIN_SCORE,
 	KAMIKAZE_AIM_TICKS,
 	KAMIKAZE_LOCK_TICKS,
 	KAMIKAZE_SPEED,
@@ -71,7 +70,6 @@ import {
 	KAMIKAZE_INTERVAL_MAX_TICKS,
 	KAMIKAZE_INTERVAL_M_SCALE,
 	KAMIKAZE_INTERVAL_FLOOR_TICKS,
-	RAILGUN_MIN_SCORE,
 	RAILGUN_CHARGE_TICKS,
 	RAILGUN_FIRE_TICKS,
 	RAILGUN_INTERVAL_MIN_TICKS,
@@ -111,10 +109,13 @@ import {
 } from './constants';
 import { rngFloat, rngInt, rngBool } from './rng';
 import {
-	allowFiveShot,
 	getCommonDifficultyMultiplier,
 	getGlobalDifficultyMultiplier,
-	getSpecialDifficultyMultiplier
+	getKamikazeDifficultyMultiplier,
+	getRailgunDifficultyMultiplier,
+	kamikazeUnlocked,
+	railgunUnlocked,
+	powerUpUnlocked
 } from './dificultSystem';
 import { InputBits, EnemyKind, EngineEventKind, PowerUpKind, EndReason } from './types';
 import type { KamikazeEdge } from './types';
@@ -701,7 +702,7 @@ function spawnKamikaze(world: WorldState, edge: KamikazeEdge, coord: number): vo
 }
 
 function nextRailgunDelayTicks(world: WorldState): number {
-	const m = getSpecialDifficultyMultiplier(world.railgunStartTick, world.tick);
+	const m = getRailgunDifficultyMultiplier(world.railgunStartTick, world.tick);
 	const scale = Math.max(1, m * RAILGUN_INTERVAL_M_SCALE);
 	const minTicks = Math.max(
 		RAILGUN_INTERVAL_FLOOR_TICKS,
@@ -729,7 +730,7 @@ function createRailgun(world: WorldState, x: number, y: number, angle: number): 
 }
 
 function spawnRailgunGroup(world: WorldState): number {
-	const m = getSpecialDifficultyMultiplier(world.railgunStartTick, world.tick);
+	const m = getRailgunDifficultyMultiplier(world.railgunStartTick, world.tick);
 	const tripleChance = Math.min(
 		RAILGUN_TRIPLE_CHANCE_MAX,
 		RAILGUN_TRIPLE_CHANCE_BASE + m * RAILGUN_TRIPLE_CHANCE_M_SCALE
@@ -758,7 +759,7 @@ function spawnRailgunGroup(world: WorldState): number {
 }
 
 function stepKamikaze(world: WorldState, events: EngineEvent[]): void {
-	if (world.score < KAMIKAZE_MIN_SCORE) return;
+	if (!kamikazeUnlocked(world.score)) return;
 	if (world.kamikazeStartTick === null) {
 		world.kamikazeStartTick = world.tick;
 	}
@@ -772,7 +773,7 @@ function stepKamikaze(world: WorldState, events: EngineEvent[]): void {
 		if (world.tick >= warning.spawnTick) {
 			spawnKamikaze(world, warning.edge, warning.coord);
 			world.kamikazeWarning = null;
-			const m = getSpecialDifficultyMultiplier(world.kamikazeStartTick, world.tick);
+			const m = getKamikazeDifficultyMultiplier(world.kamikazeStartTick, world.tick);
 			const scale = Math.max(1, m * KAMIKAZE_INTERVAL_M_SCALE);
 			const minTicks = Math.max(
 				KAMIKAZE_INTERVAL_FLOOR_TICKS,
@@ -809,7 +810,7 @@ function stepKamikaze(world: WorldState, events: EngineEvent[]): void {
 }
 
 function stepRailgun(world: WorldState, events: EngineEvent[]): void {
-	if (world.score < RAILGUN_MIN_SCORE) return;
+	if (!railgunUnlocked(world.score)) return;
 	if (world.railgunStartTick === null) {
 		world.railgunStartTick = world.tick;
 	}
@@ -974,7 +975,7 @@ function trySpawnPowerUp(world: WorldState, enemy: EnemyState): void {
 		roll < 0.5 ? PowerUpKind.TripleShot :
 		roll < 0.75 ? PowerUpKind.TripleScore :
 		PowerUpKind.FiveShot;
-	if (kind === PowerUpKind.FiveShot && !allowFiveShot(world.score)) {
+	if (!powerUpUnlocked(kind, world.score)) {
 		kind = PowerUpKind.TripleScore;
 	}
 
