@@ -5,12 +5,12 @@ import { RankingRepository } from '../repositories/ranking-repository';
 import { RunRepository, type Run } from '../repositories/run-repository';
 import { hashIp, hashToken } from '../antiabuse/fingerprint';
 import { checkScoreSanity } from '../antiabuse/score-rules';
-import { compareClaimToSimulation, validateRun } from '../engine/validator';
+import { compareClaimToSimulation, validateRun } from '../antiabuse/run-validator';
 import { logRunValidation, summarizeInputs } from '../debug/run-validation-log';
-import type { SubmitRunInput } from '../validation/submit-run.schema';
+import type { SubmitRunInput } from '../antiabuse/submit-run.schema';
 import type { SubmitRunResponse } from '../dto/run.dto';
 import type { EngineDefinition } from '$lib/engine/registry';
-import type { EngineConfig } from '../engine/types';
+import type { EngineConfig } from '$lib/engine/v-1.0.0/types';
 import type { CurrentPlayer } from '../auth/current-player';
 
 const MAX_SUBMITS_PER_MINUTE = 20;

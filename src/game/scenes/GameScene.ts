@@ -7,10 +7,10 @@
 import Phaser from 'phaser';
 import { GAME_WIDTH, GAME_HEIGHT } from '../config';
 import { getCurrentEngineDefinition, resolveEngineDefinition } from '$lib/engine/registry';
-import { InputBits, EnemyKind, EngineEventKind, EndReason } from '$lib/engine/types';
+import { InputBits, EnemyKind, EngineEventKind, EndReason } from '$lib/engine/v-1.0.0/types';
 import { AudioKey } from '../enums';
-import type { EngineSession } from '$lib/engine/session';
-import type { EngineFrame, EngineEvent, RunContext } from '$lib/engine/types';
+import type { EngineSession } from '$lib/engine/v-1.0.0/session';
+import type { EngineFrame, EngineEvent, RunContext } from '$lib/engine/v-1.0.0/types';
 import {
   TICK_RATE,
   WORLD_W,
@@ -18,7 +18,7 @@ import {
   PLAYER_LIVES,
   KAMIKAZE_AIM_TICKS,
   KAMIKAZE_LOCK_TICKS
-} from '$lib/engine/constants';
+} from '$lib/engine/v-1.0.0/constants';
 import type { StartRunResponse, GameOverData } from '../types';
 import { startRun } from '../api/runClient';
 import { uiFont, uiPx } from '../ui';

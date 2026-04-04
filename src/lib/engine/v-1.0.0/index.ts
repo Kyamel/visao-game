@@ -1,8 +1,8 @@
-import { ENGINE_VERSION } from '../../constants';
-import { simulate } from '../../core';
-import { createReplaySession } from '../../replay';
-import { createEngineSession } from '../../session';
-import type { EngineDefinition } from '../../definition';
+import { ENGINE_VERSION } from './constants';
+import { simulate } from './core';
+import { createReplaySession } from './replay';
+import { createEngineSession } from './session';
+import type { EngineDefinition } from '../definition';
 
 export const engineV1Definition: EngineDefinition = {
 	engineVersion: ENGINE_VERSION,

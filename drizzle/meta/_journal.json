@@ -36,6 +36,13 @@
       "when": 1774482600000,
       "tag": "0005_add_follows",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "6",
+      "when": 1743811200000,
+      "tag": "0008_system_settings",
+      "breakpoints": true
     }
   ]
 }

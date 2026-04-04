@@ -13,7 +13,7 @@
     type OfflineReplayMeta
   } from './stores/offlineReplayStore';
   import type { GameOverData } from './types';
-  import { EndReason } from '$lib/engine/types';
+  import { EndReason } from '$lib/engine/v-1.0.0/types';
 
   let {
     assetBaseUrl = undefined,

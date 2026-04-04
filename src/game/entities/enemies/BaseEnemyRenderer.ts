@@ -1,6 +1,6 @@
 import type Phaser from 'phaser';
-import type { EngineFrame } from '$lib/engine/types';
-import { EnemyKind } from '$lib/engine/types';
+import type { EngineFrame } from '$lib/engine/v-1.0.0/types';
+import { EnemyKind } from '$lib/engine/v-1.0.0/types';
 import { syncPool, type SpritePool } from '../../rendering/syncPool';
 
 type EnemyFrame = EngineFrame['enemies'][number];

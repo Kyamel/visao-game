@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { COURSES } from '$lib/constants';
-import { MAX_TICKS } from '$lib/engine/constants';
-import { EndReason } from '$lib/engine/types';
+import { MAX_TICKS } from '$lib/engine/v-1.0.0/constants';
+import { EndReason } from '$lib/engine/v-1.0.0/types';
 
 const inputFrameSchema = z.object({
 	tick: z.number().int().min(0),

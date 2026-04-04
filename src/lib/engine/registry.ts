@@ -1,4 +1,4 @@
-import { engineV1Definition } from './versions/v1';
+import { engineV1Definition } from './v-1.0.0';
 import type { EngineDefinition } from './definition';
 
 const registeredEngines = [engineV1Definition] as const;

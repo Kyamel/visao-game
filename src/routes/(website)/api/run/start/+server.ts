@@ -1,7 +1,7 @@
 import { json, error } from '@sveltejs/kit';
 import { z } from 'zod';
 import { readJsonBodyWithinLimit } from '$lib/server/http/request-guards';
-import { createRunSchema } from '$lib/server/validation/create-run.schema';
+import { createRunSchema } from '$lib/server/antiabuse/create-run.schema';
 import { createRunService } from '$lib/server/services/create-run.service';
 
 export async function POST({ request, getClientAddress, locals }) {

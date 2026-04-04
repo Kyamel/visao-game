@@ -41,6 +41,8 @@
 	 * https://developers.cloudflare.com/workers/configuration/secrets/
 	 */
 	// "vars": {  "MY_VARIABLE": "production_value" }
+	// ADMIN_SECRET: defina via `wrangler secret put ADMIN_SECRET` em produção.
+	// Para dev local, crie um arquivo .dev.vars com: ADMIN_SECRET=sua_senha_aqui
 	/**
 	 * Service Bindings (communicate between multiple Workers)
 	 * https://developers.cloudflare.com/workers/wrangler/configuration/#service-bindings

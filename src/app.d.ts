@@ -10,6 +10,7 @@ declare global {
 				APP_BASE_URL?: string;
 				RESEND_API_KEY?: string;
 				RESEND_FROM_EMAIL?: string;
+				ADMIN_SECRET?: string;
 			};
 			ctx: ExecutionContext;
 			caches: CacheStorage;

@@ -1,5 +1,5 @@
-import type { EngineFrame } from '$lib/engine/types';
-import { EnemyKind } from '$lib/engine/types';
+import type { EngineFrame } from '$lib/engine/v-1.0.0/types';
+import { EnemyKind } from '$lib/engine/v-1.0.0/types';
 import { BaseEnemyRenderer } from './BaseEnemyRenderer';
 
 type EnemyFrame = EngineFrame['enemies'][number];
