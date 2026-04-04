@@ -6,6 +6,7 @@
   import { submitRun } from '../../game/api/runClient';
   import type { GameOverData, SubmitRunResponse } from '../../game/types';
   import type { AuthPlayer } from '$lib/types';
+import { formatScore, formatDate } from '$lib/client/format';
 
   let {
     data,
@@ -28,7 +29,7 @@
         };
       }
     } catch (err) {
-      console.warn('Nao foi possivel ler dados locais do jogador.', err);
+      console.warn('Não foi possível ler dados locais do jogador.', err);
     }
 
     return {
@@ -58,7 +59,7 @@
         }
       })
       .catch((err) => {
-        console.warn('Nao foi possivel carregar a sessao atual.', err);
+        console.warn('Não foi possível carregar a sessão atual.', err);
       })
       .finally(() => {
         authLoading = false;
@@ -107,7 +108,7 @@
       });
 
       if (!result.success || !result.validated || !result.result) {
-        saveError = 'Score nao aceito pelo servidor.';
+        saveError = 'Score não aceito pelo servidor.';
         return;
       }
 
@@ -126,7 +127,7 @@
 <div class="overlay">
   <div class="card">
     <p class="eyebrow">Fim da run</p>
-    <div class="score">{data.score.toLocaleString('pt-BR')}</div>
+    <div class="score">{formatScore(data.score)}</div>
     <p class="meta">Pontos · {data.duration}s</p>
 
     {#if isPersonalBest}
@@ -137,8 +138,8 @@
 
     {#if isInvalidRun}
       <div class="form-section">
-        <p class="section-title">Run invalida</p>
-        <p class="error">Debugger ativo, score nao sera enviado ao leaderboard.</p>
+        <p class="section-title">Run inválida</p>
+        <p class="error">Debugger ativo, score não será enviado ao leaderboard.</p>
       </div>
     {:else if !submitResult}
       <div class="form-section">
@@ -151,7 +152,7 @@
             <strong>{authPlayer.username}</strong>
             <p>{COURSE_LABELS[authPlayer.course] ?? authPlayer.course}</p>
             <p class="meta-copy">
-              Esta run entrara no arcade e tambem no leaderboard rankeado.
+              Esta run entrará no arcade e também no leaderboard rankeado.
             </p>
           </div>
         {:else}
@@ -177,7 +178,7 @@
             </label>
 
             <div class="anonymous-copy">
-              <p>Sem login, seu score entra apenas no leaderboard arcade como uma run anonima.</p>
+              <p>Sem login, seu score entra apenas no leaderboard arcade como uma run anônima.</p>
               <Button href="/auth" variant="secondary">Criar conta / entrar</Button>
             </div>
           </div>
@@ -220,7 +221,7 @@
             </p>
             {#if !submitResult.verified}
               <p class="meta-copy">
-                Confirme seu email na sua conta para liberar o selo institucional quando aplicavel.
+                Confirme seu email na sua conta para liberar o selo institucional quando aplicável.
               </p>
             {/if}
           </div>

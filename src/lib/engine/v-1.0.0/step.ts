@@ -498,6 +498,12 @@ function stepMoveEntities(world: WorldState): void {
 /// Campo gravitacional: apenas asteroides comuns curvam tiros.
 /// O golden já possui 3 projéteis orbitais próprios; se ele também curvar
 /// tiros genéricos, pode parecer que nasceu um "4º tiro" orbitando bugado.
+/**
+ * Applies gravitational deflection from asteroid-type enemies to a bullet array.
+ * Orbiting bullets (`orbitAsteroidId !== undefined`) are skipped.
+ * Uses a constant-force model; the strength caps out before a stable orbit
+ * can form within the gravity field radius.
+ */
 function applyGravityToBullets(bullets: BulletState[], enemies: EnemyState[]): void {
 	for (const bullet of bullets) {
 		if (bullet.orbitAsteroidId !== undefined) continue;
@@ -515,11 +521,16 @@ function applyGravityToBullets(bullets: BulletState[], enemies: EnemyState[]): v
 	}
 }
 
+/** Applies gravity from all asteroids to both player and enemy bullets. */
 function stepGravityField(world: WorldState): void {
 	applyGravityToBullets(world.playerBullets, world.enemies);
 	applyGravityToBullets(world.enemyBullets, world.enemies);
 }
 
+/**
+ * Removes items whose `id` is in `remove` from `items` in-place.
+ * Mutates the array directly to avoid allocation.
+ */
 function compactById<T extends { id: number }>(items: T[], remove: Set<number>): void {
 	if (remove.size === 0) return;
 	let w = 0;
@@ -532,6 +543,11 @@ function compactById<T extends { id: number }>(items: T[], remove: Set<number>):
 	items.length = w;
 }
 
+/**
+ * Converts orbiting bullets attached to `asteroidId` into free-moving bullets.
+ * Each bullet is given a tangential velocity matching its orbital speed at the
+ * moment of release, so it continues in the direction it was travelling.
+ */
 function releaseOrbitBullets(world: WorldState, asteroidId: number): void {
 	const speed = GOLDEN_ASTEROID_ORBIT_RADIUS * GOLDEN_ASTEROID_ORBIT_ANGULAR_SPEED;
 	for (const b of world.enemyBullets) {
@@ -543,6 +559,11 @@ function releaseOrbitBullets(world: WorldState, asteroidId: number): void {
 	}
 }
 
+/**
+ * Resolves all collisions for the current tick:
+ * player bullets vs enemies, enemy bullets vs player, player vs enemies,
+ * and player vs power-ups.
+ */
 function stepCollisions(world: WorldState, events: EngineEvent[], scratch: StepScratch): void {
 	const removePB = scratch.removePB; // player bullets
 	const removeE = scratch.removeE; // enemies
@@ -1133,6 +1154,10 @@ function stepCleanupOffscreen(world: WorldState): void {
 
 // Helpers de estado
 
+/**
+ * Applies `amount` damage to the player, consuming a shield charge if active.
+ * Emits a {@link EngineEventKind.PlayerHit} event and handles game-over logic.
+ */
 function applyDamageToPlayer(world: WorldState, amount: number, events: EngineEvent[]): void {
 	world.player.lives -= amount;
 	world.player.invincibleUntilTick = world.tick + HIT_INVINCIBILITY;
@@ -1146,6 +1171,7 @@ function applyDamageToPlayer(world: WorldState, amount: number, events: EngineEv
 	}
 }
 
+/** Activates a collected power-up, updating the relevant player state fields. */
 function applyPowerUp(world: WorldState, kind: PowerUpKind): void {
 	const duration =
 		kind === PowerUpKind.Shield ? SHIELD_DURATION :
@@ -1173,6 +1199,10 @@ function applyPowerUp(world: WorldState, kind: PowerUpKind): void {
 	else                                 world.player.tripleScoreUntilTick  = until;
 }
 
+/**
+ * Rolls for a power-up drop when `enemy` is destroyed.
+ * Drop chance and the set of eligible power-ups depend on enemy kind and current score.
+ */
 function trySpawnPowerUp(world: WorldState, enemy: EnemyState): void {
 	const chance =
 		enemy.kind === EnemyKind.GoldenAsteroid ? GOLDEN_ASTEROID_DROP_CHANCE :
@@ -1202,6 +1232,10 @@ function trySpawnPowerUp(world: WorldState, enemy: EnemyState): void {
 
 // Construção do frame
 
+/**
+ * Builds an immutable {@link EngineFrame} snapshot from the current world state.
+ * Uses a WeakMap scratch buffer to avoid per-tick allocations.
+ */
 function buildFrame(world: WorldState, scratch: StepScratch): EngineFrame {
 	const frame = scratch.frame;
 	const events = scratch.events;
@@ -1345,6 +1379,16 @@ function buildFrame(world: WorldState, scratch: StepScratch): EngineFrame {
  *
  * @param world  - estado mutável da partida
  * @param buttons - bitmask InputBits com os botões pressionados NESTE tick
+ */
+/**
+ * Advances the simulation by exactly one tick.
+ *
+ * Mutates `world` in-place for efficiency. Clone the state before calling
+ * if you need a snapshot (see `snapshotWorld` in world.ts).
+ *
+ * @param world   - current mutable world state.
+ * @param buttons - bitmask of held buttons for this tick (see {@link InputBits}).
+ * @returns       the rendered {@link EngineFrame} for this tick.
  */
 export function step(world: WorldState, buttons: number): EngineFrame {
 	const scratch = getScratch(world);

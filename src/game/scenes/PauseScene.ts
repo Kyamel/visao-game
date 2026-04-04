@@ -334,15 +334,15 @@ export class PauseScene extends Phaser.Scene {
 
   private getDebugLabel() {
     const { debugInvincible } = this.getFlags();
-    return debugInvincible ? 'Debug: ON (invencivel)' : 'Debug: OFF';
+    return debugInvincible ? 'Debug: ON (invencível)' : 'Debug: OFF';
   }
 
   private getDebugNote() {
     const { debugInvincible, debugRunInvalid } = this.getFlags();
     if (debugInvincible || debugRunInvalid) {
-      return 'Debugger ativo: run invalida. Score nao vai pro leaderboard.';
+      return 'Debugger ativo: run inválida. Score não vai pro leaderboard.';
     }
-    return 'Feature de debugger: ativa invencivel e invalida a run.';
+    return 'Feature de debugger: ativa invencível e invalida a run.';
   }
 
   private getMusicVolume() {

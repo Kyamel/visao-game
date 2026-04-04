@@ -1,13 +1,13 @@
 /**
- * dificultSystem.ts — sistema de dificuldade baseado em curvas matemáticas
+ * dificultSystem.ts — score- and time-based difficulty curve system.
  *
- * Cada entidade (inimigo ou power-up) possui uma curva com um `minScore`:
- *   • abaixo de minScore  → entidade bloqueada (retorna 0 / false)
- *   • em minScore         → curva começa em 1.0 (baseline)
- *   • acima de minScore   → multiplicador cresce conforme a curva
+ * Each entity (enemy or power-up) has a curve with a `minScore` threshold:
+ *   - below minScore  → entity is locked (returns 0 / false)
+ *   - at minScore     → curve starts at 1.0 (baseline)
+ *   - above minScore  → multiplier grows according to the curve
  *
- * Para adicionar um novo inimigo ou power-up basta inserir a entrada
- * no registro correspondente — nenhum if/else espalhado pelo código.
+ * To add a new enemy or power-up, insert its entry into the corresponding
+ * registry constant — no scattered if/else required.
  */
 
 import { TICK_RATE } from './constants';
@@ -198,6 +198,12 @@ export function getKamikazeDifficultyMultiplier(
  * Multiplicador para Railgun — cresce com o tempo desde o unlock.
  * `startTick` é o tick em que o Railgun foi desbloqueado (score cruzou minScore).
  */
+/**
+ * Returns the spawn-rate multiplier for the Railgun enemy.
+ * Grows with elapsed time since the railgun was first unlocked.
+ * @param startTick - tick at which the railgun was unlocked (score crossed minScore), or null if not yet unlocked.
+ * @param currentTick - current simulation tick.
+ */
 export function getRailgunDifficultyMultiplier(
 	startTick: number | null,
 	currentTick: number
@@ -207,17 +213,17 @@ export function getRailgunDifficultyMultiplier(
 	return evalTimeCurve(elapsedSec, SPECIAL_CURVES['railgun']);
 }
 
-/** True se o Kamikaze pode começar a spawnar neste score. */
+/** Returns true if the Kamikaze enemy is unlocked at the given score. */
 export function kamikazeUnlocked(score: number): boolean {
 	return score >= SPECIAL_CURVES[EnemyKind.Kamikaze].minScore;
 }
 
-/** True se o Railgun pode começar a spawnar neste score. */
+/** Returns true if the Railgun enemy is unlocked at the given score. */
 export function railgunUnlocked(score: number): boolean {
 	return score >= SPECIAL_CURVES['railgun'].minScore;
 }
 
-/** True se este power-up pode ser dropado neste score. */
+/** Returns true if the given power-up type can drop at the given score. */
 export function powerUpUnlocked(kind: PowerUpKind, score: number): boolean {
 	return score >= POWERUP_MIN_SCORE[kind];
 }

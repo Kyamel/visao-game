@@ -18,6 +18,7 @@ import type { HudScene } from './HudScene';
 import type { PauseScene } from './PauseScene';
 import type { WorldScene } from './WorldScene';
 import {
+import { formatScore, formatDate } from '$lib/client/format';
   readPersistedBoolAsync,
   readPersistedBoolSync,
   readPersistedNumberSync,
@@ -101,7 +102,7 @@ export class ReplayScene extends Phaser.Scene {
     // Sessão de replay (streaming)
     const engine = resolveEngineDefinition(this.replayData.engineVersion);
     if (!engine || !engine.replaySupported) {
-      this.add.text(GAME_WIDTH / 2, GAME_HEIGHT / 2, 'Replay indisponivel para esta versao da engine.', {
+      this.add.text(GAME_WIDTH / 2, GAME_HEIGHT / 2, 'Replay indisponível para esta versão da engine.', {
         fontSize: uiFont(18),
         color: '#f4efe5',
         align: 'center'
@@ -260,7 +261,7 @@ export class ReplayScene extends Phaser.Scene {
       .setDepth(51);
 
     this.add
-      .text(cx, cy + uiPx(14), `Score: ${this.replayData.score.toLocaleString('pt-BR')}`, {
+      .text(cx, cy + uiPx(14), `Score: ${formatScore(this.replayData.score)}`, {
         fontFamily: 'Aquire',
         fontSize: uiFont(28),
         color: '#ffffff',

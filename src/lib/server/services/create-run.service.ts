@@ -17,6 +17,13 @@ const DEFAULT_CONFIG: EngineConfig = {
 	playerLives: PLAYER_LIVES
 };
 
+/**
+ * Creates a new run record in the database.
+ * Selects the active engine version, generates a random seed, and returns
+ * the run configuration the client needs to start the game.
+ *
+ * @throws 429 if the IP has exceeded the per-minute start limit.
+ */
 export async function createRunService(
 	db: Db,
 	_input: CreateRunInput,

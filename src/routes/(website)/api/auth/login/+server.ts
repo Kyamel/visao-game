@@ -20,13 +20,13 @@ export async function POST({ request, locals, cookies, getClientAddress }) {
 	try {
 		const body = loginSchema.parse(await request.json());
 		const identity = await PlayerRepository.findByLogin(locals.db, body.login);
-		if (!identity) throw error(401, 'Credenciais invalidas.');
+		if (!identity) throw error(401, 'Credenciais inválidas.');
 
 		const credential = await PlayerRepository.findCredentialByAccountId(locals.db, identity.player.id);
-		if (!credential) throw error(401, 'Credenciais invalidas.');
+		if (!credential) throw error(401, 'Credenciais inválidas.');
 
 		const matches = await verifyPassword(body.password, credential.password_hash);
-		if (!matches) throw error(401, 'Credenciais invalidas.');
+		if (!matches) throw error(401, 'Credenciais inválidas.');
 
 		const sessionToken = generateOpaqueToken();
 		const sessionExpiry = createSessionExpiryDate();

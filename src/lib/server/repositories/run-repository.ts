@@ -118,8 +118,11 @@ export const RunRepository = {
 			.from(runs)
 			.where(and(eq(runs.account_id, playerId), eq(runs.status, 'validated')));
 
-		const totalScore = rows.reduce((sum, row) => sum + (row.official_score ?? 0), 0);
-		const totalTicks = rows.reduce((sum, row) => sum + (row.official_duration_ticks ?? 0), 0);
+		let totalScore = 0, totalTicks = 0;
+		for (const row of rows) {
+			totalScore += row.official_score ?? 0;
+			totalTicks += row.official_duration_ticks ?? 0;
+		}
 
 		return {
 			avgScore: rows.length > 0 ? Math.round(totalScore / rows.length) : 0,

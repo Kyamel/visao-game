@@ -31,7 +31,7 @@
         localStorage.setItem('vj_player_id', session.player.id);
       }
     } catch (err) {
-      console.warn('Falha ao carregar sessao.', err);
+      console.warn('Falha ao carregar sessão.', err);
     } finally {
       loading = false;
     }
@@ -59,7 +59,7 @@
       if (session.player) {
         localStorage.setItem('vj_player_id', session.player.id);
       }
-      message = 'Sessao iniciada com sucesso.';
+      message = 'Sessão iniciada com sucesso.';
     } catch (err) {
       errorMsg = err instanceof Error ? err.message : 'Falha ao entrar.';
     }
@@ -101,9 +101,9 @@
     try {
       const response = await fetch('/api/auth/verify-email', { method: 'POST' });
       if (!response.ok) throw new Error(`Erro ${response.status}`);
-      message = 'Link de verificacao enviado.';
+      message = 'Link de verificação enviado.';
     } catch (err) {
-      errorMsg = err instanceof Error ? err.message : 'Falha ao reenviar verificacao.';
+      errorMsg = err instanceof Error ? err.message : 'Falha ao reenviar verificação.';
     }
   }
 
@@ -114,7 +114,7 @@
       await logout();
       localStorage.removeItem('vj_player_id');
       authPlayer = null;
-      message = 'Sessao encerrada.';
+      message = 'Sessão encerrada.';
     } catch (err) {
       errorMsg = err instanceof Error ? err.message : 'Falha ao sair.';
     }
@@ -150,14 +150,14 @@
         <div class="account-actions">
           <Button href="/me">Minha conta</Button>
           {#if !authPlayer.emailVerified}
-            <Button variant="secondary" onclick={resendVerification}>Reenviar verificacao</Button>
+            <Button variant="secondary" onclick={resendVerification}>Reenviar verificação</Button>
           {/if}
           <Button variant="secondary" onclick={handleLogout}>Sair</Button>
         </div>
       </div>
 
       {#if !authPlayer.emailVerified}
-        <p class="notice">Seu email ainda nao foi confirmado. Voce ja entra no rankeado, mas o selo institucional so aparece depois da verificacao.</p>
+        <p class="notice">Seu email ainda não foi confirmado. Você já entra no rankeado, mas o selo institucional só aparece depois da verificação.</p>
       {:else if authPlayer.institutional}
         <p class="notice notice--ok">Conta verificada com email institucional UFOP.</p>
       {:else}
@@ -209,7 +209,7 @@
 
             <label>
               <span>Senha</span>
-              <input bind:value={registerPassword} type="password" placeholder="Minimo de 8 caracteres" />
+              <input bind:value={registerPassword} type="password" placeholder="Mínimo de 8 caracteres" />
             </label>
 
             <Button onclick={submitRegister}>Criar conta</Button>

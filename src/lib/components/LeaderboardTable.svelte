@@ -4,6 +4,7 @@
   import Pagination from './Pagination.svelte';
   import StatusChip from './StatusChip.svelte';
   import type { TableRow } from '$lib/types';
+import { formatScore, formatDate } from '$lib/client/format';
 
   let {
     rows = [],
@@ -38,7 +39,7 @@
         <h2>{title}</h2>
       </div>
       {#if total > 0}
-        <p class="total">{total.toLocaleString('pt-BR')} resultados</p>
+        <p class="total">{formatScore(total)} resultados</p>
       {/if}
     </div>
 
@@ -77,7 +78,7 @@
                     {statusLabel(row)}
                   </StatusChip>
                 </td>
-                <td><strong>{row.score.toLocaleString('pt-BR')}</strong></td>
+                <td><strong>{formatScore(row.score)}</strong></td>
                 <td class="muted sm">{row.leaderboardVersion}</td>
                 <td>
                   <a href={resolve(`/replay/${row.runId}`)} class="replay-link" title="Ver replay">▶</a>

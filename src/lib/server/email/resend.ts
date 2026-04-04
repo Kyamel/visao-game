@@ -66,7 +66,7 @@ export async function sendVerificationEmail(input: {
 				<p>Oi, ${input.username}.</p>
 				<p>Use o link abaixo para confirmar seu email e liberar os recursos da sua conta.</p>
 				<p><a href="${confirmUrl.toString()}">${confirmUrl.toString()}</a></p>
-				<p>Se voce nao criou essa conta, ignore este email.</p>
+				<p>Se você não criou essa conta, ignore este email.</p>
 			</div>
 		`,
 		text: [

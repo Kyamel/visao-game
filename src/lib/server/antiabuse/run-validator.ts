@@ -1,6 +1,10 @@
-// Valida uma run reexecutando a engine determinística.
-// Quando a engine estiver implementada, este módulo será a única fonte de
-// verdade do score e do end_reason oficiais.
+/**
+ * run-validator.ts — authoritative run validation via deterministic re-simulation.
+ *
+ * Re-executes the full game from the client's input log and compares the
+ * result against what the client claimed. This module is the single source
+ * of truth for the official score and end_reason.
+ */
 
 import { resolveEngineDefinition } from '$lib/engine/registry';
 import { EndReason } from '$lib/engine/v-1.0.0/types';
@@ -19,6 +23,14 @@ export type ClientRunClaim = {
 
 export type ClaimMatchOutcome = { ok: true } | { ok: false; reason: string };
 
+/**
+ * Re-simulates a run using the engine registered for `ctx.engineVersion`
+ * and returns whether the replay is internally consistent.
+ *
+ * @param ctx        - run context (seed, engineVersion, config).
+ * @param inputs     - ordered input log recorded by the client.
+ * @param finalTick  - tick at which the client reported the run ended.
+ */
 export function validateRun(
 	ctx: RunContext,
 	inputs: InputFrame[],
@@ -64,6 +76,14 @@ export function validateRun(
 	return { valid: true, result };
 }
 
+/**
+ * Checks that the client's self-reported summary matches the authoritative
+ * simulation result field-by-field.
+ *
+ * @param claim     - values the client submitted (score, tick, reason, duration).
+ * @param result    - authoritative values produced by {@link validateRun}.
+ * @param tickRate  - ticks per second, used to verify `durationMs`.
+ */
 export function compareClaimToSimulation(
 	claim: ClientRunClaim,
 	result: SimulationResult,

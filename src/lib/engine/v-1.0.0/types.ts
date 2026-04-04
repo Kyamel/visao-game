@@ -1,36 +1,36 @@
 import type { RngState } from './rng';
 
-/** Bitmask de botões por tick */
+/** Button bitmask applied each tick. */
 export const enum InputBits {
 	Up    = 1 << 0, // 1
 	Down  = 1 << 1, // 2
 	Left  = 1 << 2, // 4
 	Right = 1 << 3, // 8
-	// Sem botão de tiro - o jogador dispara automaticamente
+	// No fire button — the player fires automatically
 }
 
 /**
- * Representa uma mudança de estado dos botões.
- * Apenas frames com mudança são registrados — o servidor reconstrói os ticks
- * intermediários mantendo o último estado conhecido dos botões.
+ * A button-state change event.
+ * Only frames with a change are recorded; the server reconstructs intermediate
+ * ticks by keeping the last known button state.
  */
 export type InputFrame = {
 	tick: number;
 	buttons: number; // InputBits bitmask
 };
 
-/**  Estado do mundo */
+/** Mutable player state within the simulation. */
 export type PlayerState = {
 	x: number;
 	y: number;
 	lives: number;
-	invincibleUntilTick: number; // invencibilidade pós-dano (não para escudo)
+	invincibleUntilTick: number; // post-hit invincibility (not the shield power-up)
 	shieldUntilTick: number;
 	tripleShotUntilTick: number;
 	fiveShotUntilTick: number;
 	tripleScoreUntilTick: number;
 	spinShotUntilTick: number;
-	spinAngle: number;           // ângulo atual de rotação (radianos)
+	spinAngle: number;           // current rotation angle in radians (SpinShot)
 	lastShotTick: number;
 };
 
@@ -46,30 +46,30 @@ export enum EnemyKind {
 export type EnemyState = {
 	id: number;
 	kind: EnemyKind;
-	bossVariant?: number; // 0..n-1, apenas para boss
+	bossVariant?: number; // 0..n-1, boss only
 	x: number;
 	y: number;
-	vx: number; // px/tick
-	vy: number; // px/tick
+	vx: number; // px per tick
+	vy: number; // px per tick
 	hp: number;
-	maxHp: number;       // para a barra de vida do boss
-	points: number;      // pontos base ao ser destruído
-	fireCdTicks: number; // cooldown fixado no momento do spawn
+	maxHp: number;       // used by the boss health bar
+	points: number;      // base score awarded on destruction
+	fireCdTicks: number; // fire cooldown set at spawn time
 	lastShotTick: number;
-	fastShotTick?: number; // tick agendado para disparo rapido.
-  chasePlayer?: boolean //para special enemies, se true, persegue o jogador; se false, move-se em linha reta. Determinado no spawn.
+	fastShotTick?: number; // tick scheduled for a fast-bullet shot
+	chasePlayer?: boolean; // Ghost only — if true, chases the player; if false, moves in a straight line. Set at spawn.
 };
 
 export type BulletState = {
 	id: number;
 	x: number;
 	y: number;
-	vx: number; // px/tick
-	vy: number; // px/tick
+	vx: number; // px per tick
+	vy: number; // px per tick
 	damage: number;
 	fast?: boolean;
-	orbitAsteroidId?: number; // se definido, orbita este asteroide
-	orbitAngle?: number;      // ângulo atual da órbita (radianos)
+	orbitAsteroidId?: number; // if set, this bullet orbits the given asteroid
+	orbitAngle?: number;      // current orbit angle in radians
 };
 
 export enum PowerUpKind {
@@ -106,7 +106,7 @@ export type PowerUpState = {
 	kind: PowerUpKind;
 	x: number;
 	y: number;
-	vy: number; 	// px/tick - cai para baixo
+	vy: number; 	// px per tick — falls downward
 };
 
 export enum EndReason {

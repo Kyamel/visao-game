@@ -15,6 +15,7 @@ import type { CurrentPlayer } from '../auth/current-player';
 
 const MAX_SUBMITS_PER_MINUTE = 20;
 
+/** Assembles the {@link RunContext} needed to re-simulate a run server-side. */
 function buildRunContext(runId: string, seed: string, config: EngineConfig, engine: EngineDefinition) {
 	return {
 		runId,
@@ -24,6 +25,7 @@ function buildRunContext(runId: string, seed: string, config: EngineConfig, engi
 	} as const;
 }
 
+/** Builds the HTTP response payload after a run has been validated. */
 async function buildSubmitResponse(db: Db, run: Run): Promise<SubmitRunResponse> {
 	const arcadeRank = await RankingRepository.getArcadeRankForRun(db, run.id, run.leaderboard_version);
 
@@ -79,6 +81,17 @@ async function buildSubmitResponse(db: Db, run: Run): Promise<SubmitRunResponse>
 	};
 }
 
+/**
+ * Validates and finalizes a submitted run.
+ *
+ * Verifies the submit token, re-simulates the input log against the
+ * engine version used when the run was created, and persists the
+ * official score if everything matches.
+ *
+ * @throws 400 if the runId is unknown.
+ * @throws 403 if the submit token is invalid.
+ * @throws 429 if the IP has exceeded the per-minute submit limit.
+ */
 export async function submitRunService(
 	db: Db,
 	input: SubmitRunInput,

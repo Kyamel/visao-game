@@ -1,6 +1,7 @@
 <script lang="ts">
   import Button from '$lib/components/Button.svelte';
   import type { GameOverData } from '../../game/types';
+import { formatScore, formatDate } from '$lib/client/format';
 
   let {
     data,
@@ -16,7 +17,7 @@
 <div class="overlay">
   <div class="card">
     <p class="eyebrow">Fim da run</p>
-    <div class="score">{data.score.toLocaleString('pt-BR')}</div>
+    <div class="score">{formatScore(data.score)}</div>
     <p class="meta">Pontos · {data.duration}s</p>
 
     {#if isPersonalBest}

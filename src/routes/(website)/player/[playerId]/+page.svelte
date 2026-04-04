@@ -11,6 +11,7 @@
   import { COURSE_LABELS } from '$lib/constants';
   import { fetchAuthSession } from '$lib/client/auth';
   import type { AuthPlayer, PlayerProfile, PaginatedRuns } from '$lib/types';
+import { formatScore, formatDate } from '$lib/client/format';
 
   interface ProfileWithFollow extends PlayerProfile {
     isFollowing: boolean;
@@ -43,7 +44,7 @@
     profile = null;
     try {
       const res = await fetch(`/api/player/${playerId}`);
-      if (!res.ok) throw new Error(res.status === 404 ? 'Jogador nao encontrado.' : `Erro ${res.status}`);
+      if (!res.ok) throw new Error(res.status === 404 ? 'Jogador não encontrado.' : `Erro ${res.status}`);
       profile = await res.json() as ProfileWithFollow;
     } catch (err) {
       profileError = err instanceof Error ? err.message : 'Falha inesperada';
@@ -101,8 +102,8 @@
   const stats = $derived(profile ? [
     { value: profile.rankRanked ? `#${profile.rankRanked}` : '—',                label: 'Rank rankeado' },
     { value: profile.rankInstitutional ? `#${profile.rankInstitutional}` : '—',  label: 'Rank institucional' },
-    { value: profile.bestScore.toLocaleString('pt-BR'),                           label: 'Melhor score' },
-    { value: Math.round(profile.avgScore).toLocaleString('pt-BR'),                label: 'Score medio' },
+    { value: formatScore(profile.bestScore),                           label: 'Melhor score' },
+    { value: Math.roundformatScore((profile.avgScore)),                label: 'Score medio' },
     { value: fmtDuration(profile.totalPlaytimeSecs),                              label: 'Tempo total' },
     { value: String(profile.playCount),                                           label: 'Partidas' },
     { value: String(profile.followerCount),                                       label: 'Seguidores' }

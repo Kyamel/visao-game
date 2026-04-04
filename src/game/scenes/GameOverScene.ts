@@ -3,6 +3,7 @@ import { GAME_WIDTH, GAME_HEIGHT } from '../config';
 import type { GameOverData } from '../types';
 import { updateLocalBestScore } from '../stores/localBest';
 import { uiFont, uiPx } from '../ui';
+import { formatScore, formatDate } from '$lib/client/format';
 
 export class GameOverScene extends Phaser.Scene {
   constructor() {
@@ -45,7 +46,7 @@ export class GameOverScene extends Phaser.Scene {
       .setDepth(11);
 
     this.add
-      .text(panelX + uiPx(22), panelY + uiPx(58), score.toLocaleString('pt-BR'), {
+      .text(panelX + uiPx(22), panelY + uiPx(58), formatScore(score), {
         fontFamily: 'Aquire',
         fontSize: uiFont(48),
         fontStyle: 'bold',
@@ -86,7 +87,7 @@ export class GameOverScene extends Phaser.Scene {
         cx,
         panelY + uiPx(214),
         isInvalid
-          ? 'Debugger ativo — run invalida e score fora do leaderboard.'
+          ? 'Debugger ativo — run inválida e score fora do leaderboard.'
           : isOffline
             ? 'Modo offline — score não enviado ao servidor.'
             : 'No app com Svelte, o envio de score aparece como overlay HTML.',

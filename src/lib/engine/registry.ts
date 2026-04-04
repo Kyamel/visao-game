@@ -1,3 +1,10 @@
+/**
+ * registry.ts — central registry of all available engine versions.
+ *
+ * Add a new version by importing its definition and appending it to
+ * `registeredEngines`. The rest of the system picks it up automatically.
+ */
+
 import { engineV1Definition } from './v-1.0.0';
 import type { EngineDefinition } from './definition';
 
@@ -22,10 +29,15 @@ const engines = buildEngineMap(registeredEngines);
 
 export type { EngineDefinition } from './definition';
 
+/** Returns all registered engine definitions in registration order. */
 export function listEngineDefinitions(): EngineDefinition[] {
 	return [...registeredEngines];
 }
 
+/**
+ * Returns the definition for the hard-coded current engine version.
+ * Throws if the version is somehow not found in the registry (misconfiguration).
+ */
 export function getCurrentEngineDefinition(): EngineDefinition {
 	const current = engines.get(CURRENT_ENGINE_VERSION);
 	if (!current) {
@@ -35,6 +47,7 @@ export function getCurrentEngineDefinition(): EngineDefinition {
 	return current;
 }
 
+/** Returns the definition for the given version string, or null if unknown. */
 export function resolveEngineDefinition(engineVersion: string): EngineDefinition | null {
 	return engines.get(engineVersion) ?? null;
 }

@@ -1,5 +1,5 @@
 // $lib/game/stores/gameStore.ts
-// Persistencia simples com fallback para IndexedDB quando localStorage nao esta disponivel.
+// Persistência simples com fallback para IndexedDB quando localStorage não está disponível.
 
 type PersistedBool = boolean;
 type PersistedNumber = number;

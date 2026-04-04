@@ -66,6 +66,12 @@ export const BOSS_BONUS          = 700;                     // bônus extra ao m
 export const BOSS_SCORE_SCHEDULE = [4000, 20000, 36000];
 export const BOSS_SCORE_STEP     = 16000;                   // depois do schedule, a cada 16k pontos
 
+/**
+ * Returns the score threshold at which the boss appears for the nth time.
+ * The first few appearances follow a fixed schedule; subsequent ones are spaced
+ * evenly by {@link BOSS_SCORE_STEP}.
+ * @param index - zero-based appearance index.
+ */
 export function bossScoreForAppearance(index: number): number {
 	if (index < BOSS_SCORE_SCHEDULE.length) return BOSS_SCORE_SCHEDULE[index];
 	const last = BOSS_SCORE_SCHEDULE.length

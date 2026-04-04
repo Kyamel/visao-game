@@ -10,6 +10,7 @@
   import { COURSE_LABELS } from '$lib/constants';
   import { fetchAuthSession } from '$lib/client/auth';
   import type { AuthPlayer, PlayerProfile, PaginatedRuns } from '$lib/types';
+import { formatScore, formatDate } from '$lib/client/format';
 
   let authPlayer = $state<AuthPlayer | null>(null);
   let profile = $state<PlayerProfile | null>(null);
@@ -70,8 +71,8 @@
   const stats = $derived(profile ? [
     { value: profile.rankRanked ? `#${profile.rankRanked}` : '—',          label: 'Rank rankeado' },
     { value: profile.rankInstitutional ? `#${profile.rankInstitutional}` : '—', label: 'Rank institucional' },
-    { value: profile.bestScore.toLocaleString('pt-BR'),                    label: 'Melhor score' },
-    { value: Math.round(profile.avgScore).toLocaleString('pt-BR'),         label: 'Score medio' },
+    { value: formatScore(profile.bestScore),                    label: 'Melhor score' },
+    { value: Math.roundformatScore((profile.avgScore)),         label: 'Score medio' },
     { value: fmtDuration(profile.totalPlaytimeSecs),                       label: 'Tempo total' },
     { value: String(profile.playCount),                                    label: 'Partidas' }
   ] : []);

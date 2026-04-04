@@ -12,10 +12,17 @@ import type {
 
 const PER_PAGE = 50;
 
+/** Returns `version` if provided and non-empty, otherwise falls back to the current engine's leaderboard version. */
 function resolveLeaderboardVersion(version?: string | null): string {
 	return version?.trim() || getCurrentEngineDefinition().leaderboardVersion;
 }
 
+/**
+ * Fetches a paginated leaderboard for the given mode and version.
+ * @param mode    - `'arcade'`, `'ranked'`, or `'institutional'`.
+ * @param page    - one-based page number.
+ * @param version - leaderboard version string; defaults to the current engine version.
+ */
 export async function getLeaderboardService(
 	db: Db,
 	mode: LeaderboardMode,
@@ -64,6 +71,10 @@ export async function getLeaderboardService(
 	};
 }
 
+/**
+ * Returns ranking positions for the run identified by `runId`.
+ * @throws 404 if the run does not exist or has not been validated yet.
+ */
 export async function getMyRankService(db: Db, runId: string): Promise<MyRankResponse> {
 	const run = await RunRepository.findById(db, runId);
 	if (!run || run.status !== 'validated') throw error(404, 'Run not found');

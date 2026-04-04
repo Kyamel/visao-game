@@ -14,6 +14,7 @@
   } from './stores/offlineReplayStore';
   import type { GameOverData } from './types';
   import { EndReason } from '$lib/engine/v-1.0.0/types';
+import { formatScore, formatDate } from '$lib/client/format';
 
   let {
     assetBaseUrl = undefined,
@@ -176,7 +177,7 @@
                 {#each replays as entry (entry.id)}
                   <div class="replay-item">
                     <div class="replay-meta">
-                      <div class="replay-score">Score {entry.score.toLocaleString('pt-BR')}</div>
+                      <div class="replay-score">Score {formatScore(entry.score)}</div>
                       <div class="replay-subtitle">
                         {entry.duration}s · {formatReason(entry.endReason)}{entry.playerName
                           ? ` · ${entry.playerName}`

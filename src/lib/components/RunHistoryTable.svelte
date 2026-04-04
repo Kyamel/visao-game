@@ -2,6 +2,7 @@
   import Pagination from './Pagination.svelte';
   import StatusChip from './StatusChip.svelte';
   import type { PaginatedRuns } from '$lib/types';
+import { formatScore, formatDate } from '$lib/client/format';
 
   let { runs, page, loading, error, onPageChange }: {
     runs: PaginatedRuns | null;
@@ -55,7 +56,7 @@
         {#each runs.runs as run, i (run.id)}
           <tr>
             <td class="muted">{(page - 1) * 20 + i + 1}</td>
-            <td><strong>{run.score.toLocaleString('pt-BR')}</strong></td>
+            <td><strong>{formatScore(run.score)}</strong></td>
             <td class="muted">{fmtDuration(run.durationSecs)}</td>
             <td>
               <StatusChip variant={run.leaderboardKind === 'authenticated' ? 'verified' : 'default'}>

@@ -9,6 +9,7 @@
   import StatusChip from '$lib/components/StatusChip.svelte';
   import { fetchAuthSession } from '$lib/client/auth';
   import type { AuthPlayer, FollowingEntry } from '$lib/types';
+import { formatScore, formatDate } from '$lib/client/format';
 
   let authPlayer = $state<AuthPlayer | null>(null);
   let following = $state<FollowingEntry[]>([]);
@@ -56,7 +57,7 @@
   }
 
   function fmtDate(iso: string) {
-    return new Date(iso).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: '2-digit' });
+    return formatDate(iso);
   }
 
   onMount(() => {
@@ -120,7 +121,7 @@
                     {entry.institutional ? 'Conta UFOP' : 'Conta'}
                   </StatusChip>
                 </td>
-                <td><strong>{entry.score.toLocaleString('pt-BR')}</strong></td>
+                <td><strong>{formatScore(entry.score)}</strong></td>
                 <td class="muted sm">{fmtDate(entry.followedAt)}</td>
                 <td>
                   <button
