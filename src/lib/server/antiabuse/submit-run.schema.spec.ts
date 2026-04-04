@@ -1,9 +1,10 @@
+import { z } from 'zod';
 import { describe, expect, it } from 'vitest';
 import { MAX_TICKS } from '$lib/engine/constants';
 import { EndReason } from '$lib/engine/types';
 import { submitRunSchema } from './submit-run.schema';
 
-function createPayload() {
+function createPayload(): z.input<typeof submitRunSchema> {
 	return {
 		runId: crypto.randomUUID(),
 		submitToken: crypto.randomUUID(),
@@ -27,6 +28,18 @@ function createPayload() {
 describe('submitRunSchema', () => {
 	it('accepts bounded payloads without playerId in the body', () => {
 		expect(submitRunSchema.parse(createPayload())).toBeTruthy();
+	});
+
+	it('defaults anonymous course to nenhum when omitted', () => {
+		const payload = createPayload();
+		const name = payload.anonymousProfile?.name ?? 'Lucas';
+		payload.anonymousProfile = {
+			name
+		};
+
+		const parsed = submitRunSchema.parse(payload);
+
+		expect(parsed.anonymousProfile?.course).toBe('nenhum');
 	});
 
 	it('rejects payloads with more inputs than MAX_TICKS', () => {

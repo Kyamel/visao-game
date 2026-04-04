@@ -44,7 +44,7 @@ export interface SubmitRunPayload {
   inputs: InputFrame[];
   anonymousProfile?: {
     name: string;
-    course: string;
+    course?: string;
   } | null;
   clientSummary: {
     score: number;

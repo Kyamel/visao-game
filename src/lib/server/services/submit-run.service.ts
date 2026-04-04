@@ -224,12 +224,12 @@ export async function submitRunService(
 						accountId: null,
 						identityKind: 'anonymous' as const,
 						leaderboardName: anonymousProfile.name.trim(),
-						leaderboardCourse: anonymousProfile.course
+						leaderboardCourse: anonymousProfile.course || 'nenhum'
 					}
 				: null;
 
 	if (!identity || !identity.leaderboardName) {
-		throw error(400, 'Anonymous runs require a display name and course.');
+		throw error(400, 'Anonymous runs require a display name.');
 	}
 
 	await RunRepository.saveInputChunk(db, runId, inputs);

@@ -8,6 +8,7 @@
   import AuthHowItWorksPanel from '$lib/components/auth/AuthHowItWorksPanel.svelte';
   import { logout } from '$lib/client/auth';
   import { loadAuthPlayer, persistPlayer, readErrorMessage } from '$lib/client/auth-page';
+  import { readPendingAuthRun, submitPendingAuthRun } from '$lib/client/pending-auth-run';
   import { COURSE_LABELS, COURSES } from '$lib/constants';
   import type { AuthPlayer, AuthSessionResponse } from '$lib/types';
 
@@ -19,11 +20,28 @@
   let registerCourse = $state('nenhum');
   let registerEmail = $state('');
   let registerPassword = $state('');
+  let pendingRunNotice = $derived(readPendingAuthRun() !== null);
+
+  async function finalizePendingRun() {
+    if (!readPendingAuthRun()) return;
+
+    try {
+      const result = await submitPendingAuthRun();
+      if (result) {
+        message = 'Conta criada e sua última run foi vinculada à conta com sucesso.';
+      }
+    } catch (err) {
+      errorMsg = err instanceof Error ? err.message : 'Falha ao salvar a run pendente.';
+    }
+  }
 
   async function loadSession() {
     loading = true;
     try {
       authPlayer = await loadAuthPlayer();
+      if (authPlayer) {
+        await finalizePendingRun();
+      }
     } catch (err) {
       console.warn('Falha ao carregar a sessão.', err);
     } finally {
@@ -55,6 +73,7 @@
       authPlayer = session.player;
       persistPlayer(session.player);
       message = 'Conta criada. Verifique seu email para ativá-la por completo.';
+      await finalizePendingRun();
     } catch (err) {
       errorMsg = err instanceof Error ? err.message : 'Falha ao criar conta.';
     }
@@ -107,6 +126,12 @@
     <div class="auth-grid">
       <Panel>
         <div class="form">
+          {#if pendingRunNotice}
+            <p class="pending-note">
+              Ao criar a conta, sua última run pendente será vinculada automaticamente.
+            </p>
+          {/if}
+
           <label>
             <span>Nome único</span>
             <input bind:value={registerUsername} type="text" placeholder="seu_nome" />
@@ -162,6 +187,15 @@
 
   .success {
     color: var(--color-brand);
+  }
+
+  .pending-note {
+    margin: 0;
+    color: var(--color-text);
+    background: var(--color-brand-light);
+    border: 1px solid var(--color-brand-alpha-35);
+    border-radius: var(--radius);
+    padding: 12px 14px;
   }
 
   .auth-grid,

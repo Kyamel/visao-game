@@ -16,7 +16,7 @@ export const submitRunSchema = z.object({
 	anonymousProfile: z
 		.object({
 			name: z.string().min(1).max(64),
-			course: z.enum(COURSES)
+			course: z.enum(COURSES).optional().default('nenhum')
 		})
 		.nullable()
 		.optional(),

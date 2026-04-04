@@ -1,12 +1,14 @@
 <script lang="ts">
   import { onMount } from 'svelte';
+  import { goto } from '$app/navigation';
   import Button from '$lib/components/ui/Button.svelte';
-  import { COURSE_LABELS, COURSES, type Course } from '$lib/constants';
+  import { COURSE_LABELS } from '$lib/constants';
   import { fetchAuthSession } from '$lib/client/auth';
+  import { savePendingAuthRun } from '$lib/client/pending-auth-run';
   import { submitRun } from '../../../game/api/runClient';
   import type { GameOverData, SubmitRunResponse } from '../../../game/types';
   import type { AuthPlayer } from '$lib/types';
-import { formatScore, formatDate } from '$lib/client/format';
+  import { formatScore } from '$lib/client/format';
 
   let {
     data,
@@ -18,14 +20,13 @@ import { formatScore, formatDate } from '$lib/client/format';
     onrestart: () => void;
   } = $props();
 
-  function loadStoredPlayer(): { name: string; course: Course } {
+  function loadStoredPlayer(): { name: string } {
     try {
       const stored = localStorage.getItem('vj_last_player');
       if (stored) {
-        const parsed = JSON.parse(stored) as { name?: string; course?: Course };
+        const parsed = JSON.parse(stored) as { name?: string };
         return {
-          name: parsed.name ?? '',
-          course: parsed.course && COURSES.includes(parsed.course) ? parsed.course : COURSES[0]
+          name: parsed.name ?? ''
         };
       }
     } catch (err) {
@@ -33,8 +34,7 @@ import { formatScore, formatDate } from '$lib/client/format';
     }
 
     return {
-      name: '',
-      course: COURSES[0]
+      name: ''
     };
   }
 
@@ -43,7 +43,6 @@ import { formatScore, formatDate } from '$lib/client/format';
   let authPlayer = $state<AuthPlayer | null>(null);
   let authLoading = $state(true);
   let playerName = $state(storedPlayer.name);
-  let playerCourse = $state<Course>(storedPlayer.course);
   let formError = $state('');
   let saveError = $state('');
   let isSaving = $state(false);
@@ -81,12 +80,7 @@ import { formatScore, formatDate } from '$lib/client/format';
         return;
       }
 
-      if (!playerCourse) {
-        formError = 'Selecione seu curso.';
-        return;
-      }
-
-      localStorage.setItem('vj_last_player', JSON.stringify({ name, course: playerCourse }));
+      localStorage.setItem('vj_last_player', JSON.stringify({ name }));
     }
 
     isSaving = true;
@@ -100,8 +94,7 @@ import { formatScore, formatDate } from '$lib/client/format';
         anonymousProfile: playerOverride
           ? null
           : {
-              name: playerName.trim(),
-              course: playerCourse
+              name: playerName.trim()
             },
         clientSummary: {
           score: data.score,
@@ -125,6 +118,20 @@ import { formatScore, formatDate } from '$lib/client/format';
       isSaving = false;
     }
   }
+
+  async function goToAuth(path: '/login' | '/signup' = '/login') {
+    saveError = '';
+    formError = '';
+
+    if (!playerName.trim()) {
+      formError = 'Digite seu nome.';
+      return;
+    }
+
+    localStorage.setItem('vj_last_player', JSON.stringify({ name: playerName.trim() }));
+    savePendingAuthRun(data);
+    await goto(path);
+  }
 </script>
 
 <div class="overlay">
@@ -146,8 +153,7 @@ import { formatScore, formatDate } from '$lib/client/format';
       </div>
     {:else if !submitResult}
       <div class="form-section">
-        <p class="section-title">Salvar score</p>
-
+      
         {#if authLoading}
           <p class="meta-copy">Verificando sessao…</p>
         {:else if authPlayer}
@@ -171,18 +177,12 @@ import { formatScore, formatDate } from '$lib/client/format';
               />
             </label>
 
-            <label>
-              <span>Curso</span>
-              <select bind:value={playerCourse}>
-                {#each COURSES as course (course)}
-                  <option value={course}>{COURSE_LABELS[course]}</option>
-                {/each}
-              </select>
-            </label>
-
             <div class="anonymous-copy">
               <p>Sem login, seu score entra apenas no leaderboard arcade como uma run anônima.</p>
-              <Button href="/login" variant="secondary">Criar conta / entrar</Button>
+              <div class="anonymous-actions">
+                <Button variant="secondary" onclick={() => void goToAuth('/login')}>Entrar</Button>
+                <Button variant="ghost" onclick={() => void goToAuth('/signup')}>Criar conta</Button>
+              </div>
             </div>
           </div>
         {/if}
@@ -256,19 +256,21 @@ import { formatScore, formatDate } from '$lib/client/format';
     display: grid;
     place-items: center;
     background: color-mix(in srgb, #040b14 78%, transparent);
-    padding: 20px;
+    padding: 16px;
   }
 
   .card {
-    width: min(100%, 460px);
+    width: min(100%, 430px);
     display: grid;
-    gap: 16px;
-    padding: 24px;
-    border-radius: 24px;
+    gap: 12px;
+    padding: 18px;
+    border-radius: 20px;
     background: #0b1524;
     color: #f4efe5;
     border: 1px solid rgba(255, 255, 255, 0.08);
     box-shadow: 0 24px 80px rgba(0, 0, 0, 0.45);
+    max-height: min(100%, 720px);
+    overflow: auto;
   }
 
   .eyebrow,
@@ -283,11 +285,11 @@ import { formatScore, formatDate } from '$lib/client/format';
   .eyebrow {
     text-transform: uppercase;
     letter-spacing: 0.12em;
-    font-size: 0.78rem;
+    font-size: 0.72rem;
   }
 
   .score {
-    font-size: clamp(2.6rem, 8vw, 4.6rem);
+    font-size: clamp(2.2rem, 7vw, 3.8rem);
     line-height: 1;
     font-weight: 900;
   }
@@ -295,18 +297,19 @@ import { formatScore, formatDate } from '$lib/client/format';
   .badge {
     display: inline-flex;
     width: fit-content;
-    padding: 8px 12px;
+    padding: 6px 10px;
     border-radius: 999px;
     background: rgba(255, 201, 71, 0.16);
     color: #ffd36a;
     font-weight: 700;
+    font-size: 0.92rem;
   }
 
   .form-section,
   .result-section,
   .summary-card {
     display: grid;
-    gap: 12px;
+    gap: 10px;
   }
 
   .section-title,
@@ -319,9 +322,9 @@ import { formatScore, formatDate } from '$lib/client/format';
   .anonymous-copy,
   .summary-card {
     display: grid;
-    gap: 8px;
-    padding: 14px;
-    border-radius: 16px;
+    gap: 6px;
+    padding: 12px;
+    border-radius: 14px;
     background: rgba(255, 255, 255, 0.04);
   }
 
@@ -334,23 +337,28 @@ import { formatScore, formatDate } from '$lib/client/format';
     color: #ffbf80;
   }
 
+  .anonymous-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
   .account-box p {
     margin: 0;
   }
 
   label {
     display: grid;
-    gap: 6px;
+    gap: 4px;
   }
 
-  input,
-  select {
-    min-height: 46px;
-    border-radius: 12px;
+  input {
+    min-height: 42px;
+    border-radius: 10px;
     border: 1px solid rgba(255, 255, 255, 0.12);
     background: rgba(255, 255, 255, 0.06);
     color: inherit;
-    padding: 0 14px;
+    padding: 0 12px;
   }
 
   .error {
@@ -361,23 +369,23 @@ import { formatScore, formatDate } from '$lib/client/format';
   .actions {
     display: flex;
     flex-wrap: wrap;
-    gap: 10px;
+    gap: 8px;
   }
 
   .rank {
-    font-size: 2rem;
+    font-size: 1.7rem;
     font-weight: 900;
   }
 
   .restart-button {
     width: 100%;
-    min-height: 58px;
+    min-height: 50px;
     border: 1px solid rgba(168, 109, 255, 0.34);
     border-radius: 999px;
     background:
       linear-gradient(180deg, rgba(179, 126, 255, 0.96), rgba(124, 77, 255, 0.96));
     color: #150724;
-    font-size: 1rem;
+    font-size: 0.95rem;
     font-weight: 900;
     letter-spacing: 0.01em;
     cursor: pointer;
@@ -405,5 +413,38 @@ import { formatScore, formatDate } from '$lib/client/format';
   .autosave-status {
     text-align: center;
     font-weight: 700;
+  }
+
+  @media (max-width: 480px) {
+    .overlay {
+      padding: 10px;
+    }
+
+    .card {
+      gap: 10px;
+      padding: 14px;
+      border-radius: 18px;
+      max-height: min(100%, 640px);
+    }
+
+    .score {
+      font-size: clamp(1.9rem, 10vw, 3rem);
+    }
+
+    .account-box,
+    .anonymous-fields,
+    .anonymous-copy,
+    .summary-card {
+      padding: 10px;
+    }
+
+    .rank {
+      font-size: 1.45rem;
+    }
+
+    .restart-button {
+      min-height: 46px;
+      font-size: 0.9rem;
+    }
   }
 </style>

@@ -8,6 +8,7 @@
   import AuthHowItWorksPanel from '$lib/components/auth/AuthHowItWorksPanel.svelte';
   import { logout } from '$lib/client/auth';
   import { loadAuthPlayer, persistPlayer, readErrorMessage } from '$lib/client/auth-page';
+  import { readPendingAuthRun, submitPendingAuthRun } from '$lib/client/pending-auth-run';
   import type { AuthPlayer, AuthSessionResponse } from '$lib/types';
 
   let authPlayer = $state<AuthPlayer | null>(null);
@@ -16,11 +17,28 @@
   let errorMsg = $state('');
   let loginValue = $state('');
   let loginPassword = $state('');
+  let pendingRunNotice = $derived(readPendingAuthRun() !== null);
+
+  async function finalizePendingRun() {
+    if (!readPendingAuthRun()) return;
+
+    try {
+      const result = await submitPendingAuthRun();
+      if (result) {
+        message = 'Sessão iniciada e sua última run foi vinculada à conta com sucesso.';
+      }
+    } catch (err) {
+      errorMsg = err instanceof Error ? err.message : 'Falha ao salvar a run pendente.';
+    }
+  }
 
   async function loadSession() {
     loading = true;
     try {
       authPlayer = await loadAuthPlayer();
+      if (authPlayer) {
+        await finalizePendingRun();
+      }
     } catch (err) {
       console.warn('Falha ao carregar a sessão.', err);
     } finally {
@@ -50,6 +68,7 @@
       authPlayer = session.player;
       persistPlayer(session.player);
       message = 'Sessão iniciada com sucesso.';
+      await finalizePendingRun();
     } catch (err) {
       errorMsg = err instanceof Error ? err.message : 'Falha ao entrar.';
     }
@@ -102,6 +121,12 @@
     <div class="auth-grid">
       <Panel>
         <div class="form">
+          {#if pendingRunNotice}
+            <p class="pending-note">
+              Ao entrar, sua última run pendente será vinculada automaticamente à conta.
+            </p>
+          {/if}
+
           <label>
             <span>Email ou nome de jogador</span>
             <input bind:value={loginValue} type="text" placeholder="voce@exemplo.com ou seu_nome" />
@@ -143,6 +168,15 @@
 
   .success {
     color: var(--color-brand);
+  }
+
+  .pending-note {
+    margin: 0;
+    color: var(--color-text);
+    background: var(--color-brand-light);
+    border: 1px solid var(--color-brand-alpha-35);
+    border-radius: var(--radius);
+    padding: 12px 14px;
   }
 
   .auth-grid,
