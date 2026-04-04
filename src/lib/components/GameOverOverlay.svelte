@@ -182,7 +182,7 @@ import { formatScore, formatDate } from '$lib/client/format';
 
             <div class="anonymous-copy">
               <p>Sem login, seu score entra apenas no leaderboard arcade como uma run anônima.</p>
-              <Button href="/auth" variant="secondary">Criar conta / entrar</Button>
+              <Button href="/login" variant="secondary">Criar conta / entrar</Button>
             </div>
           </div>
         {/if}
@@ -323,6 +323,15 @@ import { formatScore, formatDate } from '$lib/client/format';
     padding: 14px;
     border-radius: 16px;
     background: rgba(255, 255, 255, 0.04);
+  }
+
+  .anonymous-copy {
+    background: linear-gradient(180deg, rgba(255, 154, 60, 0.16), rgba(255, 154, 60, 0.08));
+    border: 1px solid rgba(255, 166, 77, 0.28);
+  }
+
+  .anonymous-copy p {
+    color: #ffbf80;
   }
 
   .account-box p {

@@ -1,41 +1,53 @@
 <script lang="ts">
   import Button from './Button.svelte';
   import Container from './Container.svelte';
+
+  const highlightCards = [
+    {
+      label: 'Leaderboard geral',
+      title: 'Competição aberta',
+      sub: 'Qualquer estudante pode participar'
+    },
+    {
+      label: 'Leaderboard institucional',
+      title: '@ufop.edu.br',
+      sub: 'Verificado por e-mail universitário'
+    },
+    {
+      label: 'Por curso',
+      title: '5 cursos disputando',
+      sub: 'Eng. Computação, Eng. Produção, Eng. Elétrica, Sistemas da Informação e Inteligência Artificial'
+    }
+  ];
 </script>
 
 <section class="hero">
-  <Container>
-    <div class="hero__grid">
+  <div class="hero__overlay"></div>
+
+  <Container width="wide">
+    <div class="hero__inner">
       <div class="hero__copy">
-        <p class="hero__eyebrow">Campanha gamificada Visão Júnior</p>
-        <h1>Desvie, atire, sobreviva e coloque seu curso no topo do ranking.</h1>
+        <p class="hero__eyebrow">Campanha de recrutamento · Visão Júnior</p>
+        <h1>Prove seu valor na batalha.</h1>
         <p class="hero__text">
-          Um desafio mobile-first com estética espacial, pontuação progressiva e ranking coletivo por curso.
-          A dinâmica mistura presença no campus e ativação digital para gerar recorrência, competição e compartilhamento.
+          Destrua inimigos, enfrente o boss e coloque seu nome no leaderboard.
+          Os melhores de cada curso entram no radar da Visão Júnior.
         </p>
 
         <div class="hero__actions">
-          <Button href="/play" size="xl">Jogar agora</Button>
-          <Button href="/leaderboard" variant="ghost" size="xl">Ver leaderboard</Button>
+          <Button href="/play" size="xl">Jogar agora →</Button>
+          <Button href="/leaderboard" variant="ghost" size="xl">Ver Leaderboards</Button>
         </div>
       </div>
 
-      <div class="hero__cards" aria-hidden="true">
-        <div class="preview-card preview-card--stack">
-          <span>01.</span>
-          <strong>Stack de projetos</strong>
-          <small>Score por sobrevivência + destruição</small>
-        </div>
-        <div class="preview-card preview-card--bridge">
-          <span>02.</span>
-          <strong>Ponte para o futuro</strong>
-          <small>Boss a cada 1000 pontos</small>
-        </div>
-        <div class="preview-card preview-card--scan">
-          <span>03.</span>
-          <strong>Diagnóstico rápido</strong>
-          <small>Powerups, escudo e score 3x</small>
-        </div>
+      <div class="hero__cards">
+        {#each highlightCards as card (card.label)}
+          <article class="hero-card">
+            <p class="hero-card__label">{card.label}</p>
+            <p class="hero-card__title">{card.title}</p>
+            <p class="hero-card__text">{card.sub}</p>
+          </article>
+        {/each}
       </div>
     </div>
   </Container>
@@ -43,14 +55,56 @@
 
 <style>
   .hero {
-    padding: 72px 0;
+    position: relative;
+    min-height: 80vh;
+    overflow: hidden;
+    background-color: var(--color-bg);
+    background-image:
+      linear-gradient(135deg, rgba(12, 17, 10, 0.84) 0%, rgba(13, 26, 6, 0.42) 100%),
+      url('/assets/images/bg-galaxy.png');
+    background-size: cover;
+    background-position: 90% 60%;
   }
 
-  .hero__grid {
+  .hero::after {
+    content: '';
+    position: absolute;
+    inset: -100px 0;
+    background-image:
+      radial-gradient(white 1px, transparent 1px),
+      radial-gradient(white 1px, transparent 1px),
+      radial-gradient(white 2px, transparent 2px);
+    background-size:
+      40px 40px,
+      60px 60px,
+      100px 100px;
+    background-position:
+      0 0,
+      20px 30px,
+      50px 80px;
+    opacity: 0.3;
+    animation: moveStars 60s linear infinite;
+    pointer-events: none;
+  }
+
+  .hero__overlay {
+    position: absolute;
+    inset: 0;
+    opacity: 0.12;
+    background-image:
+      linear-gradient(var(--color-white-alpha-8) 1px, transparent 1px),
+      linear-gradient(90deg, var(--color-white-alpha-8) 1px, transparent 1px);
+    background-size: 48px 48px;
+    mask-image: radial-gradient(circle at center, black 35%, transparent 90%);
+  }
+
+  .hero__inner {
+    position: relative;
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 48px;
     align-items: center;
+    padding: 80px 0 112px;
   }
 
   .hero__copy {
@@ -61,21 +115,23 @@
   .hero__eyebrow {
     margin: 0;
     color: var(--color-brand);
-    font-size: var(--text-sm);
+    font-size: var(--text-xs);
     font-weight: var(--fw-black);
     letter-spacing: 0.16em;
     text-transform: uppercase;
   }
 
-  h1 {
+  .hero h1 {
     margin: 0;
-    font-size: clamp(2.8rem, 6vw, 4.4rem);
+    font-size: clamp(3rem, 7vw, 5rem);
     line-height: var(--leading-tight);
   }
 
   .hero__text {
     margin: 0;
-    color: var(--color-muted);
+    max-width: 32rem;
+    color: var(--color-white-alpha-75);
+    font-size: var(--text-lg);
     line-height: var(--leading-relaxed);
   }
 
@@ -90,27 +146,62 @@
     gap: var(--space-md);
   }
 
-  .preview-card {
-    display: grid;
-    gap: 4px;
-    border: 1px solid var(--color-border);
+  .hero-card {
+    border: 1px solid var(--color-white-alpha-8);
     border-radius: var(--radius);
-    padding: 18px;
-    background: var(--color-surface-raise);
+    padding: 20px;
+    background: var(--color-brand-alpha-5);
+    backdrop-filter: blur(14px);
   }
 
-  .preview-card span,
-  .preview-card small {
-    color: var(--color-muted);
+  .hero-card__label,
+  .hero-card__title,
+  .hero-card__text {
+    margin: 0;
   }
 
-  .preview-card strong {
+  .hero-card__label {
+    margin-bottom: 4px;
+    color: var(--color-brand);
+    font-size: var(--text-xs);
+    font-weight: var(--fw-bold);
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+  }
+
+  .hero-card__title {
     font-size: var(--text-lg);
+    font-weight: var(--fw-black);
+  }
+
+  .hero-card__text {
+    margin-top: 4px;
+    color: var(--color-white-alpha-50);
+    font-size: var(--text-sm);
+  }
+
+  @keyframes moveStars {
+    from {
+      transform: translateY(10px);
+    }
+
+    to {
+      transform: translateY(-100px);
+    }
   }
 
   @media (max-width: 900px) {
-    .hero__grid {
+    .hero__inner {
       grid-template-columns: 1fr;
+    }
+
+    .hero {
+      min-height: auto;
+      background-position: center;
+    }
+
+    .hero__inner {
+      padding: 64px 0 80px;
     }
   }
 </style>

@@ -8,8 +8,8 @@
   let { current = '/' } = $props<{ current?: string }>();
 
   const links: { href: string; label: string }[] = [
-    { href: resolve('/play'), label: 'Jogar' },
-    { href: resolve('/leaderboard'), label: 'Leaderboards' }
+    //{ href: resolve('/play'), label: 'Jogar' },
+    //{ href: resolve('/leaderboard'), label: 'Leaderboards' }
   ];
   let dropdownOpen = $state(false);
   let authPlayer = $state<AuthPlayer | null>(null);
@@ -68,7 +68,7 @@
               Minha conta
             </a>
           {:else}
-            <a href="/auth" class="nav-link" class:nav-link--active={current === '/auth'}>
+            <a href="/login" class="nav-link" class:nav-link--active={current === '/login'}>
               Entrar
             </a>
           {/if}
@@ -90,7 +90,7 @@
                   Sair
                 </button>
               {:else}
-                <a href="/auth" class="dropdown-item" onclick={closeDropdown}>Entrar ou criar conta</a>
+                <a href="/login" class="dropdown-item" onclick={closeDropdown}>Entrar ou criar conta</a>
               {/if}
             </div>
 

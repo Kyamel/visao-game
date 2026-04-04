@@ -10,15 +10,15 @@ export async function GET({ url, locals }) {
 	try {
 		const hashedToken = await hashOpaqueToken(token);
 		const tokenRecord = await EmailVerificationRepository.findUsableByTokenHash(locals.db, hashedToken);
-		if (!tokenRecord) throw redirect(302, '/auth?verified=false');
+		if (!tokenRecord) throw redirect(302, '/verify?verified=false');
 
 		const emailRecord = await PlayerRepository.findEmailById(locals.db, tokenRecord.account_email_id);
-		if (!emailRecord) throw redirect(302, '/auth?verified=false');
+		if (!emailRecord) throw redirect(302, '/verify?verified=false');
 
 		await PlayerRepository.markEmailVerified(locals.db, emailRecord.id);
 		await EmailVerificationRepository.consume(locals.db, tokenRecord.id);
 
-		throw redirect(302, '/me?verified=true');
+		throw redirect(302, '/verify?verified=true');
 	} catch (err) {
 		if (err && typeof err === 'object' && 'status' in err) throw err;
 		console.error(err);

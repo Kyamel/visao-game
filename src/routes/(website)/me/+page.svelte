@@ -101,7 +101,7 @@ import { formatScore, formatDate } from '$lib/client/format';
     <Panel>
       <div class="empty-state">
         <p>Você ainda não está autenticado.</p>
-        <Button href="/auth">Entrar ou criar conta</Button>
+        <Button href="/login">Entrar ou criar conta</Button>
       </div>
     </Panel>
   {:else}
@@ -126,7 +126,7 @@ import { formatScore, formatDate } from '$lib/client/format';
         <Button href="/followed" variant="secondary">Seguidores</Button>
         <Button href={`/player/${authPlayer.id}`} variant="secondary">Perfil público</Button>
         {#if !profile.emailVerified}
-          <Button href="/auth" variant="secondary">Verificar email</Button>
+          <Button href="/verify" variant="secondary">Verificar email</Button>
         {/if}
       </div>
     </Panel>

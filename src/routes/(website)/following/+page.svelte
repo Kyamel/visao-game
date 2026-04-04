@@ -80,7 +80,7 @@ import { formatScore, formatDate } from '$lib/client/format';
     <Panel>
       <div class="empty-state">
         <p>Você precisa entrar na sua conta para seguir outros jogadores.</p>
-        <Button href="/auth">Entrar agora</Button>
+        <Button href="/login">Entrar agora</Button>
       </div>
     </Panel>
   {:else if loading}

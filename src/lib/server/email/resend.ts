@@ -85,8 +85,7 @@ export async function sendPasswordResetEmail(input: {
 	username: string;
 	token: string;
 }): Promise<void> {
-	const resetUrl = new URL('/auth', input.baseUrl);
-	resetUrl.searchParams.set('mode', 'reset');
+	const resetUrl = new URL('/recover', input.baseUrl);
 	resetUrl.searchParams.set('token', input.token);
 
 	await sendEmail({
@@ -123,7 +122,7 @@ export async function sendNewDeviceLoginEmail(input: {
 	deviceLabel: string;
 	occurredAt: string;
 }): Promise<void> {
-	const accountUrl = new URL('/auth', input.baseUrl);
+	const accountUrl = new URL('/recover', input.baseUrl);
 
 	await sendEmail({
 		apiKey: input.apiKey,
