@@ -6,9 +6,9 @@
  * this interface so the rest of the code stays version-agnostic.
  */
 
-import type { ReplaySession } from './v-1.0.0/replay';
-import type { EngineSession } from './v-1.0.0/session';
-import type { InputFrame, RunContext, SimulationResult } from './v-1.0.0/types';
+import type { ReplaySession } from './replay';
+import type { EngineSession } from './session';
+import type { EngineConfig, InputFrame, RunContext, SimulationResult } from './types';
 
 /** Self-contained descriptor for a single engine version. */
 export type EngineDefinition = {
@@ -16,6 +16,7 @@ export type EngineDefinition = {
 	leaderboardVersion: string;
 	displayName: string;
 	replaySupported: boolean;
+	defaultConfig: EngineConfig;
 	createSession: (ctx: RunContext) => EngineSession;
 	createReplaySession: (
 		ctx: RunContext,

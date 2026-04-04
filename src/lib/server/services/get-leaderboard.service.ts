@@ -1,6 +1,6 @@
 import { error } from '@sveltejs/kit';
 import type { Db } from '$lib/server/db/client';
-import { getCurrentEngineDefinition } from '$lib/engine/registry';
+import { getActiveEngineDefinition } from '$lib/engine/loader';
 import { PlayerRepository } from '../repositories/player-repository';
 import { RankingRepository } from '../repositories/ranking-repository';
 import { RunRepository } from '../repositories/run-repository';
@@ -13,8 +13,8 @@ import type {
 const PER_PAGE = 50;
 
 /** Returns `version` if provided and non-empty, otherwise falls back to the current engine's leaderboard version. */
-function resolveLeaderboardVersion(version?: string | null): string {
-	return version?.trim() || getCurrentEngineDefinition().leaderboardVersion;
+async function resolveLeaderboardVersion(db: Db, version?: string | null): Promise<string> {
+	return version?.trim() || (await getActiveEngineDefinition(db)).leaderboardVersion;
 }
 
 /**
@@ -29,7 +29,7 @@ export async function getLeaderboardService(
 	page = 1,
 	version?: string | null
 ): Promise<LeaderboardResponse> {
-	const leaderboardVersion = resolveLeaderboardVersion(version);
+	const leaderboardVersion = await resolveLeaderboardVersion(db, version);
 	const offset = (page - 1) * PER_PAGE;
 	const availableVersions = await RunRepository.listLeaderboardVersions(db);
 

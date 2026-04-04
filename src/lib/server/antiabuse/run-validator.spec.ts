@@ -44,9 +44,10 @@ describe('server run validation', () => {
 		}
 
 		const result = simulate(ctx, session.getInputLog(), session.getTick());
+		const snapshot = session.snapshot() as { score: number };
 
 		expect(result.finalTick).toBe(session.getTick());
-		expect(result.score).toBe(Math.floor(session.snapshot().score));
+		expect(result.score).toBe(Math.floor(snapshot.score));
 		expect([EndReason.Death, EndReason.Timeout, EndReason.Finished]).toContain(result.reason);
 	});
 

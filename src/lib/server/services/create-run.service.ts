@@ -5,17 +5,9 @@ import { RunRepository } from '../repositories/run-repository';
 import { hashIp, hashToken, generateSeed } from '../antiabuse/fingerprint';
 import type { CreateRunInput } from '../antiabuse/create-run.schema';
 import type { CreateRunResponse } from '../dto/run.dto';
-import { TICK_RATE, WORLD_W, WORLD_H, PLAYER_LIVES } from '$lib/engine/constants';
 import type { EngineConfig } from '$lib/engine/types';
 
 const MAX_STARTS_PER_MINUTE = 20;
-
-const DEFAULT_CONFIG: EngineConfig = {
-	tickRate: TICK_RATE,
-	worldWidth: WORLD_W,
-	worldHeight: WORLD_H,
-	playerLives: PLAYER_LIVES
-};
 
 /**
  * Creates a new run record in the database.
@@ -30,6 +22,7 @@ export async function createRunService(
 	meta: { ip: string }
 ): Promise<CreateRunResponse> {
 	const engine = await getActiveEngineDefinition(db);
+	const defaultConfig: EngineConfig = { ...engine.defaultConfig };
 	const seed = generateSeed();
 	const submitToken = crypto.randomUUID();
 	const submitTokenHash = await hashToken(submitToken);
@@ -48,8 +41,8 @@ export async function createRunService(
 		seed,
 		engine_version: engine.engineVersion,
 		leaderboard_version: engine.leaderboardVersion,
-		tick_rate: TICK_RATE,
-		config_json: JSON.stringify(DEFAULT_CONFIG),
+		tick_rate: defaultConfig.tickRate,
+		config_json: JSON.stringify(defaultConfig),
 		submit_token_hash: submitTokenHash,
 		created_ip_hash: ipHash
 	});
@@ -59,8 +52,8 @@ export async function createRunService(
 		seed,
 		engineVersion: engine.engineVersion,
 		leaderboardVersion: engine.leaderboardVersion,
-		tickRate: TICK_RATE,
-		config: DEFAULT_CONFIG,
+		tickRate: defaultConfig.tickRate,
+		config: defaultConfig,
 		submitToken,
 		startedAt: run.started_at
 	} satisfies CreateRunResponse;

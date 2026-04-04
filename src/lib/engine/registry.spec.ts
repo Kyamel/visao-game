@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ENGINE_VERSION } from './v-1.0.0/constants';
+import { ENGINE_VERSION } from './constants';
 import {
 	getCurrentEngineDefinition,
 	listEngineDefinitions,

@@ -13,9 +13,6 @@ import type { EngineSession } from '$lib/engine/registry';
 import type { EngineFrame, EngineEvent, RunContext } from '$lib/engine/types';
 import {
   TICK_RATE,
-  WORLD_W,
-  WORLD_H,
-  PLAYER_LIVES,
   KAMIKAZE_AIM_TICKS,
   KAMIKAZE_LOCK_TICKS
 } from '$lib/engine/constants';
@@ -39,7 +36,6 @@ const LS_DEBUG_KEY = 'vj_debug_collision';
 const LS_FPS_KEY = 'vj_show_fps';
 const LS_MUSIC_VOL_KEY = 'vj_music_volume';
 const LS_SFX_VOL_KEY = 'vj_sfx_volume';
-const GHOST_SONAR_MAX_DISTANCE = Math.hypot(WORLD_W, WORLD_H);
 const GHOST_SONAR_MIN_INTERVAL_MS = 160;
 const GHOST_SONAR_MAX_INTERVAL_MS = 900;
 const GHOST_SONAR_MIN_RATE = 0.85;
@@ -203,13 +199,14 @@ export class GameScene extends Phaser.Scene {
       const currentEngine = getCurrentEngineDefinition();
       if (isOffline) {
         const seed = (Math.random() * 0xffffffff >>> 0).toString(16).padStart(8, '0');
+        const defaultConfig = { ...currentEngine.defaultConfig };
         this.runMeta = {
           runId: `offline-${seed}`,
           seed,
           engineVersion: currentEngine.engineVersion,
           leaderboardVersion: currentEngine.leaderboardVersion,
-          tickRate: TICK_RATE,
-          config: { tickRate: TICK_RATE, worldWidth: WORLD_W, worldHeight: WORLD_H, playerLives: PLAYER_LIVES },
+          tickRate: defaultConfig.tickRate,
+          config: defaultConfig,
           submitToken: '',
           startedAt: new Date().toISOString()
         };
@@ -244,6 +241,12 @@ export class GameScene extends Phaser.Scene {
       const message = err instanceof Error ? err.message : 'Falha ao iniciar a run.';
       this.showErrorState(message);
     }
+  }
+
+  private getWorldDiagonal(): number {
+    const width = this.runMeta?.config.worldWidth ?? GAME_WIDTH;
+    const height = this.runMeta?.config.worldHeight ?? GAME_HEIGHT;
+    return Math.hypot(width, height);
   }
 
   update(_time: number, delta: number) {
@@ -418,7 +421,7 @@ export class GameScene extends Phaser.Scene {
       return;
     }
 
-    const proximity = 1 - clamp01(nearest / GHOST_SONAR_MAX_DISTANCE);
+    const proximity = 1 - clamp01(nearest / this.getWorldDiagonal());
     const intervalMs = Math.round(
       GHOST_SONAR_MAX_INTERVAL_MS -
         proximity * (GHOST_SONAR_MAX_INTERVAL_MS - GHOST_SONAR_MIN_INTERVAL_MS)

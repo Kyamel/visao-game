@@ -1,1 +1,151 @@
-export * from './v-1.0.0/types';
+/** Button bitmask applied each tick. */
+export const enum InputBits {
+	Up = 1 << 0,
+	Down = 1 << 1,
+	Left = 1 << 2,
+	Right = 1 << 3
+}
+
+/**
+ * A button-state change event.
+ * Only frames with a change are recorded; the server reconstructs intermediate
+ * ticks by keeping the last known button state.
+ */
+export type InputFrame = {
+	tick: number;
+	buttons: number;
+};
+
+export enum EnemyKind {
+	Fighter = 'fighter',
+	Asteroid = 'asteroid',
+	GoldenAsteroid = 'golden_asteroid',
+	Kamikaze = 'kamikaze',
+	Ghost = 'ghost',
+	Boss = 'boss'
+}
+
+export enum PowerUpKind {
+	Shield = 'shield',
+	TripleShot = 'triple_shot',
+	TripleScore = 'triple_score',
+	FiveShot = 'five_shot',
+	SpinShot = 'spin_shot'
+}
+
+export type KamikazeEdge = 'top' | 'bottom' | 'left' | 'right';
+
+export type KamikazeWarning = {
+	edge: KamikazeEdge;
+	coord: number;
+	locked: boolean;
+	lockTick: number;
+	spawnTick: number;
+};
+
+export enum EndReason {
+	Running = 'running',
+	Death = 'death',
+	Timeout = 'timeout',
+	Finished = 'finished',
+	Invalid = 'invalid'
+}
+
+export type EngineEndReason = EndReason.Running | EndReason.Death | EndReason.Timeout;
+export type RunEndReason = EndReason.Death | EndReason.Timeout | EndReason.Finished;
+export type SimulationReason = RunEndReason | EndReason.Invalid;
+export type GameOverReason = EndReason.Death | EndReason.Timeout;
+
+export type EngineFrame = {
+	tick: number;
+	player: {
+		x: number;
+		y: number;
+		lives: number;
+		shieldActive: boolean;
+		shieldBlink: boolean;
+		debugInvincible: boolean;
+		invincible: boolean;
+		tripleShotActive: boolean;
+		fiveShotActive: boolean;
+		tripleScoreActive: boolean;
+		spinShotActive: boolean;
+		spinAngle: number;
+	};
+	enemies: Array<{
+		id: number;
+		kind: EnemyKind;
+		bossVariant?: number;
+		x: number;
+		y: number;
+		vx: number;
+		vy: number;
+		hp: number;
+		maxHp: number;
+		warning?: boolean;
+	}>;
+	playerBullets: Array<{ id: number; x: number; y: number; vx: number; vy: number }>;
+	enemyBullets: Array<{ id: number; x: number; y: number; vx: number; vy: number; fast?: boolean }>;
+	powerUps: Array<{ id: number; kind: PowerUpKind; x: number; y: number }>;
+	railguns: Array<{
+		id: number;
+		x1: number;
+		y1: number;
+		x2: number;
+		y2: number;
+		phase: 'charge' | 'fire';
+	}>;
+	score: number;
+	nextBossScore: number;
+	kamikazeWarning: KamikazeWarning | null;
+	events: EngineEvent[];
+	endReason: EngineEndReason;
+};
+
+export enum EngineEventKind {
+	Shot = 'shot',
+	PlayerHit = 'player_hit',
+	EnemyHit = 'enemy_hit',
+	EnemyDestroyed = 'enemy_destroyed',
+	PowerupCollected = 'powerup_collected',
+	BossSpawned = 'boss_spawned',
+	KamikazeWarning = 'kamikaze_warning',
+	KamikazeSpawned = 'kamikaze_spawned',
+	RailgunCharge = 'railgun_charge',
+	RailgunFire = 'railgun_fire',
+	GameOver = 'game_over'
+}
+
+export type EngineEvent =
+	| { kind: EngineEventKind.Shot; source: 'player' | 'enemy'; fast?: boolean }
+	| { kind: EngineEventKind.PlayerHit; lives: number }
+	| { kind: EngineEventKind.EnemyHit; enemyKind: EnemyKind; x: number; y: number; hp: number }
+	| { kind: EngineEventKind.EnemyDestroyed; enemyId: number; enemyKind: EnemyKind; x: number; y: number; points: number }
+	| { kind: EngineEventKind.PowerupCollected; powerKind: PowerUpKind }
+	| { kind: EngineEventKind.BossSpawned; hp: number }
+	| { kind: EngineEventKind.KamikazeWarning; edge: KamikazeEdge }
+	| { kind: EngineEventKind.KamikazeSpawned }
+	| { kind: EngineEventKind.RailgunCharge }
+	| { kind: EngineEventKind.RailgunFire }
+	| { kind: EngineEventKind.GameOver; reason: GameOverReason };
+
+export type EngineConfig = {
+	tickRate: number;
+	worldWidth: number;
+	worldHeight: number;
+	playerLives: number;
+};
+
+export type RunContext = {
+	runId: string;
+	seed: string;
+	engineVersion: string;
+	config: EngineConfig;
+};
+
+export type SimulationResult = {
+	finalTick: number;
+	score: number;
+	reason: SimulationReason;
+	hash: string;
+};

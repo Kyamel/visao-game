@@ -16,30 +16,9 @@
 import { step } from './step';
 import { createInitialWorld, snapshotWorld } from './world';
 import { EndReason } from './types';
+import type { EngineSession } from '../session';
 import type { RunContext, WorldState, EngineFrame, InputFrame } from './types';
-
-export type EngineSession = {
-	/** Avança a simulação por um tick e retorna o frame resultante */
-	step: (buttons: number) => EngineFrame;
-
-	/** Tick atual (após o último step) */
-	getTick: () => number;
-
-	/** Retorna true se a partida terminou (morte ou timeout) */
-	isOver: () => boolean;
-
-	/** Snapshot do estado atual — use para checkpoints */
-	snapshot: () => WorldState;
-
-	/** Grava um InputFrame no log local (para envio ao servidor no submit) */
-	recordInput: (frame: InputFrame) => void;
-
-	/** Retorna o log de inputs registrado até agora */
-	getInputLog: () => InputFrame[];
-
-	/** Liga/desliga invencibilidade de debug (invalida a run no cliente) */
-	setDebugInvincible: (enabled: boolean) => void;
-};
+export type { EngineSession } from '../session';
 
 export function createEngineSession(ctx: RunContext): EngineSession {
 	const world = createInitialWorld(ctx.seed);

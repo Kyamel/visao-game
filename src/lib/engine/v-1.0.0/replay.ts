@@ -8,16 +8,9 @@
 import { step } from './step';
 import { createInitialWorld } from './world';
 import { EndReason } from './types';
+import type { ReplaySession } from '../replay';
 import type { RunContext, InputFrame, EngineFrame } from './types';
-
-export type ReplaySession = {
-	/** Avança um tick alimentando os inputs gravados. */
-	step: () => EngineFrame;
-	/** Tick atual (após o último step). */
-	getTick: () => number;
-	/** True quando endReason !== EndReason.Running ou tick >= finalTick. */
-	isOver: () => boolean;
-};
+export type { ReplaySession } from '../replay';
 
 export function createReplaySession(
 	ctx: RunContext,
