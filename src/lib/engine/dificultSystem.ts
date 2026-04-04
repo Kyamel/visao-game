@@ -111,11 +111,11 @@ function evalTimeCurve(elapsedSec: number, curve: TimeCurve): number {
 	return 1 + slow + fast;
 }
 
-// ─── Definições de curva ──────────────────────────────────────────────────────
+// Definições de curva
 
 /**
  * Inimigos comuns (Fighters, Asteroids) — baseado em score.
- * Plateau entre 20k–50k dá uma respiro antes da curva acelerar de novo.
+ * Plateau entre 10k–50k dá uma respiro antes da curva acelerar de novo.
  */
 const COMMON_ENEMY_CURVE: ScoreCurve = {
 	minScore: 0,

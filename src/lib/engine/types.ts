@@ -35,6 +35,7 @@ export type PlayerState = {
 export enum EnemyKind {
 	Fighter = 'fighter',
 	Asteroid = 'asteroid',
+	GoldenAsteroid = 'golden_asteroid',
 	Kamikaze = 'kamikaze',
 	sEnemy = 'enemy',
 	Boss = 'boss'

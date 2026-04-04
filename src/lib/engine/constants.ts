@@ -132,6 +132,9 @@ export const ENEMY_DRIFT_MAX        = 30 * FEEL_SCALE;      // velocidade horizo
 export const ASTEROID_PROB_BASE     = 0.12;                 // chance inicial de ser asteroide
 export const ASTEROID_PROB_M_SCALE  = 0.05;                 // crescimento por multiplicador
 export const ASTEROID_PROB_MAX      = 0.45;                 // chance máxima de ser asteroide
+export const GOLDEN_ASTEROID_PROB_BASE    = 0.01;           // chance inicial de ser asteroide dourado
+export const GOLDEN_ASTEROID_PROB_M_SCALE = 0.003;          // crescimento por multiplicador
+export const GOLDEN_ASTEROID_PROB_MAX     = 0.04;           // chance máxima de ser asteroide dourado
 export const ENEMY_FIRE_CD_MS_MIN   = scaleMs(6000);        // cooldown mínimo de tiro inimigo (ms)
 export const ENEMY_FIRE_CD_MS_BASE  = scaleMs(8000);        // cooldown base de tiro inimigo (ms)
 export const ENEMY_FIRE_CD_M_SCALE  = scaleMs(260);         // redução por multiplicador
@@ -142,8 +145,18 @@ export const BOSS_FIRE_CD_MS_MIN    = scaleMs(1500);        // cooldown mínimo 
 export const BOSS_FIRE_CD_SEC_SCALE = 8 / FEEL_SCALE;       // redução por segundo de jogo
 
 // Power-up drop chance
-export const FIGHTER_DROP_CHANCE  = 0.1;
-export const ASTEROID_DROP_CHANCE = 0.2;
+export const FIGHTER_DROP_CHANCE         = 0.1;
+export const ASTEROID_DROP_CHANCE        = 0.2;
+export const GOLDEN_ASTEROID_DROP_CHANCE = 1.0;  // 100% de drop
+
+// Asteroide dourado
+export const GOLDEN_ASTEROID_R      = ASTEROID_R;    // mesmo raio de dano
+export const GOLDEN_ASTEROID_HP     = ASTEROID_HP;   // mesma HP
+export const GOLDEN_ASTEROID_POINTS = 640;            // 2x asteroide normal
+
+// Campo gravitacional dos asteroides (afeta apenas tiros do jogador)
+export const ASTEROID_GRAVITY_R        = 100;          // raio do campo gravitacional (px)
+export const ASTEROID_GRAVITY_STRENGTH = 0.3;        // força aplicada por tick (px/tick²)
 
 // Cleanup offscreen
 export const ENEMY_OFFSCREEN_Y    = WORLD_H + 80;

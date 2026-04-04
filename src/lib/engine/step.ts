@@ -110,6 +110,14 @@ import {
 	ASTEROID_PROB_BASE,
 	ASTEROID_PROB_M_SCALE,
 	ASTEROID_PROB_MAX,
+	GOLDEN_ASTEROID_PROB_BASE,
+	GOLDEN_ASTEROID_PROB_M_SCALE,
+	GOLDEN_ASTEROID_PROB_MAX,
+	GOLDEN_ASTEROID_HP,
+	GOLDEN_ASTEROID_POINTS,
+	GOLDEN_ASTEROID_DROP_CHANCE,
+	ASTEROID_GRAVITY_R,
+	ASTEROID_GRAVITY_STRENGTH,
 	ENEMY_FIRE_CD_MS_MIN,
 	ENEMY_FIRE_CD_MS_BASE,
 	ENEMY_FIRE_CD_M_SCALE,
@@ -260,7 +268,7 @@ function lineThroughWorld(
 function enemyRadius(kind: EnemyKind): number {
 	if (kind === EnemyKind.Boss) return BOSS_R;
   if (kind === EnemyKind.sEnemy) return SPECIAL_ENEMY_R;
-	if (kind === EnemyKind.Asteroid) return ASTEROID_R;
+	if (kind === EnemyKind.Asteroid || kind === EnemyKind.GoldenAsteroid) return ASTEROID_R;
 	if (kind === EnemyKind.Kamikaze) return KAMIKAZE_R;
 	return FIGHTER_R;
 }
@@ -435,6 +443,23 @@ function stepMoveEntities(world: WorldState): void {
 		}
 	}
 	for (const p of world.powerUps)      { p.y += p.vy; }
+}
+
+// Campo gravitacional: asteroides curvam tiros do jogador que passam perto
+function stepGravityField(world: WorldState): void {
+	for (const bullet of world.playerBullets) {
+		for (const enemy of world.enemies) {
+			if (enemy.kind !== EnemyKind.Asteroid && enemy.kind !== EnemyKind.GoldenAsteroid) continue;
+			const dx = enemy.x - bullet.x;
+			const dy = enemy.y - bullet.y;
+			const dist2 = dx * dx + dy * dy;
+			if (dist2 > ASTEROID_GRAVITY_R * ASTEROID_GRAVITY_R) continue;
+			if (dist2 < ASTEROID_R * ASTEROID_R) continue; // dentro do hitbox real, colisão cuida
+			const dist = Math.sqrt(dist2);
+			bullet.vx += (dx / dist) * ASTEROID_GRAVITY_STRENGTH;
+			bullet.vy += (dy / dist) * ASTEROID_GRAVITY_STRENGTH;
+		}
+	}
 }
 
 function compactById<T extends { id: number }>(items: T[], remove: Set<number>): void {
@@ -687,12 +712,18 @@ function stepEnemySpawn(world: WorldState): void {
 		SPECIAL_ENEMY_PROB_MAX,
 		SPECIAL_ENEMY_PROB_BASE + mCommon * SPECIAL_ENEMY_PROB_M_SCALE
 	);
+	const goldenChance = Math.min(
+		GOLDEN_ASTEROID_PROB_MAX,
+		GOLDEN_ASTEROID_PROB_BASE + mCommon * GOLDEN_ASTEROID_PROB_M_SCALE
+	);
 
 	const roll = rngFloat(world.rng);
 	let kind: EnemyKind = EnemyKind.Fighter;
-	if (roll < specialChance) {
+	if (roll < goldenChance) {
+		kind = EnemyKind.GoldenAsteroid;
+	} else if (roll < goldenChance + specialChance) {
 		kind = EnemyKind.sEnemy;
-	} else if (roll < specialChance + asteroidChance) {
+	} else if (roll < goldenChance + specialChance + asteroidChance) {
 		kind = EnemyKind.Asteroid;
 	}
 
@@ -704,11 +735,12 @@ function stepEnemySpawn(world: WorldState): void {
 	const vx = rngInt(world.rng, -ENEMY_DRIFT_MAX, ENEMY_DRIFT_MAX) / TICK_RATE;
 
 	const hp =
-		kind === EnemyKind.Asteroid ? ASTEROID_HP :
+		kind === EnemyKind.Asteroid || kind === EnemyKind.GoldenAsteroid ? ASTEROID_HP :
 		kind === EnemyKind.sEnemy ? SPECIAL_ENEMY_HP :
 		1;
 
 	const points =
+		kind === EnemyKind.GoldenAsteroid ? GOLDEN_ASTEROID_POINTS :
 		kind === EnemyKind.Asteroid ? ASTEROID_POINTS :
 		kind === EnemyKind.sEnemy ? SPECIAL_ENEMY_POINTS :
 		FIGHTER_POINTS;
@@ -1045,7 +1077,10 @@ function applyPowerUp(world: WorldState, kind: PowerUpKind): void {
 }
 
 function trySpawnPowerUp(world: WorldState, enemy: EnemyState): void {
-	const chance = enemy.kind === EnemyKind.Asteroid ? ASTEROID_DROP_CHANCE : FIGHTER_DROP_CHANCE;
+	const chance =
+		enemy.kind === EnemyKind.GoldenAsteroid ? GOLDEN_ASTEROID_DROP_CHANCE :
+		enemy.kind === EnemyKind.Asteroid ? ASTEROID_DROP_CHANCE :
+		FIGHTER_DROP_CHANCE;
 	if (!rngBool(world.rng, chance)) return;
 
 	const roll = rngFloat(world.rng);
@@ -1220,6 +1255,7 @@ export function step(world: WorldState, buttons: number): EngineFrame {
 	stepPlayerMovement(world, buttons);
 	stepPlayerFire(world, events);
 	stepMoveEntities(world);
+	stepGravityField(world);
 	stepCollisions(world, events, scratch);
 
 	if (world.endReason === EndReason.Running) {

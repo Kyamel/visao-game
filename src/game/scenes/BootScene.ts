@@ -33,6 +33,10 @@ export class BootScene extends Phaser.Scene {
     this.load.svg(TextureKey.Asteroid1, assetUrl('sprites/animations/asteroid/asteroid_1.svg'));
     this.load.svg(TextureKey.Asteroid2, assetUrl('sprites/animations/asteroid/asteroid_2.svg'));
     this.load.svg(TextureKey.Asteroid3, assetUrl('sprites/animations/asteroid/asteroid_3.svg'));
+    this.load.svg(TextureKey.GoldenAsteroid0, assetUrl('sprites/animations/golden_asteroid/golden_asteroid_0.svg'));
+    this.load.svg(TextureKey.GoldenAsteroid1, assetUrl('sprites/animations/golden_asteroid/golden_asteroid_1.svg'));
+    this.load.svg(TextureKey.GoldenAsteroid2, assetUrl('sprites/animations/golden_asteroid/golden_asteroid_2.svg'));
+    this.load.svg(TextureKey.GoldenAsteroid3, assetUrl('sprites/animations/golden_asteroid/golden_asteroid_3.svg'));
     this.load.svg(TextureKey.Kamikaze, assetUrl('sprites/kamikaze.svg'));
 
     this.load.svg(TextureKey.Boss1, assetUrl('sprites/b1.svg'));

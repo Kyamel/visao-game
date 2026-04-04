@@ -21,6 +21,11 @@ export enum TextureKey {
   Asteroid2 = 'asteroid_2',
   Asteroid3 = 'asteroid_3',
 
+  GoldenAsteroid0 = 'golden_asteroid_0',
+  GoldenAsteroid1 = 'golden_asteroid_1',
+  GoldenAsteroid2 = 'golden_asteroid_2',
+  GoldenAsteroid3 = 'golden_asteroid_3',
+
   Kamikaze = 'kamikaze',
   KamikazeWarning = 'kamikazeWarning',
   KamikazeExplosion = 'kamikazeExplosion',
