@@ -12,7 +12,7 @@
   }: {
     href?: string;
     type?: 'button' | 'submit' | 'reset';
-    variant?: 'primary' | 'secondary' | 'ghost';
+    variant?: 'primary' | 'secondary' | 'ghost' | 'danger' | 'main';
     size?: 'md' | 'xl';
     disabled?: boolean;
     onclick?: (event: MouseEvent) => void;
@@ -89,5 +89,30 @@
   .button--ghost:hover {
     background: var(--color-brand-light);
     color: var(--color-brand-dark);
+  }
+
+  .button--danger {
+    background: var(--color-danger);
+    color: var(--color-on-danger);
+  }
+
+  .button--danger:hover {
+    background: var(--color-danger-hover);
+  }
+
+  .button--main {
+    background: linear-gradient(180deg, rgba(179, 126, 255, 0.96), rgba(124, 77, 255, 0.96));
+    color: #150724;
+    border: 1px solid rgba(168, 109, 255, 0.34);
+    box-shadow:
+      0 14px 28px rgba(124, 77, 255, 0.24),
+      inset 0 1px 0 rgba(240, 229, 255, 0.35);
+    font-size: var(--text-lg);
+    padding: 0 var(--space-xl);
+  }
+
+  .button--main:hover {
+    background: linear-gradient(180deg, rgba(190, 142, 255, 0.98), rgba(136, 89, 255, 0.98));
+    color: #150724;
   }
 </style>

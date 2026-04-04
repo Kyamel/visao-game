@@ -29,6 +29,7 @@
   </div>
 
   <div class="account-actions">
+    <Button href="/play" variant="main">Jogar</Button>
     <Button href="/me">Minha conta</Button>
 
     {#if verificationAction === 'link'}

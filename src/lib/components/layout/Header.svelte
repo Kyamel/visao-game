@@ -1,9 +1,11 @@
 <script lang="ts">
   import { onMount } from 'svelte';
+  import { goto } from '$app/navigation';
   import { resolve } from '$app/paths';
   import Container from './Container.svelte';
-  import { fetchAuthSession, logout } from '$lib/client/auth';
-  import type { AuthPlayer } from '$lib/types';
+  import { logout } from '$lib/client/auth';
+  import { authState } from '$lib/client/auth-state.svelte';
+  import { loadAuthPlayer, persistPlayer } from '$lib/client/auth-page';
 
   let { current = '/' } = $props<{ current?: string }>();
 
@@ -12,7 +14,6 @@
     //{ href: resolve('/leaderboard'), label: 'Leaderboards' }
   ];
   let dropdownOpen = $state(false);
-  let authPlayer = $state<AuthPlayer | null>(null);
 
   function toggleDropdown() {
     dropdownOpen = !dropdownOpen;
@@ -25,26 +26,20 @@
   async function handleLogout() {
     try {
       await logout();
-      localStorage.removeItem('vj_player_id');
-      authPlayer = null;
+      persistPlayer(null);
       closeDropdown();
-      location.href = '/';
+      await goto('/');
     } catch (err) {
       console.warn('Falha ao encerrar sessao.', err);
     }
   }
 
   onMount(() => {
-    void fetchAuthSession()
-      .then((session) => {
-        authPlayer = session.player;
-        if (session.player) {
-          localStorage.setItem('vj_player_id', session.player.id);
-        }
-      })
-      .catch((err) => {
-        console.warn('Nao foi possivel carregar a sessao atual.', err);
-      });
+    if (authState.loaded) return;
+
+    void loadAuthPlayer().catch((err) => {
+      console.warn('Nao foi possivel carregar a sessao atual.', err);
+    });
   });
 </script>
 
@@ -63,7 +58,7 @@
               {link.label}
             </a>
           {/each}
-          {#if authPlayer}
+          {#if authState.player}
             <a href="/me" class="nav-link" class:nav-link--active={current === '/me'}>
               Minha conta
             </a>
@@ -76,7 +71,7 @@
 
         <div class="menu">
           <button class="menu-btn" onclick={toggleDropdown} aria-expanded={dropdownOpen}>
-            {authPlayer ? authPlayer.username : 'Menu'}
+            {authState.player ? authState.player.username : 'Menu'}
           </button>
 
           {#if dropdownOpen}
@@ -84,7 +79,7 @@
               <a href="/" class="dropdown-item" onclick={closeDropdown}>Início</a>
               <a href="/play" class="dropdown-item" onclick={closeDropdown}>Jogar</a>
               <a href="/leaderboard" class="dropdown-item" onclick={closeDropdown}>Leaderboards</a>
-              {#if authPlayer}
+              {#if authState.player}
                 <a href="/me" class="dropdown-item" onclick={closeDropdown}>Minha conta</a>
                 <button type="button" class="dropdown-item dropdown-item--button" onclick={handleLogout}>
                   Sair

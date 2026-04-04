@@ -1,7 +1,10 @@
 import { fetchAuthSession } from '$lib/client/auth';
+import { setAuthPlayer } from '$lib/client/auth-state.svelte';
 import type { AuthPlayer } from '$lib/types';
 
 export function persistPlayer(player: AuthPlayer | null) {
+  setAuthPlayer(player);
+
   if (player) {
     localStorage.setItem('vj_player_id', player.id);
     return;
