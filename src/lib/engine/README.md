@@ -78,7 +78,7 @@ That definition includes:
 There are two different lookup helpers:
 
 - `getCurrentEngineDefinition()`: hard-coded default shipped by the app
-- `getActiveEngineDefinition(db)`: version selected for **new runs**
+- `getActiveEngineDefinition()`: version selected for **new runs**
 - `resolveEngineDefinition(version)`: exact version lookup for stored runs/replays
 
 The project uses deploy-time selection:
@@ -115,7 +115,7 @@ If you want the active engine configured for new runs on the server:
 ```ts
 import { getActiveEngineDefinition } from '$lib/engine/loader';
 
-const engine = await getActiveEngineDefinition(db);
+const engine = getActiveEngineDefinition();
 const session = engine.createSession({
 	runId: 'run-123',
 	seed: '8a91d4c2',

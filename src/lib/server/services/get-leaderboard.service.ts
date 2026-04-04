@@ -14,7 +14,8 @@ const PER_PAGE = 50;
 
 /** Returns `version` if provided and non-empty, otherwise falls back to the current engine's leaderboard version. */
 async function resolveLeaderboardVersion(db: Db, version?: string | null): Promise<string> {
-	return version?.trim() || (await getActiveEngineDefinition(db)).leaderboardVersion;
+	void db;
+	return version?.trim() || getActiveEngineDefinition().leaderboardVersion;
 }
 
 /**

@@ -21,7 +21,7 @@ export async function createRunService(
 	_input: CreateRunInput,
 	meta: { ip: string }
 ): Promise<CreateRunResponse> {
-	const engine = await getActiveEngineDefinition(db);
+	const engine = getActiveEngineDefinition();
 	const defaultConfig: EngineConfig = { ...engine.defaultConfig };
 	const seed = generateSeed();
 	const submitToken = crypto.randomUUID();
