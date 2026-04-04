@@ -173,21 +173,32 @@ export const runs = sqliteTable(
 		official_duration_ticks: integer('official_duration_ticks'),
 		end_reason: text('end_reason'),
 		final_state_hash: text('final_state_hash'),
-		state_snapshots_json: text('state_snapshots_json'),
 		client_score: integer('client_score'),
 		client_duration_ms: integer('client_duration_ms'),
 		suspicion_flags: text('suspicion_flags'),
 		validation_error: text('validation_error'),
-		input_mode: text('input_mode').notNull().default('full_submit'),
 		input_count: integer('input_count').notNull().default(0),
 		created_ip_hash: text('created_ip_hash'),
 		user_agent: text('user_agent')
 	},
 	(table) => ({
 		accountIdIndex: index('runs_account_id_index').on(table.account_id),
+		accountStatusFinishedIndex: index('runs_account_status_finished_index').on(
+			table.account_id,
+			table.status,
+			table.finished_at
+		),
 		statusScoreIndex: index('runs_status_score_index').on(table.status, table.official_score),
 		leaderboardVersionIndex: index('runs_leaderboard_version_index').on(table.leaderboard_version),
-		identityKindIndex: index('runs_identity_kind_index').on(table.identity_kind)
+		identityKindIndex: index('runs_identity_kind_index').on(table.identity_kind),
+		createdIpStartedAtIndex: index('runs_created_ip_started_at_index').on(
+			table.created_ip_hash,
+			table.started_at
+		),
+		createdIpSubmittedAtIndex: index('runs_created_ip_submitted_at_index').on(
+			table.created_ip_hash,
+			table.submitted_at
+		)
 	})
 );
 
@@ -205,7 +216,6 @@ export const runInputChunks = sqliteTable(
 		to_tick: integer('to_tick').notNull(),
 		input_count: integer('input_count').notNull(),
 		payload_json: text('payload_json').notNull(),
-		payload_hash: text('payload_hash'),
 		created_at: text('created_at').notNull().$defaultFn(nowIso)
 	},
 	(table) => ({
@@ -231,6 +241,9 @@ export const accountFollows = sqliteTable(
 		created_at: text('created_at').notNull().$defaultFn(nowIso)
 	},
 	(table) => ({
+		followedAccountIdIndex: index('account_follows_followed_account_id_index').on(
+			table.followed_account_id
+		),
 		pairUnique: uniqueIndex('account_follows_pair_unique').on(
 			table.follower_account_id,
 			table.followed_account_id
