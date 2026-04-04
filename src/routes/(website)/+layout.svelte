@@ -3,8 +3,8 @@
 	import { locales, localizeHref } from '$lib/paraglide/runtime';
 	import '../layout.css';
 	import '$lib/styles.css';
-	import Header from '$lib/components/Header.svelte';
-	import Footer from '$lib/components/Footer.svelte';
+	import Header from '$lib/components/layout/Header.svelte';
+	import Footer from '$lib/components/layout/Footer.svelte';
 	let { children } = $props();
 </script>
 

@@ -1,10 +1,10 @@
 <script lang="ts">
   import { onMount } from 'svelte';
-  import Button from '$lib/components/Button.svelte';
+  import Button from '$lib/components/ui/Button.svelte';
   import { COURSE_LABELS, COURSES, type Course } from '$lib/constants';
   import { fetchAuthSession } from '$lib/client/auth';
-  import { submitRun } from '../../game/api/runClient';
-  import type { GameOverData, SubmitRunResponse } from '../../game/types';
+  import { submitRun } from '../../../game/api/runClient';
+  import type { GameOverData, SubmitRunResponse } from '../../../game/types';
   import type { AuthPlayer } from '$lib/types';
 import { formatScore, formatDate } from '$lib/client/format';
 

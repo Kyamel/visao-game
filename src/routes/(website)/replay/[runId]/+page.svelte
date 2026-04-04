@@ -1,9 +1,9 @@
 <script lang="ts">
   import { onDestroy, onMount, tick } from 'svelte';
   import { page } from '$app/state';
-  import Button from '$lib/components/Button.svelte';
-  import GameViewport from '$lib/components/GameViewport.svelte';
-  import LoadingSpinner from '$lib/components/LoadingSpinner.svelte';
+  import Button from '$lib/components/ui/Button.svelte';
+  import GameViewport from '$lib/components/game/GameViewport.svelte';
+  import LoadingSpinner from '$lib/components/ui/LoadingSpinner.svelte';
   import type { ReplayHandle } from '../../../../game/runtime/types';
   import type { ReplayData } from '../../../../game/types';
 

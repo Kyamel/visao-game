@@ -1,9 +1,9 @@
 <script lang="ts">
   import { onDestroy, onMount, tick } from 'svelte';
-  import GameViewport from '$lib/components/GameViewport.svelte';
-  import GameOverOverlay from '$lib/components/GameOverOverlay.svelte';
-  import LoadingSpinner from '$lib/components/LoadingSpinner.svelte';
-  import Button from '$lib/components/Button.svelte';
+  import GameViewport from '$lib/components/game/GameViewport.svelte';
+  import GameOverOverlay from '$lib/components/game/GameOverOverlay.svelte';
+  import LoadingSpinner from '$lib/components/ui/LoadingSpinner.svelte';
+  import Button from '$lib/components/ui/Button.svelte';
   import type { GameHandle } from '../../../game/runtime/types';
   import type { GameOverData } from '../../../game/types';
   import { updateLocalBestScore } from '../../../game/stores/localBest';

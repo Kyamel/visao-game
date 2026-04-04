@@ -1,8 +1,8 @@
 <script lang="ts">
   import { resolve } from '$app/paths';
-  import Panel from './Panel.svelte';
-  import Pagination from './Pagination.svelte';
-  import StatusChip from './StatusChip.svelte';
+  import Panel from '../ui/Panel.svelte';
+  import Pagination from '../ui/Pagination.svelte';
+  import StatusChip from '../ui/StatusChip.svelte';
   import type { TableRow } from '$lib/types';
 import { formatScore, formatDate } from '$lib/client/format';
 

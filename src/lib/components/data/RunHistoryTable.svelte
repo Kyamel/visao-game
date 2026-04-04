@@ -1,6 +1,6 @@
 <script lang="ts">
-  import Pagination from './Pagination.svelte';
-  import StatusChip from './StatusChip.svelte';
+  import Pagination from '../ui/Pagination.svelte';
+  import StatusChip from '../ui/StatusChip.svelte';
   import type { PaginatedRuns } from '$lib/types';
 import { formatScore, formatDate } from '$lib/client/format';
 

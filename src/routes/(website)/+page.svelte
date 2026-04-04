@@ -1,7 +1,7 @@
 <script lang="ts">
-  import Container from '$lib/components/Container.svelte';
-  import HeroPanel from '$lib/components/HeroPanel.svelte';
-  import SectionHeading from '$lib/components/SectionHeading.svelte';
+  import Container from '$lib/components/layout/Container.svelte';
+  import HeroPanel from '$lib/components/layout/HeroPanel.svelte';
+  import SectionHeading from '$lib/components/layout/SectionHeading.svelte';
 
   const campaignSteps = [
     {

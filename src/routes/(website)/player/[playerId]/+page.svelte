@@ -1,13 +1,13 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import { page } from '$app/stores';
-  import Button from '$lib/components/Button.svelte';
-  import PageSection from '$lib/components/PageSection.svelte';
-  import Panel from '$lib/components/Panel.svelte';
-  import SectionHeading from '$lib/components/SectionHeading.svelte';
-  import StatGrid from '$lib/components/StatGrid.svelte';
-  import RunHistoryTable from '$lib/components/RunHistoryTable.svelte';
-  import StatusChip from '$lib/components/StatusChip.svelte';
+  import Button from '$lib/components/ui/Button.svelte';
+  import PageSection from '$lib/components/layout/PageSection.svelte';
+  import Panel from '$lib/components/ui/Panel.svelte';
+  import SectionHeading from '$lib/components/layout/SectionHeading.svelte';
+  import StatGrid from '$lib/components/data/StatGrid.svelte';
+  import RunHistoryTable from '$lib/components/data/RunHistoryTable.svelte';
+  import StatusChip from '$lib/components/ui/StatusChip.svelte';
   import { COURSE_LABELS } from '$lib/constants';
   import { fetchAuthSession } from '$lib/client/auth';
   import type { AuthPlayer, PlayerProfile, PaginatedRuns } from '$lib/types';

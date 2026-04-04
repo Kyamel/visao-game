@@ -1,14 +1,14 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import { page } from '$app/state';
-  import Button from '$lib/components/Button.svelte';
-  import PageSection from '$lib/components/PageSection.svelte';
-  import Panel from '$lib/components/Panel.svelte';
-  import SectionHeading from '$lib/components/SectionHeading.svelte';
+  import Button from '$lib/components/ui/Button.svelte';
+  import PageSection from '$lib/components/layout/PageSection.svelte';
+  import Panel from '$lib/components/ui/Panel.svelte';
+  import SectionHeading from '$lib/components/layout/SectionHeading.svelte';
+  import AuthAccountPanel from '$lib/components/auth/AuthAccountPanel.svelte';
   import InstitutionalRulesPanel from '$lib/components/auth/InstitutionalRulesPanel.svelte';
   import { logout } from '$lib/client/auth';
   import { loadAuthPlayer, persistPlayer, readErrorMessage } from '$lib/client/auth-page';
-  import { COURSE_LABELS } from '$lib/constants';
   import type { AuthPlayer } from '$lib/types';
 
   const verifiedStatus = page.url.searchParams.get('verified');
@@ -87,21 +87,13 @@
     <div class="auth-grid">
       <Panel>
         {#if authPlayer}
-          <div class="account-grid">
-            <div>
-              <p class="eyebrow">Conta atual</p>
-              <h2>{authPlayer.username}</h2>
-              <p class="muted">{COURSE_LABELS[authPlayer.course] ?? authPlayer.course}</p>
-              <p class="muted">{authPlayer.email ?? 'Sem email cadastrado'}</p>
-            </div>
-            <div class="account-actions">
-              <Button href="/me">Minha conta</Button>
-              {#if !authPlayer.emailVerified}
-                <Button variant="secondary" onclick={resendVerification}>Reenviar verificação</Button>
-              {/if}
-              <Button variant="secondary" onclick={handleLogout}>Sair</Button>
-            </div>
-          </div>
+          <AuthAccountPanel
+            {authPlayer}
+            onLogout={handleLogout}
+            verificationAction={authPlayer.emailVerified ? 'none' : 'resend'}
+            onResendVerification={resendVerification}
+            showRecoverLink={false}
+          />
 
           {#if authPlayer.emailVerified}
             <p class="notice notice--ok">
@@ -163,17 +155,9 @@
   }
 
   .auth-grid,
-  .account-grid,
   .form {
     display: grid;
     gap: var(--space-md);
-  }
-
-  .account-actions {
-    display: flex;
-    gap: var(--space-sm);
-    flex-wrap: wrap;
-    align-items: start;
   }
 
   .notice {

@@ -1,9 +1,9 @@
 <script lang="ts">
   import { page } from '$app/state';
-  import Button from '$lib/components/Button.svelte';
-  import PageSection from '$lib/components/PageSection.svelte';
-  import Panel from '$lib/components/Panel.svelte';
-  import SectionHeading from '$lib/components/SectionHeading.svelte';
+  import Button from '$lib/components/ui/Button.svelte';
+  import PageSection from '$lib/components/layout/PageSection.svelte';
+  import Panel from '$lib/components/ui/Panel.svelte';
+  import SectionHeading from '$lib/components/layout/SectionHeading.svelte';
   import { persistPlayer, readErrorMessage } from '$lib/client/auth-page';
 
   const resetTokenFromUrl = page.url.searchParams.get('token') ?? '';
