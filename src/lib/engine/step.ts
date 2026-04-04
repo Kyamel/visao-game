@@ -141,6 +141,7 @@ import type { KamikazeEdge } from './types';
 import type {
 	WorldState,
 	EnemyState,
+	BulletState,
 	EngineFrame,
 	EngineEvent
 } from './types';
@@ -445,21 +446,26 @@ function stepMoveEntities(world: WorldState): void {
 	for (const p of world.powerUps)      { p.y += p.vy; }
 }
 
-// Campo gravitacional: asteroides curvam tiros do jogador que passam perto
-function stepGravityField(world: WorldState): void {
-	for (const bullet of world.playerBullets) {
-		for (const enemy of world.enemies) {
+/// Campo gravitacional: asteroides curvam todos os tiros que passam perto
+function applyGravityToBullets(bullets: BulletState[], enemies: EnemyState[]): void {
+	for (const bullet of bullets) {
+		for (const enemy of enemies) {
 			if (enemy.kind !== EnemyKind.Asteroid && enemy.kind !== EnemyKind.GoldenAsteroid) continue;
 			const dx = enemy.x - bullet.x;
 			const dy = enemy.y - bullet.y;
 			const dist2 = dx * dx + dy * dy;
 			if (dist2 > ASTEROID_GRAVITY_R * ASTEROID_GRAVITY_R) continue;
-			if (dist2 < ASTEROID_R * ASTEROID_R) continue; // dentro do hitbox real, colisão cuida
+			if (dist2 < ASTEROID_R * ASTEROID_R) continue;
 			const dist = Math.sqrt(dist2);
 			bullet.vx += (dx / dist) * ASTEROID_GRAVITY_STRENGTH;
 			bullet.vy += (dy / dist) * ASTEROID_GRAVITY_STRENGTH;
 		}
 	}
+}
+
+function stepGravityField(world: WorldState): void {
+	applyGravityToBullets(world.playerBullets, world.enemies);
+	applyGravityToBullets(world.enemyBullets, world.enemies);
 }
 
 function compactById<T extends { id: number }>(items: T[], remove: Set<number>): void {
