@@ -71,4 +71,61 @@ describe('engine v1.0.1 asteroid gravity', () => {
 		expect(world.enemyBullets[0].orbitAsteroidId).toBe(10);
 		expect(world.enemyBullets[0].orbitAngle).not.toBe(0);
 	});
+
+	it('does not despawn golden-asteroid orbit bullets while the asteroid is still entering from above', () => {
+		const world = createInitialWorld('8a91d4c2');
+
+		world.enemies = [
+			{
+				id: 10,
+				kind: EnemyKind.GoldenAsteroid,
+				x: 200,
+				y: -40,
+				vx: 0,
+				vy: 0,
+				hp: 4,
+				maxHp: 4,
+				points: 640,
+				fireCdTicks: 9999,
+				lastShotTick: 0
+			}
+		];
+		world.enemyBullets = [
+			{
+				id: 11,
+				x: 248,
+				y: -40,
+				vx: 0,
+				vy: 0,
+				damage: 1,
+				orbitAsteroidId: 10,
+				orbitAngle: 0
+			},
+			{
+				id: 12,
+				x: 176,
+				y: 1.57,
+				vx: 0,
+				vy: 0,
+				damage: 1,
+				orbitAsteroidId: 10,
+				orbitAngle: (2 * Math.PI) / 3
+			},
+			{
+				id: 13,
+				x: 176,
+				y: -81.57,
+				vx: 0,
+				vy: 0,
+				damage: 1,
+				orbitAsteroidId: 10,
+				orbitAngle: (4 * Math.PI) / 3
+			}
+		];
+
+		step(world, 0);
+
+		expect(world.enemyBullets).toHaveLength(3);
+		expect(world.enemyBullets.every((bullet) => bullet.orbitAsteroidId === 10)).toBe(true);
+	});
 });

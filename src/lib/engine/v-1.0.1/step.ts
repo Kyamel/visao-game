@@ -116,7 +116,6 @@ import {
 	GOLDEN_ASTEROID_PROB_BASE,
 	GOLDEN_ASTEROID_PROB_M_SCALE,
 	GOLDEN_ASTEROID_PROB_MAX,
-	GOLDEN_ASTEROID_HP,
 	GOLDEN_ASTEROID_POINTS,
 	GOLDEN_ASTEROID_DROP_CHANCE,
 	GOLDEN_ASTEROID_ORBIT_RADIUS,
@@ -1127,6 +1126,10 @@ function stepCleanupOffscreen(world: WorldState): void {
 	w = 0;
 	for (let i = 0; i < world.enemyBullets.length; i++) {
 		const b = world.enemyBullets[i];
+		if (b.orbitAsteroidId !== undefined) {
+			world.enemyBullets[w++] = b;
+			continue;
+		}
 		if (
 			b.y < WORLD_H + BULLET_OFFSCREEN &&
 			b.y > -BULLET_OFFSCREEN &&
