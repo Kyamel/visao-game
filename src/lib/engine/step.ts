@@ -39,16 +39,16 @@ import {
 	ENEMY_FAST_BULLET_CHANCE_M_SCALE,
 	ENEMY_FAST_BULLET_CHANCE_MAX,
 	ENEMY_FAST_BULLET_WARNING_TICKS,
-  SPECIAL_ENEMY_PROB_BASE,
-  SPECIAL_ENEMY_PROB_M_SCALE,
-  SPECIAL_ENEMY_PROB_MAX,
-  SPECIAL_ENEMY_HP,
-	SPECIAL_ENEMY_POINTS,
-	SPECIAL_ENEMY_ORBIT_RADIUS,
-	SPECIAL_ENEMY_ORBIT_SPEED,
-	SPECIAL_ENEMY_FOLLOW_DISTANCE,
-	SPECIAL_ENEMY_FOLLOW_SPEED,
-	SPECIAL_ENEMY_TURN_SMOOTH,
+  GHOST_PROB_BASE,
+  GHOST_PROB_M_SCALE,
+  GHOST_PROB_MAX,
+  GHOST_HP,
+	GHOST_POINTS,
+	GHOST_ORBIT_RADIUS,
+	GHOST_ORBIT_SPEED,
+	GHOST_FOLLOW_DISTANCE,
+	GHOST_FOLLOW_SPEED,
+	GHOST_TURN_SMOOTH,
 	POWERUP_R,
 	POWERUP_VY,
 	POWERUP_DURATION,
@@ -124,7 +124,7 @@ import {
 	BOSS_FIRE_CD_MS_BASE,
 	BOSS_FIRE_CD_MS_MIN,
 	BOSS_FIRE_CD_SEC_SCALE,
-  SPECIAL_ENEMY_R
+  GHOST_R
 } from './constants';
 import { rngFloat, rngInt, rngBool } from './rng';
 import {
@@ -267,7 +267,7 @@ function lineThroughWorld(
 
 function enemyRadius(kind: EnemyKind): number {
 	if (kind === EnemyKind.Boss) return BOSS_R;
-  if (kind === EnemyKind.sEnemy) return SPECIAL_ENEMY_R;
+  if (kind === EnemyKind.Ghost) return GHOST_R;
 	if (kind === EnemyKind.Asteroid || kind === EnemyKind.GoldenAsteroid) return ASTEROID_R;
 	if (kind === EnemyKind.Kamikaze) return KAMIKAZE_R;
 	return FIGHTER_R;
@@ -396,20 +396,20 @@ function stepMoveEntities(world: WorldState): void {
 				e.x += dir * step;
 				e.vx = dir * step;
 			}
-		} else if (e.kind === EnemyKind.sEnemy) {
+		} else if (e.kind === EnemyKind.Ghost) {
 			const toPlayerX = world.player.x - e.x;
 			const toPlayerY = world.player.y - e.y;
 			const distToPlayer = Math.hypot(toPlayerX, toPlayerY);
 
-			if (!e.chasePlayer && distToPlayer <= SPECIAL_ENEMY_FOLLOW_DISTANCE) {
+			if (!e.chasePlayer && distToPlayer <= GHOST_FOLLOW_DISTANCE) {
 				e.chasePlayer = true;
 			}
 
 			if (e.chasePlayer) {
 				const currentAngle = Math.atan2(e.y - world.player.y, e.x - world.player.x);
-				const nextAngle = currentAngle + SPECIAL_ENEMY_ORBIT_SPEED;
+				const nextAngle = currentAngle + GHOST_ORBIT_SPEED;
 				const blendedRadius =
-					distToPlayer + (SPECIAL_ENEMY_ORBIT_RADIUS - distToPlayer) * SPECIAL_ENEMY_TURN_SMOOTH;
+					distToPlayer + (GHOST_ORBIT_RADIUS - distToPlayer) * GHOST_TURN_SMOOTH;
 
 				const targetX = world.player.x + Math.cos(nextAngle) * blendedRadius;
 				const targetY = world.player.y + Math.sin(nextAngle) * blendedRadius;
@@ -417,7 +417,7 @@ function stepMoveEntities(world: WorldState): void {
 				const moveX = targetX - e.x;
 				const moveY = targetY - e.y;
 				const moveDist = Math.hypot(moveX, moveY);
-				const maxStep = SPECIAL_ENEMY_FOLLOW_SPEED / TICK_RATE;
+				const maxStep = GHOST_FOLLOW_SPEED / TICK_RATE;
 
 				if (moveDist > maxStep && moveDist > 0) {
 					const nx = moveX / moveDist;
@@ -633,7 +633,7 @@ function stepCollisions(world: WorldState, events: EngineEvent[], scratch: StepS
 
 function stepEnemyFire(world: WorldState, events: EngineEvent[]): void {
 	for (const enemy of world.enemies) {
-		if (enemy.kind === EnemyKind.Asteroid || enemy.kind === EnemyKind.Kamikaze || enemy.kind == EnemyKind.sEnemy) continue;
+		if (enemy.kind === EnemyKind.Asteroid || enemy.kind === EnemyKind.Kamikaze || enemy.kind == EnemyKind.Ghost) continue;
 
 		if (enemy.fastShotTick !== undefined) {
 			if (world.tick >= enemy.fastShotTick) {
@@ -709,8 +709,8 @@ function stepEnemySpawn(world: WorldState): void {
 		ASTEROID_PROB_BASE + mCommon * ASTEROID_PROB_M_SCALE
 	);
 	const specialChance = Math.min(
-		SPECIAL_ENEMY_PROB_MAX,
-		SPECIAL_ENEMY_PROB_BASE + mCommon * SPECIAL_ENEMY_PROB_M_SCALE
+		GHOST_PROB_MAX,
+		GHOST_PROB_BASE + mCommon * GHOST_PROB_M_SCALE
 	);
 	const goldenChance = Math.min(
 		GOLDEN_ASTEROID_PROB_MAX,
@@ -722,7 +722,7 @@ function stepEnemySpawn(world: WorldState): void {
 	if (roll < goldenChance) {
 		kind = EnemyKind.GoldenAsteroid;
 	} else if (roll < goldenChance + specialChance) {
-		kind = EnemyKind.sEnemy;
+		kind = EnemyKind.Ghost;
 	} else if (roll < goldenChance + specialChance + asteroidChance) {
 		kind = EnemyKind.Asteroid;
 	}
@@ -736,13 +736,13 @@ function stepEnemySpawn(world: WorldState): void {
 
 	const hp =
 		kind === EnemyKind.Asteroid || kind === EnemyKind.GoldenAsteroid ? ASTEROID_HP :
-		kind === EnemyKind.sEnemy ? SPECIAL_ENEMY_HP :
+		kind === EnemyKind.Ghost ? GHOST_HP :
 		1;
 
 	const points =
 		kind === EnemyKind.GoldenAsteroid ? GOLDEN_ASTEROID_POINTS :
 		kind === EnemyKind.Asteroid ? ASTEROID_POINTS :
-		kind === EnemyKind.sEnemy ? SPECIAL_ENEMY_POINTS :
+		kind === EnemyKind.Ghost ? GHOST_POINTS :
 		FIGHTER_POINTS;
 
 
@@ -758,7 +758,7 @@ function stepEnemySpawn(world: WorldState): void {
 		points,
 		fireCdTicks,
 		lastShotTick: 0,
-    chasePlayer: kind === EnemyKind.sEnemy ? false : undefined
+    chasePlayer: kind === EnemyKind.Ghost ? false : undefined
 	});
 }
 

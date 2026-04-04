@@ -20,7 +20,7 @@ import { FighterRenderer } from '../entities/enemies/FighterRenderer';
 import { AsteroidRenderer } from '../entities/enemies/AsteroidRenderer';
 import { BossRenderer } from '../entities/enemies/BossRenderer';
 import { KamikazeRenderer } from '../entities/enemies/KamikazeRenderer';
-import { SpecialEnemyRenderer} from '../entities/enemies/SpecialEnemyRenderer';
+import { GhostRenderer } from '../entities/enemies/GhostRenderer';
 import { GoldenAsteroidRenderer } from '../entities/enemies/GoldenAsteroidRenderer';
 import { uiFont, uiPx } from '../ui';
 
@@ -43,7 +43,7 @@ export class WorldScene extends Phaser.Scene {
   private goldenAsteroidRenderer!: GoldenAsteroidRenderer;
   private bossRenderer!: BossRenderer;
   private kamikazeRenderer!: KamikazeRenderer;
-  private specialEnemyRenderer!: SpecialEnemyRenderer;
+  private ghostRenderer!: GhostRenderer;
   private playerBulletRenderer!: BulletRenderer;
   private enemyBulletRenderer!: BulletRenderer;
   private enemyFastBulletRenderer!: BulletRenderer;
@@ -68,7 +68,7 @@ export class WorldScene extends Phaser.Scene {
     this.goldenAsteroidRenderer = new GoldenAsteroidRenderer();
     this.bossRenderer = new BossRenderer();
     this.kamikazeRenderer = new KamikazeRenderer();
-    this.specialEnemyRenderer = new SpecialEnemyRenderer();
+    this.ghostRenderer = new GhostRenderer();
 
     this.playerBulletRenderer = new BulletRenderer({
       texture: TextureKey.PlayerBullet,
@@ -141,7 +141,7 @@ export class WorldScene extends Phaser.Scene {
     this.bossRenderer.syncWithAim(this, frame.enemies, frame.tick, frame.player.x, frame.player.y);
     this.kamikazeRenderer.sync(this, frame.enemies, frame.tick);
     this.playerBulletRenderer.sync(this, frame.playerBullets);
-    this.specialEnemyRenderer.sync(this, frame.enemies, frame.tick);
+    this.ghostRenderer.sync(this, frame.enemies, frame.tick);
     this.enemyBulletsFast.length = 0;
     this.enemyBulletsNormal.length = 0;
     for (const b of frame.enemyBullets) {

@@ -18,15 +18,15 @@ export class BootScene extends Phaser.Scene {
     this.load.svg(TextureKey.Player3, assetUrl('sprites/animations/player/player_3.svg'));
     this.load.svg(TextureKey.PlayerMovingH, assetUrl('sprites/player_moving_h.svg'));
 
-    this.load.svg(TextureKey.Enemy0, assetUrl('sprites/animations/enemy/enemy_0.svg'));
-    this.load.svg(TextureKey.Enemy1, assetUrl('sprites/animations/enemy/enemy_1.svg'));
-    this.load.svg(TextureKey.Enemy2, assetUrl('sprites/animations/enemy/enemy_2.svg'));
-    this.load.svg(TextureKey.Enemy3, assetUrl('sprites/animations/enemy/enemy_3.svg'));
+    this.load.svg(TextureKey.Fighter0, assetUrl('sprites/animations/fighter/fighter_0.svg'));
+    this.load.svg(TextureKey.Fighter1, assetUrl('sprites/animations/fighter/fighter_1.svg'));
+    this.load.svg(TextureKey.Fighter2, assetUrl('sprites/animations/fighter/fighter_2.svg'));
+    this.load.svg(TextureKey.Fighter3, assetUrl('sprites/animations/fighter/fighter_3.svg'));
 
-    this.load.svg(TextureKey.special_Enemy0, assetUrl('sprites/animations/special_enemy/s_enemy_0.svg'));
-    this.load.svg(TextureKey.special_Enemy1, assetUrl('sprites/animations/special_enemy/s_enemy_1.svg'));
-    this.load.svg(TextureKey.special_Enemy2, assetUrl('sprites/animations/special_enemy/s_enemy_2.svg'));
-    this.load.svg(TextureKey.special_Enemy3, assetUrl('sprites/animations/special_enemy/s_enemy_3.svg'));
+    this.load.svg(TextureKey.Ghost0, assetUrl('sprites/animations/ghost/ghost_0.svg'));
+    this.load.svg(TextureKey.Ghost1, assetUrl('sprites/animations/ghost/ghost_1.svg'));
+    this.load.svg(TextureKey.Ghost2, assetUrl('sprites/animations/ghost/ghost_2.svg'));
+    this.load.svg(TextureKey.Ghost3, assetUrl('sprites/animations/ghost/ghost_3.svg'));
 
     
     this.load.svg(TextureKey.Asteroid0, assetUrl('sprites/animations/asteroid/asteroid_0.svg'));
@@ -69,7 +69,7 @@ export class BootScene extends Phaser.Scene {
     this.load.audio(AudioKey.MeteorHit, assetUrl('audio/asteroid_hit.wav'));
     this.load.audio(AudioKey.MeteorExplode, assetUrl('audio/asteroid_explode.wav'));
     this.load.audio(AudioKey.BossIntro, assetUrl('audio/boss_intro.wav'));
-    this.load.audio(AudioKey.SpecialEnemySonar, assetUrl('audio/sonarpingaudio.mp3'));
+    this.load.audio(AudioKey.GhostSonar, assetUrl('audio/sonarpingaudio.mp3'));
     this.load.audio(AudioKey.KamikazeSiren, assetUrl('audio/kamikaze_siren.wav'));
     this.load.audio(AudioKey.KamikazeFlyby, assetUrl('audio/kamikaze_flyby.wav'));
     this.load.audio(AudioKey.KamikazeExplode, assetUrl('audio/kamikaze_explode.wav'));

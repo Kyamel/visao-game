@@ -5,15 +5,15 @@ export enum TextureKey {
   Player3 = 'player_3',
   PlayerMovingH = 'player_moving_h',
 
-  Enemy0 = 'enemy_0',
-  Enemy1 = 'enemy_1',
-  Enemy2 = 'enemy_2',
-  Enemy3 = 'enemy_3',
-  
-  special_Enemy0 = 's_enemy_0',
-  special_Enemy1 = 's_enemy_1',
-  special_Enemy2 = 's_enemy_2',
-  special_Enemy3 = 's_enemy_3',
+  Fighter0 = 'fighter_0',
+  Fighter1 = 'fighter_1',
+  Fighter2 = 'fighter_2',
+  Fighter3 = 'fighter_3',
+
+  Ghost0 = 'ghost_0',
+  Ghost1 = 'ghost_1',
+  Ghost2 = 'ghost_2',
+  Ghost3 = 'ghost_3',
 
   Asteroid = 'asteroid',
   Asteroid0 = 'asteroid_0',
@@ -59,7 +59,7 @@ export enum AudioKey {
   MeteorHit = 'meteorHit',
   MeteorExplode = 'meteorExplode',
   BossIntro = 'boss',
-  SpecialEnemySonar = 'specialEnemySonar',
+  GhostSonar = 'ghostSonar',
   KamikazeSiren = 'kamikazeSiren',
   KamikazeFlyby = 'kamikazeFlyby',
   KamikazeExplode = 'kamikazeExplode',

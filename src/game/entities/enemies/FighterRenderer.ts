@@ -11,6 +11,6 @@ export class FighterRenderer extends BaseEnemyRenderer {
 
   protected getTexture(_: EnemyFrame, tick: number): string {
     const frameIndex = Math.floor(tick / 12) % 4;
-    return `enemy_${frameIndex}`;
+    return `fighter_${frameIndex}`;
   }
 }

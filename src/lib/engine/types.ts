@@ -37,7 +37,7 @@ export enum EnemyKind {
 	Asteroid = 'asteroid',
 	GoldenAsteroid = 'golden_asteroid',
 	Kamikaze = 'kamikaze',
-	sEnemy = 'enemy',
+	Ghost = 'ghost',
 	Boss = 'boss'
 }
 
