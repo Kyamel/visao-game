@@ -1,4 +1,4 @@
-import type { EngineConfig, InputFrame, RunEndReason } from '../lib/engine/types';
+import type { EngineConfig, InputFrame, RunEndReason } from '../lib/engine/v-1.0.0/types';
 
 // Dados coletados na StartScene e passados para GameScene
 export type StartFormData = {

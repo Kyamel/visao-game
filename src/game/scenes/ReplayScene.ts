@@ -18,13 +18,13 @@ import type { HudScene } from './HudScene';
 import type { PauseScene } from './PauseScene';
 import type { WorldScene } from './WorldScene';
 import {
-import { formatScore, formatDate } from '$lib/client/format';
   readPersistedBoolAsync,
   readPersistedBoolSync,
   readPersistedNumberSync,
   writePersistedBool,
   writePersistedNumber
 } from '../stores/gameStore';
+import { formatScore } from '$lib/client/format';
 
 const MAX_FRAME_DELTA_MS = 250;
 const LS_DEBUG_KEY = 'vj_debug_collision';

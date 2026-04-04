@@ -4,7 +4,7 @@
 
 	let { data, form }: { data: PageData; form: ActionData } = $props();
 
-	let selected = $state(data.active ?? '');
+	let selected = $derived(data.active ?? '');
 </script>
 
 <main style="max-width:480px;margin:4rem auto;padding:1rem;font-family:monospace">

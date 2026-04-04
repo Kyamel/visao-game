@@ -103,7 +103,7 @@ import { formatScore, formatDate } from '$lib/client/format';
     { value: profile.rankRanked ? `#${profile.rankRanked}` : '—',                label: 'Rank rankeado' },
     { value: profile.rankInstitutional ? `#${profile.rankInstitutional}` : '—',  label: 'Rank institucional' },
     { value: formatScore(profile.bestScore),                           label: 'Melhor score' },
-    { value: Math.roundformatScore((profile.avgScore)),                label: 'Score medio' },
+    { value: formatScore(Math.round(profile.avgScore)),                label: 'Score medio' },
     { value: fmtDuration(profile.totalPlaytimeSecs),                              label: 'Tempo total' },
     { value: String(profile.playCount),                                           label: 'Partidas' },
     { value: String(profile.followerCount),                                       label: 'Seguidores' }

@@ -6,9 +6,9 @@
  * this interface so the rest of the code stays version-agnostic.
  */
 
-import type { ReplaySession } from './replay';
-import type { EngineSession } from './session';
-import type { InputFrame, RunContext, SimulationResult } from './types';
+import type { ReplaySession } from './v-1.0.0/replay';
+import type { EngineSession } from './v-1.0.0/session';
+import type { InputFrame, RunContext, SimulationResult } from './v-1.0.0/types';
 
 /** Self-contained descriptor for a single engine version. */
 export type EngineDefinition = {

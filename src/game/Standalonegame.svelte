@@ -14,7 +14,7 @@
   } from './stores/offlineReplayStore';
   import type { GameOverData } from './types';
   import { EndReason } from '$lib/engine/v-1.0.0/types';
-import { formatScore, formatDate } from '$lib/client/format';
+import { formatScore } from '$lib/client/format';
 
   let {
     assetBaseUrl = undefined,
@@ -120,7 +120,7 @@ import { formatScore, formatDate } from '$lib/client/format';
     return reason;
   }
 
-  function formatDate(value: string) {
+  function formatDateTime(value: string) {
     const date = new Date(value);
     if (Number.isNaN(date.getTime())) return value;
     return date.toLocaleString('pt-BR', {
@@ -181,7 +181,7 @@ import { formatScore, formatDate } from '$lib/client/format';
                       <div class="replay-subtitle">
                         {entry.duration}s · {formatReason(entry.endReason)}{entry.playerName
                           ? ` · ${entry.playerName}`
-                          : ''} · {formatDate(entry.createdAt)}
+                          : ''} · {formatDateTime(entry.createdAt)}
                       </div>
                     </div>
                     <div class="replay-actions">
