@@ -28,40 +28,38 @@ export function validateRun(
 	if (!engine) {
 		return { valid: false, reason: 'unsupported_engine_version' };
 	}
-
+	
 	if (finalTick < 0) {
 		return { valid: false, reason: 'invalid_final_tick' };
 	}
-
+	
 	if (inputs.length === 0) {
-		return finalTick === 0
-			? { valid: true, result: engine.simulate(ctx, inputs, finalTick) }
-			: { valid: false, reason: 'no_inputs' };
+		return { valid: false, reason: 'no_inputs' };
 	}
-
+	
 	let prevTick = -1;
-
+	
 	for (let i = 0; i < inputs.length; i++) {
 		const tick = inputs[i].tick;
-
+		
 		// monotonicidade (estritamente crescente)
 		if (tick <= prevTick) {
 			return { valid: false, reason: 'non_monotonic_ticks' };
 		}
-
+		
 		// input fora do tempo da run
 		if (tick > finalTick) {
 			return { valid: false, reason: 'input_after_final_tick' };
 		}
-
+		
 		// sanity check (evita lixo tipo -999)
 		if (tick < 0) {
 			return { valid: false, reason: 'negative_tick' };
 		}
-
+		
 		prevTick = tick;
 	}
-
+	
 	const result = engine.simulate(ctx, inputs, finalTick);
 	return { valid: true, result };
 }
