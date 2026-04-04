@@ -1,3 +1,18 @@
+/**
+ * Public engine contract shared by all registered engine versions.
+ *
+ * Compatibility policy:
+ * - This file is intentionally append-only for persisted gameplay compatibility.
+ * - Historical runs and replays must remain decodable and renderable after new
+ *   engine versions are introduced.
+ * - Adding new enum members or optional fields is allowed when the rest of the
+ *   app can handle them.
+ * - Removing or renaming existing members is discouraged, because older engine
+ *   versions may still emit them when replaying stored runs.
+ * - If a concept disappears from newer engines, keep it here as a legacy value
+ *   and document that it is retained for backward compatibility only.
+ */
+
 /** Button bitmask applied each tick. */
 export const enum InputBits {
 	Up = 1 << 0,
@@ -102,6 +117,16 @@ export type EngineFrame = {
 	endReason: EngineEndReason;
 };
 
+/**
+ * Public runtime frame consumed by the renderer and replay UI.
+ *
+ * Compatibility note:
+ * - Existing fields should remain stable once persisted runs depend on them.
+ * - Prefer additive evolution, such as optional fields or new enum members.
+ * - If newer engines no longer use a field, it may remain here as legacy
+ *   surface area so older versions can still replay correctly.
+ */
+
 export enum EngineEventKind {
 	Shot = 'shot',
 	PlayerHit = 'player_hit',
@@ -116,6 +141,13 @@ export enum EngineEventKind {
 	GameOver = 'game_over'
 }
 
+/**
+ * Renderer-facing event stream emitted by an engine frame.
+ *
+ * LEGACY note:
+ * Event variants should be treated as historical protocol values. Older
+ * variants may remain here even if newer engines stop emitting them.
+ */
 export type EngineEvent =
 	| { kind: EngineEventKind.Shot; source: 'player' | 'enemy'; fast?: boolean }
 	| { kind: EngineEventKind.PlayerHit; lives: number }
@@ -135,6 +167,13 @@ export type EngineConfig = {
 	worldHeight: number;
 	playerLives: number;
 };
+
+/**
+ * Versioned run configuration stored alongside a run.
+ *
+ * Keep previously persisted fields readable by future code. New engines may
+ * extend this shape, but older runs must remain valid.
+ */
 
 export type RunContext = {
 	runId: string;
