@@ -52,10 +52,13 @@ import { formatScore, formatDate } from '$lib/client/format';
 
   onMount(() => {
     void fetchAuthSession()
-      .then((session) => {
+      .then(async (session) => {
         authPlayer = session.player;
         if (session.player) {
           localStorage.setItem('vj_player_id', session.player.id);
+          if (!isInvalidRun && !submitResult && !isSaving) {
+            await handleSubmit(session.player);
+          }
         }
       })
       .catch((err) => {
@@ -66,11 +69,11 @@ import { formatScore, formatDate } from '$lib/client/format';
       });
   });
 
-  async function handleSubmit() {
+  async function handleSubmit(playerOverride: AuthPlayer | null = authPlayer) {
     formError = '';
     saveError = '';
 
-    if (!authPlayer) {
+    if (!playerOverride) {
       const name = playerName.trim();
 
       if (!name) {
@@ -94,7 +97,7 @@ import { formatScore, formatDate } from '$lib/client/format';
         submitToken: data.submitToken,
         finalTick: data.finalTick,
         inputs: data.inputs,
-        anonymousProfile: authPlayer
+        anonymousProfile: playerOverride
           ? null
           : {
               name: playerName.trim(),
@@ -152,7 +155,7 @@ import { formatScore, formatDate } from '$lib/client/format';
             <strong>{authPlayer.username}</strong>
             <p>{COURSE_LABELS[authPlayer.course] ?? authPlayer.course}</p>
             <p class="meta-copy">
-              Esta run entrará no arcade e também no leaderboard rankeado.
+              Esta run será salva automaticamente no arcade e também no leaderboard rankeado.
             </p>
           </div>
         {:else}
@@ -192,9 +195,15 @@ import { formatScore, formatDate } from '$lib/client/format';
           <p class="error">{saveError}</p>
         {/if}
 
-        <Button size="xl" onclick={handleSubmit} disabled={isSaving || authLoading}>
-          {isSaving ? 'Salvando score...' : 'Salvar score'}
-        </Button>
+        {#if !authPlayer}
+          <Button size="xl" onclick={() => void handleSubmit()} disabled={isSaving || authLoading}>
+            {isSaving ? 'Salvando score...' : 'Salvar score'}
+          </Button>
+        {:else}
+          <p class="meta-copy autosave-status">
+            {isSaving ? 'Salvando score automaticamente...' : 'Aguardando confirmacao do servidor...'}
+          </p>
+        {/if}
       </div>
     {:else}
       <div class="result-section">
@@ -236,7 +245,7 @@ import { formatScore, formatDate } from '$lib/client/format';
       </div>
     {/if}
 
-    <button class="restart-link" onclick={onrestart}>Jogar de novo</button>
+    <button class="restart-button" onclick={onrestart}>Jogar de novo</button>
   </div>
 </div>
 
@@ -351,13 +360,41 @@ import { formatScore, formatDate } from '$lib/client/format';
     font-weight: 900;
   }
 
-  .restart-link {
-    justify-self: start;
-    border: none;
-    background: transparent;
-    color: #ffd36a;
-    font-weight: 700;
+  .restart-button {
+    width: 100%;
+    min-height: 58px;
+    border: 1px solid rgba(168, 109, 255, 0.34);
+    border-radius: 999px;
+    background:
+      linear-gradient(180deg, rgba(179, 126, 255, 0.96), rgba(124, 77, 255, 0.96));
+    color: #150724;
+    font-size: 1rem;
+    font-weight: 900;
+    letter-spacing: 0.01em;
     cursor: pointer;
-    padding: 0;
+    box-shadow:
+      0 14px 28px rgba(124, 77, 255, 0.24),
+      inset 0 1px 0 rgba(240, 229, 255, 0.35);
+    transition:
+      transform 120ms ease,
+      box-shadow 120ms ease,
+      filter 120ms ease;
+  }
+
+  .restart-button:hover {
+    filter: brightness(1.03);
+    transform: translateY(-1px);
+    box-shadow:
+      0 18px 34px rgba(124, 77, 255, 0.3),
+      inset 0 1px 0 rgba(240, 229, 255, 0.4);
+  }
+
+  .restart-button:active {
+    transform: translateY(0);
+  }
+
+  .autosave-status {
+    text-align: center;
+    font-weight: 700;
   }
 </style>

@@ -5,4 +5,4 @@
  * Change it before deploy, or use `npm run engine:use -- <version>`.
  */
 
-export const CURRENT_ENGINE_VERSION = '1.0.0';
+export const CURRENT_ENGINE_VERSION = '1.0.1';

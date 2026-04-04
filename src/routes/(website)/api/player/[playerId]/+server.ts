@@ -3,6 +3,7 @@ import { PlayerRepository } from '$lib/server/repositories/player-repository';
 import { RankingRepository } from '$lib/server/repositories/ranking-repository';
 import { RunRepository } from '$lib/server/repositories/run-repository';
 import { FollowRepository } from '$lib/server/repositories/follow-repository';
+import { isUfopInstitutionalEmail } from '$lib/server/auth/institutional-email';
 import type { PlayerProfile } from '$lib/server/dto/ranking.dto';
 
 export async function GET({ params, locals }) {
@@ -33,7 +34,7 @@ export async function GET({ params, locals }) {
 		emailVerified: primaryEmail?.is_verified ?? false,
 		institutional:
 			(primaryEmail?.is_verified ?? false) &&
-			(primaryEmail?.email_normalized.endsWith('@ufop.edu.br') ?? false),
+			isUfopInstitutionalEmail(primaryEmail?.email_normalized),
 		bestScore: rankedEntry?.score ?? 0,
 		avgScore: stats.avgScore,
 		totalPlaytimeSecs: Math.floor(stats.totalTicks / tickRate),

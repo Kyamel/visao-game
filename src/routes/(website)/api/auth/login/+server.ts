@@ -1,6 +1,7 @@
 import { json, error } from '@sveltejs/kit';
 import { z } from 'zod';
 import { verifyPassword } from '$lib/server/auth/password';
+import { isUfopInstitutionalEmail } from '$lib/server/auth/institutional-email';
 import {
 	createSessionExpiryDate,
 	generateOpaqueToken,
@@ -73,7 +74,7 @@ export async function POST({ request, locals, cookies, getClientAddress, platfor
 				emailVerified: identity.email?.is_verified ?? false,
 				institutional:
 					(identity.email?.is_verified ?? false) &&
-					(identity.email?.email_normalized.endsWith('@ufop.edu.br') ?? false)
+					isUfopInstitutionalEmail(identity.email?.email_normalized)
 			}
 		});
 	} catch (err) {

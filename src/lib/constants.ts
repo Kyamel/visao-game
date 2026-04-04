@@ -3,12 +3,14 @@ export const COURSES = [
 	'engenharia-producao',
 	'engenharia-eletrica',
 	'sistemas-informacao',
-	'inteligencia-artificial'
+	'inteligencia-artificial',
+	'nenhum'
 ] as const;
 
 export type Course = (typeof COURSES)[number];
 
 export const COURSE_LABELS: Record<Course, string> = {
+	nenhum: 'Nenhum',
 	'engenharia-computacao': 'Eng. Computação',
 	'engenharia-producao': 'Eng. Produção',
 	'engenharia-eletrica': 'Eng. Elétrica',

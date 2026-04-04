@@ -47,7 +47,7 @@
   let loginPassword = $state('');
 
   let registerUsername = $state('');
-  let registerCourse = $state(COURSES[0]);
+  let registerCourse = $state('nenhum');
   let registerEmail = $state('');
   let registerPassword = $state('');
 
@@ -356,7 +356,7 @@
       {:else if authPlayer.institutional}
         <p class="notice notice--ok">Conta verificada com email institucional UFOP.</p>
       {:else}
-        <p class="notice">Conta verificada com email geral. Para o leaderboard institucional, use um email <code>@ufop.edu.br</code>.</p>
+        <p class="notice">Conta verificada com email geral. Para o leaderboard institucional, use um email do domínio <code>ufop.edu.br</code>, incluindo subdomínios como <code>@aluno.ufop.edu.br</code>.</p>
       {/if}
     </Panel>
   {:else}
@@ -393,7 +393,7 @@
             </label>
 
             <label>
-              <span>Curso</span>
+              <span>Curso (opcional)</span>
               <select bind:value={registerCourse}>
                 {#each COURSES as course (course)}
                   <option value={course}>{COURSE_LABELS[course]}</option>

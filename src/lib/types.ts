@@ -19,7 +19,7 @@ export interface LeaderboardEntry {
 
 export interface LeaderboardResponse {
 	mode: LeaderboardMode;
-	version: string;
+	version: string | null;
 	availableVersions: string[];
 	entries: LeaderboardEntry[];
 	total: number;

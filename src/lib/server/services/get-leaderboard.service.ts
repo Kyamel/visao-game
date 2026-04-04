@@ -1,7 +1,5 @@
 import { error } from '@sveltejs/kit';
 import type { Db } from '$lib/server/db/client';
-import { getActiveEngineDefinition } from '$lib/engine/loader';
-import { PlayerRepository } from '../repositories/player-repository';
 import { RankingRepository } from '../repositories/ranking-repository';
 import { RunRepository } from '../repositories/run-repository';
 import type {
@@ -12,38 +10,44 @@ import type {
 
 const PER_PAGE = 50;
 
-/** Returns `version` if provided and non-empty, otherwise falls back to the current engine's leaderboard version. */
-async function resolveLeaderboardVersion(db: Db, version?: string | null): Promise<string> {
-	void db;
-	return version?.trim() || getActiveEngineDefinition().leaderboardVersion;
+/** Returns the requested version, or `null` to mean "all leaderboard versions". */
+function resolveLeaderboardVersion(version?: string | null): string | null {
+	return version?.trim() || null;
 }
 
 /**
  * Fetches a paginated leaderboard for the given mode and version.
  * @param mode    - `'arcade'`, `'ranked'`, or `'institutional'`.
  * @param page    - one-based page number.
- * @param version - leaderboard version string; defaults to the current engine version.
+ * @param version - leaderboard version string; omit to include all versions.
  */
 export async function getLeaderboardService(
 	db: Db,
 	mode: LeaderboardMode,
 	page = 1,
-	version?: string | null
+	version?: string | null,
+	course?: string | null
 ): Promise<LeaderboardResponse> {
-	const leaderboardVersion = await resolveLeaderboardVersion(db, version);
+	const leaderboardVersion = resolveLeaderboardVersion(version);
+	const leaderboardFilter = leaderboardVersion ?? undefined;
+	const courseFilter = course?.trim() || undefined;
 	const offset = (page - 1) * PER_PAGE;
 	const availableVersions = await RunRepository.listLeaderboardVersions(db);
 
 	let entries;
 	switch (mode) {
 		case 'arcade':
-			entries = await RankingRepository.getArcadeEntries(db, leaderboardVersion);
+			entries = await RankingRepository.getArcadeEntries(db, leaderboardFilter);
 			break;
 		case 'ranked':
-			entries = await RankingRepository.getRankedEntries(db, leaderboardVersion);
+			entries = await RankingRepository.getRankedEntries(db, leaderboardFilter);
 			break;
 		case 'institutional':
-			entries = await RankingRepository.getInstitutionalEntries(db, leaderboardVersion);
+			entries = await RankingRepository.getInstitutionalEntries(
+				db,
+				leaderboardFilter,
+				courseFilter
+			);
 			break;
 		default:
 			throw error(400, 'Invalid leaderboard mode.');

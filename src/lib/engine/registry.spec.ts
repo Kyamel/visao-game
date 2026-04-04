@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ENGINE_VERSION } from './constants';
+import { CURRENT_ENGINE_VERSION } from './current';
 import {
 	getCurrentEngineDefinition,
 	listEngineDefinitions,
@@ -10,9 +11,9 @@ describe('engine registry', () => {
 	it('registers the current engine as an explicit versioned module', () => {
 		const current = getCurrentEngineDefinition();
 
-		expect(current.engineVersion).toBe(ENGINE_VERSION);
+		expect(current.engineVersion).toBe(CURRENT_ENGINE_VERSION);
 		expect(current.displayName).toContain('v1');
-		expect(resolveEngineDefinition(ENGINE_VERSION)).toBe(current);
+		expect(resolveEngineDefinition(CURRENT_ENGINE_VERSION)).toBe(current);
 	});
 
 	it('lists registered definitions and returns null for unknown versions', () => {

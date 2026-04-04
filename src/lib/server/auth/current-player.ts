@@ -1,6 +1,7 @@
 import type { Cookies } from '@sveltejs/kit';
 import type { Db } from '$lib/server/db/client';
 import { readAuthSessionToken, hashOpaqueToken } from './session';
+import { isUfopInstitutionalEmail } from './institutional-email';
 import { AuthSessionRepository } from '../repositories/auth-session-repository';
 import { PlayerRepository } from '../repositories/player-repository';
 
@@ -38,7 +39,7 @@ export async function resolveCurrentPlayer(
 			emailVerified: primaryEmail?.is_verified ?? false,
 			institutional:
 				(primaryEmail?.is_verified ?? false) &&
-				(primaryEmail?.email_normalized.endsWith('@ufop.edu.br') ?? false)
+				isUfopInstitutionalEmail(primaryEmail?.email_normalized)
 		},
 		sessionId: session.id
 	};

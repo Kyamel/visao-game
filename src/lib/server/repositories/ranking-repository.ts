@@ -1,6 +1,7 @@
 import type { Db } from '$lib/server/db/client';
 import { accounts, accountEmails, runs } from '$lib/server/db/schema';
 import { and, desc, eq, inArray, isNotNull } from 'drizzle-orm';
+import { isUfopInstitutionalEmail } from '$lib/server/auth/institutional-email';
 
 type BaseRun = {
 	runId: string;
@@ -19,11 +20,29 @@ export type RankedEntry = BaseRun & {
 	institutional: boolean;
 };
 
+type AuthenticatedBestRunGrouping = 'account' | 'account_and_version';
+
 function sortLeaderboardEntries<T extends { score: number; finishedAt: string | null }>(entries: T[]): T[] {
 	return [...entries].sort((a, b) => {
 		if (b.score !== a.score) return b.score - a.score;
 		return (a.finishedAt ?? '').localeCompare(b.finishedAt ?? '');
 	});
+}
+
+export function buildAuthenticatedBestRunKey(
+	accountId: string,
+	leaderboardVersion: string,
+	grouping: AuthenticatedBestRunGrouping
+): string {
+	return grouping === 'account_and_version'
+		? `${accountId}::${leaderboardVersion}`
+		: accountId;
+}
+
+export function resolveAuthenticatedBestRunGrouping(
+	leaderboardVersion?: string
+): AuthenticatedBestRunGrouping {
+	return leaderboardVersion ? 'account' : 'account_and_version';
 }
 
 async function getPrimaryEmailMap(db: Db, accountIds: string[]) {
@@ -39,13 +58,17 @@ async function getPrimaryEmailMap(db: Db, accountIds: string[]) {
 			row.account_id,
 			{
 				verified: row.is_verified,
-				institutional: row.is_verified && row.email_normalized.endsWith('@ufop.edu.br')
+				institutional: row.is_verified && isUfopInstitutionalEmail(row.email_normalized)
 			}
 		])
 	);
 }
 
-async function getAuthenticatedBestRuns(db: Db, leaderboardVersion?: string): Promise<RankedEntry[]> {
+async function getAuthenticatedBestRuns(
+	db: Db,
+	leaderboardVersion?: string,
+	grouping: AuthenticatedBestRunGrouping = 'account'
+): Promise<RankedEntry[]> {
 	const where = [
 		eq(runs.status, 'validated'),
 		eq(runs.identity_kind, 'authenticated'),
@@ -61,8 +84,11 @@ async function getAuthenticatedBestRuns(db: Db, leaderboardVersion?: string): Pr
 
 	const bestRuns = new Map<string, BaseRun>();
 	for (const row of rows) {
-		if (!row.account_id || bestRuns.has(row.account_id) || row.official_score == null) continue;
-		bestRuns.set(row.account_id, {
+		if (!row.account_id || row.official_score == null) continue;
+		const key = buildAuthenticatedBestRunKey(row.account_id, row.leaderboard_version, grouping);
+		if (bestRuns.has(key)) continue;
+
+		bestRuns.set(key, {
 			runId: row.id,
 			playerId: row.account_id,
 			name: row.leaderboard_name ?? 'Conta',
@@ -120,21 +146,34 @@ async function getAnonymousRuns(db: Db, leaderboardVersion?: string): Promise<Ra
 
 export const RankingRepository = {
 	async getArcadeEntries(db: Db, leaderboardVersion?: string): Promise<RankedEntry[]> {
+		const authenticatedGrouping = resolveAuthenticatedBestRunGrouping(leaderboardVersion);
 		const [anonymousRuns, authenticatedRuns] = await Promise.all([
 			getAnonymousRuns(db, leaderboardVersion),
-			getAuthenticatedBestRuns(db, leaderboardVersion)
+			getAuthenticatedBestRuns(db, leaderboardVersion, authenticatedGrouping)
 		]);
 
 		return sortLeaderboardEntries([...anonymousRuns, ...authenticatedRuns]);
 	},
 
 	async getRankedEntries(db: Db, leaderboardVersion?: string): Promise<RankedEntry[]> {
-		return getAuthenticatedBestRuns(db, leaderboardVersion);
+		return getAuthenticatedBestRuns(
+			db,
+			leaderboardVersion,
+			resolveAuthenticatedBestRunGrouping(leaderboardVersion)
+		);
 	},
 
-	async getInstitutionalEntries(db: Db, leaderboardVersion?: string): Promise<RankedEntry[]> {
-		const ranked = await getAuthenticatedBestRuns(db, leaderboardVersion);
-		return ranked.filter((entry) => entry.institutional);
+	async getInstitutionalEntries(
+		db: Db,
+		leaderboardVersion?: string,
+		course?: string
+	): Promise<RankedEntry[]> {
+		const ranked = await getAuthenticatedBestRuns(
+			db,
+			leaderboardVersion,
+			resolveAuthenticatedBestRunGrouping(leaderboardVersion)
+		);
+		return ranked.filter((entry) => entry.institutional && (!course || entry.course === course));
 	},
 
 	async getTopByIds(db: Db, ids: string[], leaderboardVersion?: string): Promise<RankedEntry[]> {

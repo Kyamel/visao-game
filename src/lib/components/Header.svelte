@@ -8,7 +8,8 @@
   let { current = '/' } = $props<{ current?: string }>();
 
   const links: { href: string; label: string }[] = [
-    { href: resolve('/leaderboard'), label: 'Leaderboard' }
+    { href: resolve('/play'), label: 'Jogar' },
+    { href: resolve('/leaderboard'), label: 'Leaderboards' }
   ];
   let dropdownOpen = $state(false);
   let authPlayer = $state<AuthPlayer | null>(null);
@@ -85,7 +86,6 @@
               <a href="/leaderboard" class="dropdown-item" onclick={closeDropdown}>Leaderboards</a>
               {#if authPlayer}
                 <a href="/me" class="dropdown-item" onclick={closeDropdown}>Minha conta</a>
-                <a href={`/player/${authPlayer.id}`} class="dropdown-item" onclick={closeDropdown}>Perfil público</a>
                 <button type="button" class="dropdown-item dropdown-item--button" onclick={handleLogout}>
                   Sair
                 </button>

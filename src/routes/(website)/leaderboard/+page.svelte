@@ -1,36 +1,55 @@
 <script lang="ts">
+  import { onMount } from 'svelte';
+  import { SvelteURLSearchParams } from 'svelte/reactivity';
   import LeaderboardTable from '$lib/components/LeaderboardTable.svelte';
   import PageSection from '$lib/components/PageSection.svelte';
   import Panel from '$lib/components/Panel.svelte';
   import SectionHeading from '$lib/components/SectionHeading.svelte';
+  import { COURSE_LABELS, COURSES } from '$lib/constants';
   import type { LeaderboardMode, LeaderboardResponse, TableRow } from '$lib/types';
 
   let mode = $state<LeaderboardMode>('arcade');
   let version = $state('');
+  let course = $state('');
   let loading = $state(true);
   let errorMsg = $state('');
   let rows = $state<TableRow[]>([]);
   let total = $state(0);
   let page = $state(1);
   let availableVersions = $state<string[]>([]);
+  const allVersionsValue = '';
   const perPage = 50;
+  let latestRequestId = 0;
 
   async function load() {
+    const requestId = ++latestRequestId;
     loading = true;
     errorMsg = '';
+
     try {
-      const search = new URLSearchParams({
+      const search = new SvelteURLSearchParams({
         mode,
         page: String(page)
       });
-      if (version) search.set('version', version);
+
+      if (version) {
+        search.set('version', version);
+      }
+      if (mode === 'institutional' && course) {
+        search.set('course', course);
+      }
 
       const res = await fetch(`/api/leaderboard?${search.toString()}`);
-      if (!res.ok) throw new Error(`Erro ${res.status}`);
+      if (!res.ok) {
+        throw new Error(`Erro ${res.status}`);
+      }
+
       const data: LeaderboardResponse = await res.json();
+      if (requestId !== latestRequestId) {
+        return;
+      }
 
       availableVersions = data.availableVersions;
-      if (!version) version = data.version;
       total = data.total;
       rows = data.entries.map((entry) => ({
         rank: entry.rank,
@@ -46,26 +65,41 @@
         leaderboardKind: entry.leaderboardKind
       }));
     } catch (err) {
-      errorMsg = err instanceof Error ? err.message : 'Falha inesperada';
+      if (requestId === latestRequestId) {
+        errorMsg = err instanceof Error ? err.message : 'Falha inesperada';
+      }
     } finally {
-      loading = false;
+      if (requestId === latestRequestId) {
+        loading = false;
+      }
     }
   }
 
   function setMode(nextMode: LeaderboardMode) {
     mode = nextMode;
     page = 1;
+    void load();
   }
 
   function handlePageChange(nextPage: number) {
     page = nextPage;
+    void load();
   }
 
-  $effect(() => {
-    void mode;
-    void page;
-    void version;
-    load();
+  function handleVersionChange(nextVersion: string) {
+    version = nextVersion;
+    page = 1;
+    void load();
+  }
+
+  function handleCourseChange(nextCourse: string) {
+    course = nextCourse;
+    page = 1;
+    void load();
+  }
+
+  onMount(() => {
+    void load();
   });
 </script>
 
@@ -88,9 +122,22 @@
         <button class:active={mode === 'institutional'} onclick={() => setMode('institutional')}>Institucional</button>
       </div>
 
+      {#if mode === 'institutional'}
+        <label class="field">
+          <span>Curso</span>
+          <select bind:value={course} onchange={(event) => handleCourseChange((event.currentTarget as HTMLSelectElement).value)}>
+            <option value={allVersionsValue}>Todos</option>
+            {#each COURSES as item (item)}
+              <option value={item}>{COURSE_LABELS[item]}</option>
+            {/each}
+          </select>
+        </label>
+      {/if}
+
       <label class="field">
         <span>Versão</span>
-        <select bind:value={version}>
+        <select bind:value={version} onchange={(event) => handleVersionChange((event.currentTarget as HTMLSelectElement).value)}>
+          <option value={allVersionsValue}>Todos</option>
           {#each availableVersions as item (item)}
             <option value={item}>{item}</option>
           {/each}
@@ -111,10 +158,14 @@
       {perPage}
       onPageChange={handlePageChange}
       title={mode === 'arcade'
-        ? 'Placares gerais estilo arcade'
+        ? version
+          ? `Placares gerais (${version})`
+          : 'Placares gerais (todas as versões)'
         : mode === 'ranked'
-          ? 'Melhores contas autenticadas'
-          : 'Melhores contas UFOP verificadas'}
+          ? version
+            ? `Placares autenticadas (${version})`
+            : 'Placares autenticadas (todas as versões)'
+          : `${version ? `Placares UFOP verificadas (${version})` : 'Placares UFOP verificadas (todas as versões)'}${course ? ` • ${COURSE_LABELS[course as keyof typeof COURSE_LABELS] ?? course}` : ''}`}
     />
   {/if}
 </PageSection>

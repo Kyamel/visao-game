@@ -16,7 +16,7 @@ export type RankingEntry = {
 
 export type LeaderboardResponse = {
 	mode: LeaderboardMode;
-	version: string;
+	version: string | null;
 	availableVersions: string[];
 	entries: RankingEntry[];
 	total: number;

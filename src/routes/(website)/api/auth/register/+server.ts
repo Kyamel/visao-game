@@ -17,7 +17,10 @@ import { EmailVerificationRepository } from '$lib/server/repositories/email-veri
 
 const registerSchema = z.object({
 	username: z.string().trim().min(3).max(24).regex(/^[a-zA-Z0-9._-]+$/),
-	course: z.enum(COURSES),
+	course: z
+		.enum(COURSES)
+		.optional()
+		.transform((value) => value ?? 'nenhum'),
 	email: z.email(),
 	password: z.string().min(8).max(128)
 });
