@@ -12,7 +12,7 @@ function createPayload() {
 			{ tick: 0, buttons: 0 },
 			{ tick: 1, buttons: 8 }
 		],
-		playerInfo: {
+		anonymousProfile: {
 			name: 'Lucas',
 			course: 'sistemas-informacao'
 		},

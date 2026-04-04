@@ -3,52 +3,48 @@
   import PageSection from '$lib/components/PageSection.svelte';
   import Panel from '$lib/components/Panel.svelte';
   import SectionHeading from '$lib/components/SectionHeading.svelte';
-  import { COURSES, COURSE_LABELS as courseLabels } from '$lib/constants';
-  import type { LeaderboardResponse, TableRow } from '$lib/types';
+  import type { LeaderboardMode, LeaderboardResponse, TableRow } from '$lib/types';
 
-  let mode = $state<'geral' | 'institucional' | 'curso'>('geral');
-  let course = $state(COURSES[0]);
+  let mode = $state<LeaderboardMode>('arcade');
+  let version = $state('');
   let loading = $state(true);
   let errorMsg = $state('');
   let rows = $state<TableRow[]>([]);
   let total = $state(0);
   let page = $state(1);
+  let availableVersions = $state<string[]>([]);
   const perPage = 50;
 
   async function load() {
     loading = true;
     errorMsg = '';
     try {
-      const apiMode = mode === 'institucional' ? 'verificado' : 'geral';
-      const res = await fetch(`/api/leaderboard?mode=${apiMode}&page=${page}`);
+      const search = new URLSearchParams({
+        mode,
+        page: String(page)
+      });
+      if (version) search.set('version', version);
+
+      const res = await fetch(`/api/leaderboard?${search.toString()}`);
       if (!res.ok) throw new Error(`Erro ${res.status}`);
       const data: LeaderboardResponse = await res.json();
-      total = data.total ?? 0;
 
-      if (mode === 'curso') {
-        const courseData = data.courses?.find((c) => c.course === course);
-        rows = (courseData?.top ?? []).map((p) => ({
-          rank: p.rank,
-          playerId: p.playerId,
-          playerName: p.name,
-          course,
-          score: p.score,
-          verifiedInstitutionalEmail: p.verified,
-          runId: p.runId,
-          engineVersion: p.engineVersion
-        }));
-      } else {
-        rows = data.individual.map((p) => ({
-          rank: p.rank,
-          playerId: p.playerId,
-          playerName: p.name,
-          course: p.course,
-          score: p.score,
-          verifiedInstitutionalEmail: p.verified,
-          runId: p.runId,
-          engineVersion: p.engineVersion
-        }));
-      }
+      availableVersions = data.availableVersions;
+      if (!version) version = data.version;
+      total = data.total;
+      rows = data.entries.map((entry) => ({
+        rank: entry.rank,
+        playerId: entry.playerId,
+        playerName: entry.name,
+        course: entry.course,
+        score: entry.score,
+        verified: entry.verified,
+        institutional: entry.institutional,
+        runId: entry.runId,
+        engineVersion: entry.engineVersion,
+        leaderboardVersion: entry.leaderboardVersion,
+        leaderboardKind: entry.leaderboardKind
+      }));
     } catch (err) {
       errorMsg = err instanceof Error ? err.message : 'Falha inesperada';
     } finally {
@@ -56,14 +52,19 @@
     }
   }
 
-  function setMode(m: typeof mode) { mode = m; page = 1; }
-  function setCourse(c: typeof course) { course = c; page = 1; }
-  function handlePageChange(p: number) { page = p; }
+  function setMode(nextMode: LeaderboardMode) {
+    mode = nextMode;
+    page = 1;
+  }
+
+  function handlePageChange(nextPage: number) {
+    page = nextPage;
+  }
 
   $effect(() => {
     void mode;
-    void course;
     void page;
+    void version;
     load();
   });
 </script>
@@ -75,33 +76,31 @@
 <PageSection>
   <SectionHeading
     eyebrow="Ranking da campanha"
-    title="Leaderboard"
-    description="Ranking geral, institucional verificado e por curso."
+    title="Leaderboards"
+    description="Arcade com runs anônimas, rankeado por conta autenticada e institucional para contas verificadas da UFOP."
   />
 
   <Panel>
     <div class="filters">
       <div class="btn-group">
-        <button class:active={mode === 'geral'}         onclick={() => setMode('geral')}>Geral</button>
-        <button class:active={mode === 'institucional'} onclick={() => setMode('institucional')}>Institucional verificado</button>
-        <button class:active={mode === 'curso'}         onclick={() => setMode('curso')}>Por curso</button>
+        <button class:active={mode === 'arcade'} onclick={() => setMode('arcade')}>Arcade</button>
+        <button class:active={mode === 'ranked'} onclick={() => setMode('ranked')}>Rankeada</button>
+        <button class:active={mode === 'institutional'} onclick={() => setMode('institutional')}>Institucional</button>
       </div>
 
-      {#if mode === 'curso'}
-        <label class="field">
-          <span>Curso</span>
-          <select onchange={(e) => setCourse((e.target as HTMLSelectElement).value as typeof course)} value={course}>
-            {#each COURSES as c (c)}
-              <option value={c}>{courseLabels[c]}</option>
-            {/each}
-          </select>
-        </label>
-      {/if}
+      <label class="field">
+        <span>Versão</span>
+        <select bind:value={version}>
+          {#each availableVersions as item (item)}
+            <option value={item}>{item}</option>
+          {/each}
+        </select>
+      </label>
     </div>
   </Panel>
 
   {#if loading}
-    <Panel><p class="muted">Carregando ranking…</p></Panel>
+    <Panel><p class="muted">Carregando leaderboard…</p></Panel>
   {:else if errorMsg}
     <Panel variant="error"><p class="danger">{errorMsg}</p></Panel>
   {:else}
@@ -110,12 +109,12 @@
       {total}
       {page}
       {perPage}
-      onPageChange={mode === 'curso' ? undefined : handlePageChange}
-      title={mode === 'curso'
-        ? `Top ${courseLabels[course]}`
-        : mode === 'institucional'
-        ? 'Top institucional verificado'
-        : 'Top geral'}
+      onPageChange={handlePageChange}
+      title={mode === 'arcade'
+        ? 'Placares gerais estilo arcade'
+        : mode === 'ranked'
+          ? 'Melhores contas autenticadas'
+          : 'Melhores contas UFOP verificadas'}
     />
   {/if}
 </PageSection>

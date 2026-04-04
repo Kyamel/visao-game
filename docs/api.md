@@ -1,48 +1,58 @@
 # API
 
-## Rotas
+## Rotas principais
 
-| Metodo | Rota                                 | Descricao                                        |
-| ------ | ------------------------------------ | ------------------------------------------------ |
-| `POST` | `/api/run/start`                     | Inicia run e retorna seed + submitToken          |
-| `POST` | `/api/run/submit`                    | Submete inputs para validacao e persistencia     |
-| `GET`  | `/api/run/:runId/replay`             | Retorna input log de uma run validada            |
-| `POST` | `/api/auth/verify-email`             | Solicita magic link de verificacao               |
-| `GET`  | `/api/auth/confirm`                  | Confirma magic link                              |
-| `GET`  | `/api/leaderboard`                   | Ranking geral ou verificado (paginado)           |
-| `GET`  | `/api/leaderboard/me`                | Posicao do jogador pela run                      |
-| `GET`  | `/api/player/:playerId`              | Perfil de jogador                                |
-| `GET`  | `/api/player/:playerId/runs`         | Historico de runs (paginado)                     |
-| `POST` | `/api/follow`                        | Seguir jogador                                   |
-| `DELETE` | `/api/follow`                      | Deixar de seguir                                 |
-| `GET`  | `/api/following`                     | Lista de jogadores seguidos                      |
+| Metodo | Rota | Descricao |
+| --- | --- | --- |
+| `POST` | `/api/run/start` | Inicia uma run e devolve seed, submit token e versoes |
+| `POST` | `/api/run/submit` | Submete inputs para validacao autoritativa |
+| `GET` | `/api/run/:runId/replay` | Devolve dados de replay de uma run validada |
+| `POST` | `/api/auth/register` | Cria conta com senha e email |
+| `POST` | `/api/auth/login` | Autentica com username ou email |
+| `POST` | `/api/auth/logout` | Encerra a sessao atual |
+| `GET` | `/api/auth/session` | Retorna a sessao autenticada atual |
+| `POST` | `/api/auth/verify-email` | Reenvia email de verificacao para a conta atual |
+| `GET` | `/api/auth/confirm` | Consome token de verificacao de email |
+| `GET` | `/api/leaderboard` | Retorna leaderboard arcade, ranked ou institutional |
+| `GET` | `/api/leaderboard/me` | Retorna a posicao da run informada |
+| `GET` | `/api/player/:playerId` | Retorna perfil publico da conta |
+| `GET` | `/api/player/:playerId/runs` | Retorna historico da conta |
+| `POST` | `/api/follow` | Segue uma conta autenticada |
+| `DELETE` | `/api/follow` | Deixa de seguir uma conta |
+| `GET` | `/api/following` | Lista contas seguidas |
+| `GET` | `/api/followed` | Lista seguidores |
 
 ---
 
-## Contratos
+## `POST /api/run/start`
 
-### `POST /api/run/start`
+Cria uma run pendente com os parametros autoritativos da simulacao.
 
-Cria uma run pendente e retorna os parametros autoritativos da simulacao.
+Observacoes:
 
-**Request (opcional):**
+- body e pequeno e passa por limite de 4 KB
+- a run nasce com `engineVersion` e `leaderboardVersion`
+- o submit token volta em texto cru apenas para o cliente atual
+
+### Request
 
 ```json
 {
   "clientInfo": {
-    "platform": "string",
-    "build": "string"
+    "platform": "web",
+    "build": "local"
   }
 }
 ```
 
-**Response 200:**
+### Response 200
 
 ```json
 {
   "runId": "uuid",
   "seed": "string",
-  "engineVersion": "string",
+  "engineVersion": "2026.04.0",
+  "leaderboardVersion": "2026.04.0",
   "tickRate": 60,
   "config": {
     "tickRate": 60,
@@ -50,127 +60,242 @@ Cria uma run pendente e retorna os parametros autoritativos da simulacao.
     "worldHeight": 1280,
     "playerLives": 3
   },
-  "submitToken": "uuid",
+  "submitToken": "opaque-token",
   "startedAt": "ISO-8601"
 }
 ```
 
 ---
 
-### `POST /api/run/submit`
+## `POST /api/run/submit`
 
-Submete inputs + dados do jogador. O servidor reexecuta a run e valida o resultado.
+Submete o input log. O servidor reexecuta a run usando a engine referenciada em
+`run.engine_version`.
 
-**Request:**
+Observacoes:
+
+- body passa por limite de 2 MB
+- runs autenticadas ignoram nome vindo do cliente
+- runs anonimas exigem `anonymousProfile`
+- a resposta diferencia rank arcade, rank ranked e rank institucional
+
+### Request
 
 ```json
 {
   "runId": "uuid",
-  "submitToken": "uuid",
+  "submitToken": "opaque-token",
   "finalTick": 1234,
-  "inputs": [{ "tick": 0, "buttons": 0 }],
-  "playerId": "uuid | null",
-  "playerInfo": {
-    "name": "string",
-    "course": "engenharia-computacao | engenharia-producao | engenharia-eletrica | sistemas-informacao",
-    "email": "string | null"
+  "inputs": [
+    { "tick": 0, "buttons": 0 },
+    { "tick": 1, "buttons": 8 }
+  ],
+  "anonymousProfile": {
+    "name": "Lucas",
+    "course": "sistemas-informacao"
   },
   "clientSummary": {
     "score": 1234,
-    "durationMs": 65432,
-    "reason": "death | finished | timeout"
+    "durationMs": 20000,
+    "reason": "death"
   }
 }
 ```
 
-**Response 200 (falha de validacao):**
-
-```json
-{ "success": false, "validated": false }
-```
-
-**Response 200 (sucesso):**
+### Response 200
 
 ```json
 {
   "success": true,
   "validated": true,
   "result": {
+    "runId": "uuid",
     "score": 1234,
-    "rank": 12,
-    "bestScore": 4500,
-    "newBest": false,
+    "arcadeRank": 12,
+    "rankedRank": 4,
+    "institutionalRank": 2,
+    "bestRankedScore": 1300,
     "reason": "death",
-    "durationTicks": 1250,
-    "verified": false,
-    "playerId": "uuid"
+    "durationTicks": 1200,
+    "verified": true,
+    "leaderboardKind": "authenticated",
+    "playerId": "uuid-or-null"
   }
 }
 ```
 
-**Erros comuns:**
+### Falha de validacao
 
-- `400` — runId invalido ou run ja submetida
-- `403` — submitToken invalido
+```json
+{
+  "success": false,
+  "validated": false
+}
+```
 
 ---
 
-### `GET /api/run/:runId/replay`
+## `GET /api/run/:runId/replay`
 
-Retorna o input log de uma run validada.
+Retorna os dados suficientes para reconstruir o replay.
 
-**Response 200:**
+### Response 200
 
 ```json
 {
   "runId": "uuid",
   "seed": "string",
-  "engineVersion": "string",
-  "config": { "tickRate": 60, "worldWidth": 720, "worldHeight": 1280, "playerLives": 3 },
+  "engineVersion": "2026.04.0",
+  "config": {
+    "tickRate": 60,
+    "worldWidth": 720,
+    "worldHeight": 1280,
+    "playerLives": 3
+  },
   "inputs": [{ "tick": 0, "buttons": 0 }],
   "finalTick": 1234,
   "score": 1234,
   "endReason": "death",
-  "playerName": "string | null",
-  "course": "string | null"
+  "playerName": "string-or-null",
+  "course": "string-or-null"
 }
 ```
 
 ---
+
+## Auth
+
+### `POST /api/auth/register`
+
+Cria conta, senha, email principal, sessao e envia verificacao.
+
+### Request
+
+```json
+{
+  "username": "lucas",
+  "course": "sistemas-informacao",
+  "email": "lucas@ufop.edu.br",
+  "password": "senha-forte"
+}
+```
+
+### Response 200
+
+```json
+{
+  "authenticated": true,
+  "player": {
+    "id": "uuid",
+    "username": "lucas",
+    "course": "sistemas-informacao",
+    "email": "lucas@ufop.edu.br",
+    "emailVerified": false,
+    "institutional": false
+  }
+}
+```
+
+### `POST /api/auth/login`
+
+### Request
+
+```json
+{
+  "login": "lucas",
+  "password": "senha-forte"
+}
+```
+
+Tambem aceita email no campo `login`.
+
+### `POST /api/auth/logout`
+
+Response:
+
+```json
+{
+  "authenticated": false
+}
+```
+
+### `GET /api/auth/session`
+
+Response:
+
+```json
+{
+  "authenticated": true,
+  "player": {
+    "id": "uuid",
+    "username": "lucas",
+    "course": "sistemas-informacao",
+    "email": "lucas@ufop.edu.br",
+    "emailVerified": true,
+    "institutional": true
+  }
+}
+```
 
 ### `POST /api/auth/verify-email`
 
-Solicita verificacao de email institucional.
+Reenvia o email de verificacao da conta autenticada atual.
 
-**Request:**
-
-```json
-{ "playerId": "uuid", "email": "fulano@ufop.edu.br" }
-```
-
-**Response 200:**
+### Response 200
 
 ```json
-{ "sent": true }
+{
+  "sent": true
+}
 ```
 
----
+ou
+
+```json
+{
+  "sent": false,
+  "alreadyVerified": true
+}
+```
 
 ### `GET /api/auth/confirm?token=...`
 
-Confirma magic link. Retorna redirect (200/302) para a pagina de confirmacao.
+Consome o token e redireciona:
+
+- sucesso: `/me?verified=true`
+- falha: `/auth?verified=false`
 
 ---
 
-### `GET /api/leaderboard?mode=geral|verificado&page=1`
+## `GET /api/leaderboard`
 
-**Response 200 (geral):**
+Query params:
+
+- `mode=arcade|ranked|institutional`
+- `page=1`
+- `version=<leaderboard-version>`
+
+### Response 200
 
 ```json
 {
-  "mode": "geral",
-  "individual": [
-    { "rank": 1, "playerId": "uuid", "name": "string", "course": "string", "score": 999, "verified": false, "runId": "uuid | null" }
+  "mode": "arcade",
+  "version": "2026.04.0",
+  "availableVersions": ["2026.04.0"],
+  "entries": [
+    {
+      "rank": 1,
+      "playerId": "uuid-or-null",
+      "name": "Lucas",
+      "course": "sistemas-informacao",
+      "score": 999,
+      "verified": true,
+      "institutional": true,
+      "runId": "uuid",
+      "engineVersion": "2026.04.0",
+      "leaderboardVersion": "2026.04.0",
+      "leaderboardKind": "authenticated"
+    }
   ],
   "total": 100,
   "page": 1,
@@ -178,118 +303,127 @@ Confirma magic link. Retorna redirect (200/302) para a pagina de confirmacao.
 }
 ```
 
-**Response 200 (verificado):**
-
-```json
-{
-  "mode": "verificado",
-  "individual": [
-    { "rank": 1, "playerId": "uuid", "name": "string", "course": "string", "score": 999, "verified": true, "runId": "uuid | null" }
-  ],
-  "courses": [
-    { "course": "engenharia-computacao", "top": [{ "rank": 1, "playerId": "uuid", "name": "string", "score": 999, "verified": true, "runId": "uuid | null" }] }
-  ],
-  "total": 100,
-  "page": 1,
-  "perPage": 50
-}
-```
-
 ---
 
-### `GET /api/leaderboard/me?runId=uuid`
+## `GET /api/leaderboard/me?runId=...`
+
+### Response 200
 
 ```json
 {
-  "name": "string",
-  "course": "string",
-  "score": 123,
-  "bestScore": 456,
-  "verified": false,
-  "rankGeral": 40,
-  "rankVerificado": null,
   "runId": "uuid",
-  "playerId": "uuid"
+  "playerId": "uuid-or-null",
+  "arcadeRank": 40,
+  "rankedRank": 10,
+  "institutionalRank": 3
 }
 ```
 
 ---
 
-### `GET /api/player/:playerId`
+## `GET /api/player/:playerId`
+
+Perfil publico da conta autenticada.
+
+### Response 200
 
 ```json
 {
   "id": "uuid",
-  "name": "string",
-  "course": "string",
-  "verified": false,
+  "name": "Lucas",
+  "course": "sistemas-informacao",
+  "email": null,
+  "emailVerified": true,
+  "institutional": true,
   "bestScore": 999,
   "avgScore": 420,
   "totalPlaytimeSecs": 1234,
   "playCount": 12,
-  "rankGeral": 25,
+  "rankRanked": 4,
+  "rankInstitutional": 2,
   "followerCount": 3,
   "isFollowing": false
 }
 ```
 
+Observacao:
+
+- `email` so e exposto quando o perfil carregado e o da propria sessao
+
 ---
 
-### `GET /api/player/:playerId/runs?page=1`
+## `GET /api/player/:playerId/runs?page=1`
+
+### Response 200
 
 ```json
 {
   "runs": [
-    { "id": "uuid", "score": 120, "durationSecs": 45, "endReason": "death", "finishedAt": "ISO-8601" }
+    {
+      "id": "uuid",
+      "score": 120,
+      "durationSecs": 45,
+      "endReason": "death",
+      "finishedAt": "ISO-8601",
+      "engineVersion": "2026.04.0",
+      "leaderboardVersion": "2026.04.0",
+      "leaderboardKind": "authenticated"
+    }
   ],
   "total": 40,
   "page": 1,
-  "perPage": 50
+  "perPage": 20
 }
 ```
 
 ---
 
+## Social
+
 ### `POST /api/follow`
 
 ```json
-{ "followerId": "uuid", "followedId": "uuid" }
-```
-
-Response:
-
-```json
-{ "following": true }
+{
+  "followedId": "uuid"
+}
 ```
 
 ### `DELETE /api/follow`
 
 ```json
-{ "followerId": "uuid", "followedId": "uuid" }
+{
+  "followedId": "uuid"
+}
 ```
 
-Response:
-
-```json
-{ "following": false }
-```
-
----
-
-### `GET /api/following?followerId=uuid`
+### `GET /api/following`
 
 ```json
 {
   "following": [
     {
-      "rank": 1,
       "playerId": "uuid",
-      "name": "string",
-      "course": "string",
+      "name": "Lucas",
       "score": 999,
-      "verified": true,
-      "runId": "uuid | null",
+      "leaderboardKind": "authenticated",
       "followedAt": "ISO-8601"
+    }
+  ]
+}
+```
+
+### `GET /api/followed`
+
+```json
+{
+  "followers": [
+    {
+      "playerId": "uuid",
+      "name": "Lucas",
+      "score": 999,
+      "leaderboardKind": "authenticated",
+      "followedAt": "ISO-8601",
+      "isFollowing": true
     }
   ]
 }

@@ -19,6 +19,9 @@
 │  GET  /api/leaderboard                     │
 │  GET  /api/leaderboard/me                  │
 │  GET  /api/run/:id/replay                  │
+│  POST /api/auth/register                   │
+│  POST /api/auth/login                      │
+│  POST /api/auth/verify-email               │
 │                                            │
 │  ┌────────────────┐  ┌──────────────────┐  │
 │  │   Services     │  │   Anti-Abuse     │  │
@@ -32,9 +35,14 @@
 │   Cloudflare D1    │
 │   (SQLite edge)    │
 │                    │
-│  players           │
-│  runs              │
-│  run_input_chunks  │
+│  accounts                  │
+│  account_credentials       │
+│  account_emails            │
+│  auth_sessions             │
+│  email_verification_tokens │
+│  runs                      │
+│  run_input_chunks          │
+│  account_follows           │
 └────────────────────┘
 ```
 
@@ -92,3 +100,22 @@ npm run db:d1:apply:remote
 ```
 
 Bindings e configuracoes ficam em `wrangler.jsonc`.
+
+---
+
+## Variaveis de ambiente
+
+Para auth e email, o deploy precisa expor:
+
+```text
+APP_BASE_URL
+RESEND_API_KEY
+RESEND_FROM_EMAIL
+```
+
+Observacoes:
+
+- `APP_BASE_URL` e usada para gerar o link absoluto de confirmacao
+- `RESEND_API_KEY` autentica o envio no Resend
+- `RESEND_FROM_EMAIL` define o remetente
+- em desenvolvimento, a camada de email faz fallback para log se as variaveis nao estiverem presentes

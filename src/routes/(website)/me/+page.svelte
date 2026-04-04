@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { onMount } from 'svelte';
   import Button from '$lib/components/Button.svelte';
   import PageSection from '$lib/components/PageSection.svelte';
   import Panel from '$lib/components/Panel.svelte';
@@ -7,9 +8,10 @@
   import RunHistoryTable from '$lib/components/RunHistoryTable.svelte';
   import StatusChip from '$lib/components/StatusChip.svelte';
   import { COURSE_LABELS } from '$lib/constants';
-  import type { PlayerProfile, PaginatedRuns } from '$lib/types';
+  import { fetchAuthSession } from '$lib/client/auth';
+  import type { AuthPlayer, PlayerProfile, PaginatedRuns } from '$lib/types';
 
-  let playerId = $state<string | null>(null);
+  let authPlayer = $state<AuthPlayer | null>(null);
   let profile = $state<PlayerProfile | null>(null);
   let loading = $state(true);
   let errorMsg = $state('');
@@ -20,13 +22,21 @@
   let runsPage = $state(1);
 
   async function loadProfile() {
-    if (!playerId) { loading = false; return; }
     loading = true;
     errorMsg = '';
     try {
-      const res = await fetch(`/api/player/${playerId}`);
+      const session = await fetchAuthSession();
+      authPlayer = session.player;
+      if (!session.player) {
+        profile = null;
+        return;
+      }
+
+      localStorage.setItem('vj_player_id', session.player.id);
+      const res = await fetch(`/api/player/${session.player.id}`);
       if (!res.ok) throw new Error(`Erro ${res.status}`);
       profile = await res.json() as PlayerProfile;
+      await loadRuns(session.player.id, runsPage);
     } catch (err) {
       errorMsg = err instanceof Error ? err.message : 'Falha inesperada';
     } finally {
@@ -34,12 +44,12 @@
     }
   }
 
-  async function loadRuns() {
+  async function loadRuns(playerId = authPlayer?.id, page = runsPage) {
     if (!playerId) return;
     runsLoading = true;
     runsError = '';
     try {
-      const res = await fetch(`/api/player/${playerId}/runs?page=${runsPage}`);
+      const res = await fetch(`/api/player/${playerId}/runs?page=${page}`);
       if (!res.ok) throw new Error(`Erro ${res.status}`);
       runs = await res.json() as PaginatedRuns;
     } catch (err) {
@@ -58,45 +68,39 @@
   }
 
   const stats = $derived(profile ? [
-    { value: `#${profile.rankGeral}`,                                 label: 'Rank geral'  },
-    { value: profile.bestScore.toLocaleString('pt-BR'),               label: 'Melhor score' },
-    { value: Math.round(profile.avgScore).toLocaleString('pt-BR'),    label: 'Score médio'  },
-    { value: fmtDuration(profile.totalPlaytimeSecs),                  label: 'Tempo total'  },
-    { value: String(profile.playCount),                               label: 'Partidas'     },
+    { value: profile.rankRanked ? `#${profile.rankRanked}` : '—',          label: 'Rank rankeado' },
+    { value: profile.rankInstitutional ? `#${profile.rankInstitutional}` : '—', label: 'Rank institucional' },
+    { value: profile.bestScore.toLocaleString('pt-BR'),                    label: 'Melhor score' },
+    { value: Math.round(profile.avgScore).toLocaleString('pt-BR'),         label: 'Score medio' },
+    { value: fmtDuration(profile.totalPlaytimeSecs),                       label: 'Tempo total' },
+    { value: String(profile.playCount),                                    label: 'Partidas' }
   ] : []);
 
-  $effect(() => {
-    playerId = localStorage.getItem('vj_player_id');
-    loadProfile();
-    loadRuns();
-  });
-
-  $effect(() => {
-    void runsPage;
-    loadRuns();
+  onMount(() => {
+    void loadProfile();
   });
 </script>
 
 <svelte:head>
-  <title>Meu perfil — Visão Júnior</title>
+  <title>Minha conta — Visão Júnior</title>
 </svelte:head>
 
 <PageSection>
   <SectionHeading
-    eyebrow="Meu perfil"
-    title="Seu resultado na campanha."
-    description="Seu último score registrado e posição no ranking."
+    eyebrow="Minha conta"
+    title="Seu perfil autenticado"
+    description="Seu nome único, seu histórico de partidas e sua posição nos placares autenticados."
   />
 
   {#if loading}
-    <Panel><p class="muted">Carregando perfil…</p></Panel>
+    <Panel><p class="muted">Carregando conta…</p></Panel>
   {:else if errorMsg}
     <Panel variant="error"><p class="danger">{errorMsg}</p></Panel>
-  {:else if !playerId || !profile}
+  {:else if !authPlayer || !profile}
     <Panel>
       <div class="empty-state">
-        <p>Você ainda não jogou ou não salvou um score.</p>
-        <Button href="/play">Jogar agora →</Button>
+        <p>Você ainda não está autenticado.</p>
+        <Button href="/auth">Entrar ou criar conta</Button>
       </div>
     </Panel>
   {:else}
@@ -106,28 +110,24 @@
         <p class="course">
           {COURSE_LABELS[profile.course as keyof typeof COURSE_LABELS] ?? profile.course}
         </p>
-        {#if profile.verified}
-          <StatusChip variant="verified">Institucional UFOP</StatusChip>
+        <StatusChip variant="verified">Conta autenticada</StatusChip>
+        {#if profile.institutional}
+          <StatusChip variant="verified">UFOP verificado</StatusChip>
         {/if}
       </div>
+
+      <p class="email-line">{profile.email ?? authPlayer.email ?? 'Sem email'}</p>
 
       <StatGrid {stats} />
 
       <div class="actions">
-        <Button href="/following" variant="secondary">📌 Seguindo</Button>
-        <Button href="/followed" variant="secondary">👥 Seguidores</Button>
-        <Button href="/player/{playerId}" variant="secondary">🌐 Perfil público</Button>
+        <Button href="/following" variant="secondary">Seguindo</Button>
+        <Button href="/followed" variant="secondary">Seguidores</Button>
+        <Button href={`/player/${authPlayer.id}`} variant="secondary">Perfil público</Button>
+        {#if !profile.emailVerified}
+          <Button href="/auth" variant="secondary">Verificar email</Button>
+        {/if}
       </div>
-
-      {#if !profile.verified}
-        <div class="upsell">
-          <p>
-            <strong>Quer aparecer no ranking institucional?</strong>
-            Jogue com seu e-mail <code>@ufop.edu.br</code> para competir no ranking da UFOP.
-          </p>
-          <Button href="/play">Jogar e verificar e-mail</Button>
-        </div>
-      {/if}
     </Panel>
 
     <Panel>
@@ -137,14 +137,17 @@
         page={runsPage}
         loading={runsLoading}
         error={runsError}
-        onPageChange={(p) => runsPage = p}
+        onPageChange={(p) => {
+          runsPage = p;
+          void loadRuns(authPlayer?.id, p);
+        }}
       />
     </Panel>
   {/if}
 </PageSection>
 
 <style>
-  .muted  { color: var(--color-muted); }
+  .muted { color: var(--color-muted); }
   .danger { color: var(--color-danger); }
 
   .empty-state {
@@ -153,11 +156,6 @@
     align-items: center;
     justify-content: space-between;
     gap: var(--space-md);
-  }
-
-  .empty-state p,
-  .upsell p {
-    margin: 0;
   }
 
   .profile-name {
@@ -172,7 +170,11 @@
     margin-top: var(--space-xs);
   }
 
-  .course { color: var(--color-muted); margin: 0; }
+  .course,
+  .email-line {
+    color: var(--color-muted);
+    margin: 0;
+  }
 
   .actions {
     display: flex;
@@ -180,16 +182,6 @@
     flex-wrap: wrap;
     margin-top: var(--space-md);
   }
-
-  .upsell {
-    margin-top: var(--space-md);
-    display: grid;
-    gap: var(--space-md);
-    border-radius: var(--radius);
-    background: var(--color-surface-alt);
-    padding: var(--space-md);
-  }
-  .upsell code { color: var(--color-brand); }
 
   .section-title { margin: 0 0 var(--space-md); }
 </style>

@@ -39,6 +39,7 @@ export async function createRunService(
 	const run = await RunRepository.create(db, {
 		seed,
 		engine_version: engine.engineVersion,
+		leaderboard_version: engine.leaderboardVersion,
 		tick_rate: TICK_RATE,
 		config_json: JSON.stringify(DEFAULT_CONFIG),
 		submit_token_hash: submitTokenHash,
@@ -49,6 +50,7 @@ export async function createRunService(
 		runId: run.id,
 		seed,
 		engineVersion: engine.engineVersion,
+		leaderboardVersion: engine.leaderboardVersion,
 		tickRate: TICK_RATE,
 		config: DEFAULT_CONFIG,
 		submitToken,

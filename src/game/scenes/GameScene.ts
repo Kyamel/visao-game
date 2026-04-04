@@ -207,6 +207,7 @@ export class GameScene extends Phaser.Scene {
           runId: `offline-${seed}`,
           seed,
           engineVersion: currentEngine.engineVersion,
+          leaderboardVersion: currentEngine.leaderboardVersion,
           tickRate: TICK_RATE,
           config: { tickRate: TICK_RATE, worldWidth: WORLD_W, worldHeight: WORLD_H, playerLives: PLAYER_LIVES },
           submitToken: '',

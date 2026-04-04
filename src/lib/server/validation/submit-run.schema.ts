@@ -13,11 +13,13 @@ export const submitRunSchema = z.object({
 	submitToken: z.uuid(),
 	finalTick: z.number().int().min(0).max(MAX_TICKS),
 	inputs: z.array(inputFrameSchema).max(MAX_TICKS),
-	playerInfo: z.object({
-		name: z.string().min(1).max(64),
-		course: z.enum(COURSES),
-		email: z.email().nullable().optional()
-	}),
+	anonymousProfile: z
+		.object({
+			name: z.string().min(1).max(64),
+			course: z.enum(COURSES)
+		})
+		.nullable()
+		.optional(),
 	clientSummary: z.object({
 		score: z.number().int().min(0),
 		durationMs: z.number().int().min(0),

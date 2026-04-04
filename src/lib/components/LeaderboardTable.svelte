@@ -22,6 +22,12 @@
   }>();
 
   const totalPages = $derived(perPage > 0 ? Math.ceil(total / perPage) : 1);
+
+  function statusLabel(row: TableRow) {
+    if (row.leaderboardKind === 'anonymous') return 'Run anonima';
+    if (row.institutional) return 'Conta UFOP';
+    return 'Conta';
+  }
 </script>
 
 <Panel>
@@ -32,7 +38,7 @@
         <h2>{title}</h2>
       </div>
       {#if total > 0}
-        <p class="total">{total.toLocaleString('pt-BR')} jogadores</p>
+        <p class="total">{total.toLocaleString('pt-BR')} resultados</p>
       {/if}
     </div>
 
@@ -48,47 +54,33 @@
               <th>Curso</th>
               <th>Status</th>
               <th>Pontuação</th>
+              <th>Versão</th>
               <th></th>
             </tr>
           </thead>
           <tbody>
-            {#each rows as row (row.rank)}
+            {#each rows as row (row.runId)}
               <tr>
                 <td><span class="rank-badge">{row.rank}</span></td>
                 <td>
-                  <div class="player-cell">
-                    {#if row.publicIdentity?.avatarUrl}
-                      <img class="avatar"
-                           src={row.publicIdentity.avatarUrl}
-                           alt={row.publicIdentity.name ?? row.playerName} />
-                    {/if}
-                    <div>
-                      {#if row.playerId}
-                        <a href={resolve(`/player/${row.playerId}`)} class="player-link">
-                          <strong>{row.publicIdentity?.name ?? row.playerName}</strong>
-                        </a>
-                      {:else}
-                        <strong>{row.publicIdentity?.name ?? row.playerName}</strong>
-                      {/if}
-                      {#if row.publicIdentity?.email}
-                        <small class="email">{row.publicIdentity.email}</small>
-                      {/if}
-                    </div>
-                  </div>
+                  {#if row.playerId}
+                    <a href={resolve(`/player/${row.playerId}`)} class="player-link">
+                      <strong>{row.playerName}</strong>
+                    </a>
+                  {:else}
+                    <strong>{row.playerName}</strong>
+                  {/if}
                 </td>
                 <td class="muted sm">{row.course}</td>
                 <td>
-                  {#if row.verifiedInstitutionalEmail}
-                    <StatusChip variant="verified">Institucional</StatusChip>
-                  {:else}
-                    <StatusChip>Aberto</StatusChip>
-                  {/if}
+                  <StatusChip variant={row.institutional ? 'verified' : 'default'}>
+                    {statusLabel(row)}
+                  </StatusChip>
                 </td>
                 <td><strong>{row.score.toLocaleString('pt-BR')}</strong></td>
+                <td class="muted sm">{row.leaderboardVersion}</td>
                 <td>
-                  {#if row.runId}
-                    <a href={resolve(`/replay/${row.runId}`)} class="replay-link" title="Ver replay">▶</a>
-                  {/if}
+                  <a href={resolve(`/replay/${row.runId}`)} class="replay-link" title="Ver replay">▶</a>
                 </td>
               </tr>
             {/each}
@@ -140,21 +132,6 @@
   th { color: var(--color-muted); font-size: var(--text-sm); }
   td.muted { color: var(--color-muted); }
   td.sm { font-size: var(--text-sm); }
-
-  .player-cell { display: flex; align-items: center; gap: var(--space-sm); }
-
-  .avatar {
-    width: 42px; height: 42px;
-    border-radius: 50%;
-    background: var(--color-surface-alt);
-    border: 2px solid var(--color-brand-alpha-22);
-  }
-
-  .email {
-    display: block;
-    color: var(--color-muted);
-    font-size: var(--text-xs);
-  }
 
   .player-link { color: inherit; text-decoration: none; }
   .player-link:hover strong {

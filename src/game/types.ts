@@ -12,6 +12,7 @@ export interface StartRunResponse {
   runId: string;
   seed: string;
   engineVersion: string;
+  leaderboardVersion: string;
   tickRate: number;
   config: EngineConfig;
   submitToken: string;
@@ -41,11 +42,10 @@ export interface SubmitRunPayload {
   submitToken: string;
   finalTick: number;
   inputs: InputFrame[];
-  playerInfo: {
+  anonymousProfile?: {
     name: string;
     course: string;
-    email?: string | null;
-  };
+  } | null;
   clientSummary: {
     score: number;
     durationMs: number;
@@ -58,14 +58,17 @@ export interface SubmitRunResponse {
   success: boolean;
   validated: boolean;
   result?: {
+    runId: string;
     score: number;
-    rank: number;
-    bestScore: number;
-    newBest: boolean;
+    arcadeRank: number | null;
+    rankedRank: number | null;
+    institutionalRank: number | null;
+    bestRankedScore: number | null;
     reason: string;
     durationTicks: number;
     verified: boolean;
-    playerId: string;
+    leaderboardKind: 'anonymous' | 'authenticated';
+    playerId: string | null;
   };
 }
 

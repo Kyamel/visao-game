@@ -1,110 +1,168 @@
 import type { Db } from '$lib/server/db/client';
-import { players, runs } from '$lib/server/db/schema';
-import type { InferSelectModel } from 'drizzle-orm';
-import { gt, and, eq, like, desc, inArray } from 'drizzle-orm';
+import { accounts, accountEmails, runs } from '$lib/server/db/schema';
+import { and, desc, eq, inArray, isNotNull } from 'drizzle-orm';
 
-export type Player = InferSelectModel<typeof players>;
-export type PlayerWithRunMeta = Player & {
-	bestRunId: string | null;
-	bestRunEngineVersion: string | null;
+type BaseRun = {
+	runId: string;
+	playerId: string | null;
+	name: string;
+	course: string;
+	score: number;
+	engineVersion: string;
+	leaderboardVersion: string;
+	finishedAt: string | null;
+	identityKind: 'anonymous' | 'authenticated';
 };
 
-const isUfop = and(eq(players.email_verified, true), like(players.email, '%@ufop.edu.br'));
+export type RankedEntry = BaseRun & {
+	verified: boolean;
+	institutional: boolean;
+};
 
-/**
- * Para uma lista de jogadores, busca o run_id da melhor run validada de cada um.
- * Usa 2 queries no total (independente do tamanho da lista) — sem N+1.
- */
-async function withBestRunIds(db: Db, list: Player[]): Promise<PlayerWithRunMeta[]> {
-	if (list.length === 0) return [];
+function sortLeaderboardEntries<T extends { score: number; finishedAt: string | null }>(entries: T[]): T[] {
+	return [...entries].sort((a, b) => {
+		if (b.score !== a.score) return b.score - a.score;
+		return (a.finishedAt ?? '').localeCompare(b.finishedAt ?? '');
+	});
+}
 
-	const ids = list.map((p) => p.id);
+async function getPrimaryEmailMap(db: Db, accountIds: string[]) {
+	if (accountIds.length === 0) return new Map<string, { verified: boolean; institutional: boolean }>();
 
-	// Busca todas as runs validadas dos jogadores, ordenadas por score desc.
-	// A primeira ocorrência de cada player_id é a melhor run.
-	const validatedRuns = await db
+	const rows = await db
+		.select()
+		.from(accountEmails)
+		.where(and(inArray(accountEmails.account_id, accountIds), eq(accountEmails.is_primary, true)));
+
+	return new Map(
+		rows.map((row) => [
+			row.account_id,
+			{
+				verified: row.is_verified,
+				institutional: row.is_verified && row.email_normalized.endsWith('@ufop.edu.br')
+			}
+		])
+	);
+}
+
+async function getAuthenticatedBestRuns(db: Db, leaderboardVersion?: string): Promise<RankedEntry[]> {
+	const where = [
+		eq(runs.status, 'validated'),
+		eq(runs.identity_kind, 'authenticated'),
+		isNotNull(runs.account_id)
+	];
+	if (leaderboardVersion) where.push(eq(runs.leaderboard_version, leaderboardVersion));
+
+	const rows = await db
 		.select()
 		.from(runs)
-		.where(and(inArray(runs.player_id, ids), eq(runs.status, 'validated')))
-		.orderBy(desc(runs.official_score));
+		.where(and(...where))
+		.orderBy(desc(runs.official_score), desc(runs.finished_at));
 
-	const bestRunByPlayer = new Map<string, { id: string; engineVersion: string | null }>();
-	for (const r of validatedRuns) {
-		if (r.player_id && !bestRunByPlayer.has(r.player_id)) {
-			bestRunByPlayer.set(r.player_id, {
-				id: r.id,
-				engineVersion: r.engine_version
-			});
-		}
+	const bestRuns = new Map<string, BaseRun>();
+	for (const row of rows) {
+		if (!row.account_id || bestRuns.has(row.account_id) || row.official_score == null) continue;
+		bestRuns.set(row.account_id, {
+			runId: row.id,
+			playerId: row.account_id,
+			name: row.leaderboard_name ?? 'Conta',
+			course: row.leaderboard_course ?? 'desconhecido',
+			score: row.official_score,
+			engineVersion: row.engine_version,
+			leaderboardVersion: row.leaderboard_version,
+			finishedAt: row.finished_at,
+			identityKind: 'authenticated'
+		});
 	}
 
-	return list.map((p) => ({
-		...p,
-		bestRunId: bestRunByPlayer.get(p.id)?.id ?? null,
-		bestRunEngineVersion: bestRunByPlayer.get(p.id)?.engineVersion ?? null
-	}));
+	const hydrated = sortLeaderboardEntries(Array.from(bestRuns.values()));
+	const emailMap = await getPrimaryEmailMap(
+		db,
+		hydrated.map((entry) => entry.playerId!).filter(Boolean)
+	);
+
+	return hydrated.map((entry) => {
+		const emailState = entry.playerId ? emailMap.get(entry.playerId) : undefined;
+		return {
+			...entry,
+			verified: emailState?.verified ?? false,
+			institutional: emailState?.institutional ?? false
+		};
+	});
+}
+
+async function getAnonymousRuns(db: Db, leaderboardVersion?: string): Promise<RankedEntry[]> {
+	const where = [eq(runs.status, 'validated'), eq(runs.identity_kind, 'anonymous')];
+	if (leaderboardVersion) where.push(eq(runs.leaderboard_version, leaderboardVersion));
+
+	const rows = await db
+		.select()
+		.from(runs)
+		.where(and(...where))
+		.orderBy(desc(runs.official_score), desc(runs.finished_at));
+
+	return rows
+		.filter((row) => row.official_score != null)
+		.map((row) => ({
+			runId: row.id,
+			playerId: null,
+			name: row.leaderboard_name ?? 'Anonimo',
+			course: row.leaderboard_course ?? 'desconhecido',
+			score: row.official_score ?? 0,
+			engineVersion: row.engine_version,
+			leaderboardVersion: row.leaderboard_version,
+			finishedAt: row.finished_at,
+			identityKind: 'anonymous' as const,
+			verified: false,
+			institutional: false
+		}));
 }
 
 export const RankingRepository = {
-	async countAboveScore(db: Db, score: number): Promise<number> {
-		return db.$count(players, gt(players.best_score, score));
+	async getArcadeEntries(db: Db, leaderboardVersion?: string): Promise<RankedEntry[]> {
+		const [anonymousRuns, authenticatedRuns] = await Promise.all([
+			getAnonymousRuns(db, leaderboardVersion),
+			getAuthenticatedBestRuns(db, leaderboardVersion)
+		]);
+
+		return sortLeaderboardEntries([...anonymousRuns, ...authenticatedRuns]);
 	},
 
-	async countVerifiedAboveScore(db: Db, score: number): Promise<number> {
-		return db.$count(players, and(isUfop, gt(players.best_score, score)));
+	async getRankedEntries(db: Db, leaderboardVersion?: string): Promise<RankedEntry[]> {
+		return getAuthenticatedBestRuns(db, leaderboardVersion);
 	},
 
-	async countGeral(db: Db): Promise<number> {
-		return db.$count(players);
+	async getInstitutionalEntries(db: Db, leaderboardVersion?: string): Promise<RankedEntry[]> {
+		const ranked = await getAuthenticatedBestRuns(db, leaderboardVersion);
+		return ranked.filter((entry) => entry.institutional);
 	},
 
-	async countVerified(db: Db): Promise<number> {
-		return db.$count(players, isUfop);
-	},
-
-	async getTopGeral(db: Db, limit = 50, offset = 0): Promise<PlayerWithRunMeta[]> {
-		const top = await db
-			.select()
-			.from(players)
-			.orderBy(desc(players.best_score))
-			.limit(limit)
-			.offset(offset);
-		return withBestRunIds(db, top);
-	},
-
-	async getTopVerified(db: Db, limit = 50, offset = 0): Promise<PlayerWithRunMeta[]> {
-		const top = await db
-			.select()
-			.from(players)
-			.where(isUfop)
-			.orderBy(desc(players.best_score))
-			.limit(limit)
-			.offset(offset);
-		return withBestRunIds(db, top);
-	},
-
-	async getTopVerifiedByCourse(db: Db, course: string, limit = 5): Promise<PlayerWithRunMeta[]> {
-		const top = await db
-			.select()
-			.from(players)
-			.where(and(isUfop, eq(players.course, course)))
-			.orderBy(desc(players.best_score))
-			.limit(limit);
-		return withBestRunIds(db, top);
-	},
-
-	async getTopByIds(db: Db, ids: string[], limit = 50): Promise<PlayerWithRunMeta[]> {
+	async getTopByIds(db: Db, ids: string[], leaderboardVersion?: string): Promise<RankedEntry[]> {
 		if (ids.length === 0) return [];
-		const top = await db
-			.select()
-			.from(players)
-			.where(inArray(players.id, ids))
-			.orderBy(desc(players.best_score))
-			.limit(limit);
-		return withBestRunIds(db, top);
+		const ranked = await getAuthenticatedBestRuns(db, leaderboardVersion);
+		return ranked.filter((entry) => entry.playerId && ids.includes(entry.playerId));
 	},
 
-	async getRankGeral(db: Db, score: number): Promise<number> {
-		return (await db.$count(players, gt(players.best_score, score))) + 1;
+	async getRankForPlayer(db: Db, playerId: string, leaderboardVersion?: string): Promise<number | null> {
+		const ranked = await this.getRankedEntries(db, leaderboardVersion);
+		const index = ranked.findIndex((entry) => entry.playerId === playerId);
+		return index >= 0 ? index + 1 : null;
+	},
+
+	async getArcadeRankForRun(db: Db, runId: string, leaderboardVersion?: string): Promise<number | null> {
+		const arcade = await this.getArcadeEntries(db, leaderboardVersion);
+		const index = arcade.findIndex((entry) => entry.runId === runId);
+		return index >= 0 ? index + 1 : null;
+	},
+
+	async getInstitutionalRankForPlayer(db: Db, playerId: string, leaderboardVersion?: string): Promise<number | null> {
+		const institutional = await this.getInstitutionalEntries(db, leaderboardVersion);
+		const index = institutional.findIndex((entry) => entry.playerId === playerId);
+		return index >= 0 ? index + 1 : null;
+	},
+
+	async getPublicPlayerCount(db: Db): Promise<number> {
+		const count = await db.$count(accounts);
+		return count;
 	}
 };

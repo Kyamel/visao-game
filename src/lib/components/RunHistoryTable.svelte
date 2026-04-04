@@ -1,5 +1,6 @@
 <script lang="ts">
   import Pagination from './Pagination.svelte';
+  import StatusChip from './StatusChip.svelte';
   import type { PaginatedRuns } from '$lib/types';
 
   let { runs, page, loading, error, onPageChange }: {
@@ -26,7 +27,7 @@
     });
   }
 
-  const totalPages = $derived(runs ? Math.ceil(runs.total / 50) : 1);
+  const totalPages = $derived(runs ? Math.ceil(runs.total / 20) : 1);
 </script>
 
 {#if loading}
@@ -43,8 +44,9 @@
           <th>#</th>
           <th>Score</th>
           <th>Duração</th>
+          <th>Tipo</th>
           <th>Fim</th>
-          <th>Engine</th>
+          <th>Versão</th>
           <th>Data</th>
           <th></th>
         </tr>
@@ -52,11 +54,16 @@
       <tbody>
         {#each runs.runs as run, i (run.id)}
           <tr>
-            <td class="muted">{(page - 1) * 50 + i + 1}</td>
+            <td class="muted">{(page - 1) * 20 + i + 1}</td>
             <td><strong>{run.score.toLocaleString('pt-BR')}</strong></td>
             <td class="muted">{fmtDuration(run.durationSecs)}</td>
+            <td>
+              <StatusChip variant={run.leaderboardKind === 'authenticated' ? 'verified' : 'default'}>
+                {run.leaderboardKind === 'authenticated' ? 'Conta' : 'Anonima'}
+              </StatusChip>
+            </td>
             <td class="muted sm">{run.endReason}</td>
-            <td class="muted sm">{run.engineVersion}</td>
+            <td class="muted sm">{run.leaderboardVersion}</td>
             <td class="muted sm">{fmtDate(run.finishedAt)}</td>
             <td>
               <a href="/replay/{run.id}" class="replay-link" title="Ver replay">▶</a>

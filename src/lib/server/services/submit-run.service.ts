@@ -1,9 +1,8 @@
 import { error } from '@sveltejs/kit';
 import type { Db } from '$lib/server/db/client';
 import { resolveEngineDefinition } from '$lib/engine/registry';
-import { PlayerRepository } from '../repositories/player-repository';
-import { RunRepository } from '../repositories/run-repository';
 import { RankingRepository } from '../repositories/ranking-repository';
+import { RunRepository, type Run } from '../repositories/run-repository';
 import { hashIp, hashToken } from '../antiabuse/fingerprint';
 import { checkScoreSanity } from '../antiabuse/score-rules';
 import { compareClaimToSimulation, validateRun } from '../engine/validator';
@@ -12,6 +11,7 @@ import type { SubmitRunInput } from '../validation/submit-run.schema';
 import type { SubmitRunResponse } from '../dto/run.dto';
 import type { EngineDefinition } from '$lib/engine/registry';
 import type { EngineConfig } from '../engine/types';
+import type { CurrentPlayer } from '../auth/current-player';
 
 const MAX_SUBMITS_PER_MINUTE = 20;
 
@@ -24,13 +24,68 @@ function buildRunContext(runId: string, seed: string, config: EngineConfig, engi
 	} as const;
 }
 
+async function buildSubmitResponse(db: Db, run: Run): Promise<SubmitRunResponse> {
+	const arcadeRank = await RankingRepository.getArcadeRankForRun(db, run.id, run.leaderboard_version);
+
+	if (run.identity_kind === 'authenticated' && run.account_id) {
+		const rankedRank = await RankingRepository.getRankForPlayer(
+			db,
+			run.account_id,
+			run.leaderboard_version
+		);
+		const institutionalRank = await RankingRepository.getInstitutionalRankForPlayer(
+			db,
+			run.account_id,
+			run.leaderboard_version
+		);
+		const rankedEntries = await RankingRepository.getRankedEntries(db, run.leaderboard_version);
+		const rankedEntry = rankedEntries.find((entry) => entry.playerId === run.account_id);
+
+		return {
+			success: true,
+			validated: true,
+			result: {
+				runId: run.id,
+				score: run.official_score ?? 0,
+				arcadeRank,
+				rankedRank,
+				institutionalRank,
+				bestRankedScore: rankedEntry?.score ?? null,
+				reason: run.end_reason ?? 'death',
+				durationTicks: run.final_tick ?? 0,
+				verified: rankedEntry?.verified ?? false,
+				leaderboardKind: 'authenticated',
+				playerId: run.account_id
+			}
+		};
+	}
+
+	return {
+		success: true,
+		validated: true,
+		result: {
+			runId: run.id,
+			score: run.official_score ?? 0,
+			arcadeRank,
+			rankedRank: null,
+			institutionalRank: null,
+			bestRankedScore: null,
+			reason: run.end_reason ?? 'death',
+			durationTicks: run.final_tick ?? 0,
+			verified: false,
+			leaderboardKind: 'anonymous',
+			playerId: null
+		}
+	};
+}
+
 export async function submitRunService(
 	db: Db,
 	input: SubmitRunInput,
-	trustedPlayerId: string | null,
+	player: CurrentPlayer | null,
 	meta: { ip: string }
 ): Promise<SubmitRunResponse> {
-	const { runId, submitToken, finalTick, inputs, playerInfo, clientSummary } = input;
+	const { runId, submitToken, finalTick, inputs, anonymousProfile, clientSummary } = input;
 	const startedAt = performance.now();
 
 	const claim = {
@@ -42,16 +97,16 @@ export async function submitRunService(
 
 	logRunValidation({
 		runId,
-			event: 'run_submit_received',
-			claim,
-			inputs: summarizeInputs(inputs),
-			player: {
-				playerId: trustedPlayerId,
-				name: playerInfo.name,
-				course: playerInfo.course,
-				emailPresent: Boolean(playerInfo.email)
-			}
-		});
+		event: 'run_submit_received',
+		claim,
+		inputs: summarizeInputs(inputs),
+		player: {
+			playerId: player?.id ?? null,
+			name: player?.username ?? anonymousProfile?.name,
+			course: player?.course ?? anonymousProfile?.course,
+			emailPresent: Boolean(player?.email)
+		}
+	});
 
 	const run = await RunRepository.findById(db, runId);
 	if (!run) throw error(400, 'Invalid runId');
@@ -106,12 +161,7 @@ export async function submitRunService(
 
 	const config = JSON.parse(run.config_json) as EngineConfig;
 	const validationStartedAt = performance.now();
-
-	const validation = validateRun(
-		buildRunContext(runId, run.seed, config, engine),
-		inputs,
-		finalTick
-	);
+	const validation = validateRun(buildRunContext(runId, run.seed, config, engine), inputs, finalTick);
 	const validationMs = performance.now() - validationStartedAt;
 
 	if (!validation.valid) {
@@ -148,87 +198,50 @@ export async function submitRunService(
 		return { success: false, validated: false };
 	}
 
-	const officialScore = validation.result.score;
-	const officialFinalTick = validation.result.finalTick;
-	const endReason = validation.result.reason;
+	const identity =
+		player != null
+			? {
+					accountId: player.id,
+					identityKind: 'authenticated' as const,
+					leaderboardName: player.username,
+					leaderboardCourse: player.course
+				}
+			: anonymousProfile
+				? {
+						accountId: null,
+						identityKind: 'anonymous' as const,
+						leaderboardName: anonymousProfile.name.trim(),
+						leaderboardCourse: anonymousProfile.course
+					}
+				: null;
 
-	// Resolve jogador — prioridade: email > playerId cookie > criar novo
-	const { name, course, email } = playerInfo;
-	let playerId: string;
-	let previousBestScore = 0;
-
-	if (email) {
-		const existing = await PlayerRepository.findByEmail(db, email);
-		if (existing) {
-			playerId = existing.id;
-			previousBestScore = existing.best_score;
-			await PlayerRepository.updateProfile(db, playerId, name, course);
-		} else {
-			const player = await PlayerRepository.create(db, { name, course, email });
-			playerId = player.id;
-		}
-	} else if (trustedPlayerId) {
-		const existing = await PlayerRepository.findById(db, trustedPlayerId);
-		if (existing) {
-			playerId = existing.id;
-			previousBestScore = existing.best_score;
-			await PlayerRepository.updateProfile(db, playerId, name, course);
-		} else {
-			const player = await PlayerRepository.create(db, { name, course });
-			playerId = player.id;
-		}
-	} else {
-		const player = await PlayerRepository.create(db, { name, course });
-		playerId = player.id;
+	if (!identity || !identity.leaderboardName) {
+		throw error(400, 'Anonymous runs require a display name and course.');
 	}
 
 	await RunRepository.saveInputChunk(db, runId, inputs);
 	const finalizedRun = await RunRepository.finalizeValidatedIfPending(db, runId, {
-		player_id: playerId,
-		official_score: officialScore,
-		official_duration_ticks: officialFinalTick,
+		account_id: identity.accountId,
+		identity_kind: identity.identityKind,
+		leaderboard_name: identity.leaderboardName,
+		leaderboard_course: identity.leaderboardCourse,
+		official_score: validation.result.score,
+		official_duration_ticks: validation.result.finalTick,
 		client_score: clientSummary.score,
 		client_duration_ms: clientSummary.durationMs,
-		end_reason: endReason,
-		final_tick: officialFinalTick,
-		final_state_hash: validation.result.hash
+		end_reason: validation.result.reason,
+		final_tick: validation.result.finalTick,
+		final_state_hash: validation.result.hash,
+		input_count: inputs.length
 	});
 
 	if (!finalizedRun) {
 		const existingRun = await RunRepository.findById(db, runId);
-		if (
-			existingRun?.status === 'validated' &&
-			existingRun.final_state_hash === validation.result.hash &&
-			existingRun.player_id
-		) {
-			const player = await PlayerRepository.findById(db, existingRun.player_id);
-			if (!player) throw error(500, 'Player not found');
-			const rank = (await RankingRepository.countAboveScore(db, player.best_score)) + 1;
-			return {
-				success: true,
-				validated: true,
-				result: {
-					score: existingRun.official_score ?? officialScore,
-					rank,
-					bestScore: player.best_score,
-					newBest: false,
-					reason: existingRun.end_reason ?? endReason,
-					durationTicks: existingRun.final_tick ?? officialFinalTick,
-					verified: player.email_verified,
-					playerId: player.id
-				}
-			};
+		if (existingRun?.status === 'validated' && existingRun.final_state_hash === validation.result.hash) {
+			return buildSubmitResponse(db, existingRun);
 		}
 		return { success: false, validated: false };
 	}
-
-	const player = await PlayerRepository.recordValidatedRun(db, playerId, officialScore);
-	if (!player) throw error(500, 'Player not found');
-
-	const newBest = officialScore > previousBestScore;
-	const finalBest = player.best_score;
-
-	const rank = (await RankingRepository.countAboveScore(db, finalBest)) + 1;
 
 	logRunValidation({
 		runId,
@@ -240,25 +253,12 @@ export async function submitRunService(
 		validationMs,
 		totalMs: performance.now() - startedAt,
 		player: {
-			playerId,
-			name,
-			course,
-			emailPresent: Boolean(email)
+			playerId: identity.accountId,
+			name: identity.leaderboardName,
+			course: identity.leaderboardCourse,
+			emailPresent: Boolean(player?.email)
 		}
 	});
 
-	return {
-		success: true,
-		validated: true,
-		result: {
-			score: officialScore,
-			rank,
-			bestScore: finalBest,
-			newBest,
-			reason: endReason,
-			durationTicks: officialFinalTick,
-			verified: player.email_verified,
-			playerId
-		}
-	};
+	return buildSubmitResponse(db, finalizedRun);
 }

@@ -1,8 +1,11 @@
 <script lang="ts">
+  import { onMount } from 'svelte';
   import Button from '$lib/components/Button.svelte';
   import { COURSE_LABELS, COURSES, type Course } from '$lib/constants';
+  import { fetchAuthSession } from '$lib/client/auth';
   import { submitRun } from '../../game/api/runClient';
   import type { GameOverData, SubmitRunResponse } from '../../game/types';
+  import type { AuthPlayer } from '$lib/types';
 
   let {
     data,
@@ -14,15 +17,14 @@
     onrestart: () => void;
   } = $props();
 
-  function loadStoredPlayer(): { name: string; course: Course; email: string } {
+  function loadStoredPlayer(): { name: string; course: Course } {
     try {
       const stored = localStorage.getItem('vj_last_player');
       if (stored) {
-        const parsed = JSON.parse(stored) as { name?: string; course?: Course; email?: string };
+        const parsed = JSON.parse(stored) as { name?: string; course?: Course };
         return {
           name: parsed.name ?? '',
-          course: parsed.course && COURSES.includes(parsed.course) ? parsed.course : COURSES[0],
-          email: parsed.email ?? ''
+          course: parsed.course && COURSES.includes(parsed.course) ? parsed.course : COURSES[0]
         };
       }
     } catch (err) {
@@ -31,70 +33,72 @@
 
     return {
       name: '',
-      course: COURSES[0],
-      email: ''
+      course: COURSES[0]
     };
   }
 
   const storedPlayer = loadStoredPlayer();
 
+  let authPlayer = $state<AuthPlayer | null>(null);
+  let authLoading = $state(true);
   let playerName = $state(storedPlayer.name);
   let playerCourse = $state<Course>(storedPlayer.course);
-  let playerEmail = $state(storedPlayer.email);
   let formError = $state('');
   let saveError = $state('');
-  let verifyError = $state('');
   let isSaving = $state(false);
-  let isVerifying = $state(false);
-  let verifySent = $state(false);
   let submitResult = $state<SubmitRunResponse['result'] | null>(null);
-  let resolvedPlayerId = $state<string | null>(null);
-  let verifyEmail = $state(storedPlayer.email);
-  let isInvalidRun = $state(false);
+  const isInvalidRun = $derived(data.invalidRun === true);
 
-  const verifyVisible = $derived(
-    !!submitResult && !submitResult.verified && !!playerEmail.trim() && !verifySent
-  );
-
-  $effect(() => {
-    isInvalidRun = data.invalidRun === true;
+  onMount(() => {
+    void fetchAuthSession()
+      .then((session) => {
+        authPlayer = session.player;
+        if (session.player) {
+          localStorage.setItem('vj_player_id', session.player.id);
+        }
+      })
+      .catch((err) => {
+        console.warn('Nao foi possivel carregar a sessao atual.', err);
+      })
+      .finally(() => {
+        authLoading = false;
+      });
   });
 
   async function handleSubmit() {
-    const name = playerName.trim();
-    const email = playerEmail.trim();
-
     formError = '';
     saveError = '';
 
-    if (!name) {
-      formError = 'Digite seu nome.';
-      return;
-    }
+    if (!authPlayer) {
+      const name = playerName.trim();
 
-    if (!playerCourse) {
-      formError = 'Selecione seu curso.';
-      return;
+      if (!name) {
+        formError = 'Digite seu nome.';
+        return;
+      }
+
+      if (!playerCourse) {
+        formError = 'Selecione seu curso.';
+        return;
+      }
+
+      localStorage.setItem('vj_last_player', JSON.stringify({ name, course: playerCourse }));
     }
 
     isSaving = true;
 
     try {
-      localStorage.setItem(
-        'vj_last_player',
-        JSON.stringify({ name, course: playerCourse, email })
-      );
-      localStorage.setItem(
-        'vj_last_run',
-        JSON.stringify({ runId: data.runId, playerName: name, course: playerCourse })
-      );
-
       const result = await submitRun({
         runId: data.runId,
         submitToken: data.submitToken,
         finalTick: data.finalTick,
         inputs: data.inputs,
-        playerInfo: { name, course: playerCourse, email: email || null },
+        anonymousProfile: authPlayer
+          ? null
+          : {
+              name: playerName.trim(),
+              course: playerCourse
+            },
         clientSummary: {
           score: data.score,
           durationMs: data.duration * 1000,
@@ -103,56 +107,18 @@
       });
 
       if (!result.success || !result.validated || !result.result) {
-        saveError = 'Score não aceito pelo servidor.';
+        saveError = 'Score nao aceito pelo servidor.';
         return;
       }
 
       submitResult = result.result;
-      resolvedPlayerId = result.result.playerId;
-      verifyEmail = email;
-      localStorage.setItem('vj_player_id', result.result.playerId);
+      if (result.result.playerId) {
+        localStorage.setItem('vj_player_id', result.result.playerId);
+      }
     } catch (error) {
       saveError = error instanceof Error ? error.message : 'Falha inesperada ao salvar.';
     } finally {
       isSaving = false;
-    }
-  }
-
-  async function handleVerify() {
-    if (!resolvedPlayerId) return;
-
-    const email = verifyEmail.trim();
-    verifyError = '';
-
-    if (!email) {
-      verifyError = 'Digite um e-mail para verificação.';
-      return;
-    }
-
-    isVerifying = true;
-
-    try {
-      const response = await fetch('/api/auth/verify-email', {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ playerId: resolvedPlayerId, email })
-      });
-
-      if (!response.ok) {
-        const errJson = (await response.json().catch((err) => {
-          console.warn('Nao foi possivel ler a resposta de verificacao.', err);
-          return {};
-        })) as { message?: string };
-        verifyError = errJson.message ?? 'Erro ao enviar.';
-        return;
-      }
-
-      verifySent = true;
-    } catch (err) {
-      console.error('Falha ao solicitar verificacao de email.', err);
-      verifyError = 'Falha de rede.';
-    } finally {
-      isVerifying = false;
     }
   }
 </script>
@@ -164,7 +130,7 @@
     <p class="meta">Pontos · {data.duration}s</p>
 
     {#if isPersonalBest}
-      <div class="badge">Novo recorde pessoal</div>
+      <div class="badge">Novo recorde local</div>
     {/if}
 
     <hr />
@@ -172,44 +138,50 @@
     {#if isInvalidRun}
       <div class="form-section">
         <p class="section-title">Run invalida</p>
-        <p class="error">
-          Debugger ativo — score não será enviado ao leaderboard.
-        </p>
+        <p class="error">Debugger ativo, score nao sera enviado ao leaderboard.</p>
       </div>
     {:else if !submitResult}
       <div class="form-section">
         <p class="section-title">Salvar score</p>
 
-        <label>
-          <span>Nome</span>
-          <input
-            type="text"
-            maxlength="24"
-            placeholder="Seu nome"
-            bind:value={playerName}
-            onkeydown={(event) => event.key === 'Enter' && void handleSubmit()}
-          />
-        </label>
+        {#if authLoading}
+          <p class="meta-copy">Verificando sessao…</p>
+        {:else if authPlayer}
+          <div class="account-box">
+            <strong>{authPlayer.username}</strong>
+            <p>{COURSE_LABELS[authPlayer.course] ?? authPlayer.course}</p>
+            <p class="meta-copy">
+              Esta run entrara no arcade e tambem no leaderboard rankeado.
+            </p>
+          </div>
+        {:else}
+          <div class="anonymous-fields">
+            <label>
+              <span>Nome da run</span>
+              <input
+                type="text"
+                maxlength="24"
+                placeholder="Seu nome"
+                bind:value={playerName}
+                onkeydown={(event) => event.key === 'Enter' && void handleSubmit()}
+              />
+            </label>
 
-        <label>
-          <span>Curso</span>
-          <select bind:value={playerCourse}>
-            {#each COURSES as course (course)}
-              <option value={course}>{COURSE_LABELS[course]}</option>
-            {/each}
-          </select>
-        </label>
+            <label>
+              <span>Curso</span>
+              <select bind:value={playerCourse}>
+                {#each COURSES as course (course)}
+                  <option value={course}>{COURSE_LABELS[course]}</option>
+                {/each}
+              </select>
+            </label>
 
-        <label>
-          <span>E-mail</span>
-          <small>(opcional — para ranking UFOP)</small>
-          <input
-            type="email"
-            placeholder="voce@exemplo.com"
-            bind:value={playerEmail}
-            onkeydown={(event) => event.key === 'Enter' && void handleSubmit()}
-          />
-        </label>
+            <div class="anonymous-copy">
+              <p>Sem login, seu score entra apenas no leaderboard arcade como uma run anonima.</p>
+              <Button href="/auth" variant="secondary">Criar conta / entrar</Button>
+            </div>
+          </div>
+        {/if}
 
         {#if formError}
           <p class="error">{formError}</p>
@@ -219,49 +191,51 @@
           <p class="error">{saveError}</p>
         {/if}
 
-        <Button size="xl" onclick={handleSubmit} disabled={isSaving}>
+        <Button size="xl" onclick={handleSubmit} disabled={isSaving || authLoading}>
           {isSaving ? 'Salvando score...' : 'Salvar score'}
         </Button>
       </div>
     {:else}
       <div class="result-section">
-        {#if submitResult.rank != null}
-          <div class="rank">#{submitResult.rank}</div>
-          <p class="rank-label">Posição no ranking geral</p>
-        {/if}
+        <div class="result-badges">
+          <div class="rank">
+            {submitResult.arcadeRank ? `#${submitResult.arcadeRank}` : '—'}
+          </div>
+          <p class="rank-label">Posicao no arcade</p>
+        </div>
 
-        {#if verifyVisible}
-          <div class="verify-card">
-            <p class="verify-title">Entrar no ranking UFOP</p>
-            <p class="verify-copy">
-              Verifique um e-mail <strong>@ufop.edu.br</strong> para o ranking institucional.
+        {#if submitResult.leaderboardKind === 'authenticated'}
+          <div class="summary-card">
+            <p>
+              Melhor rankeado:
+              <strong>{submitResult.bestRankedScore?.toLocaleString('pt-BR') ?? '—'}</strong>
             </p>
-            <input
-              type="email"
-              placeholder="voce@ufop.edu.br"
-              bind:value={verifyEmail}
-              onkeydown={(event) => event.key === 'Enter' && void handleVerify()}
-            />
-            {#if verifyError}
-              <p class="error">{verifyError}</p>
+            <p>
+              Posicao rankeada:
+              <strong>{submitResult.rankedRank ? `#${submitResult.rankedRank}` : '—'}</strong>
+            </p>
+            <p>
+              Posicao institucional:
+              <strong>{submitResult.institutionalRank ? `#${submitResult.institutionalRank}` : '—'}</strong>
+            </p>
+            {#if !submitResult.verified}
+              <p class="meta-copy">
+                Confirme seu email na sua conta para liberar o selo institucional quando aplicavel.
+              </p>
             {/if}
-            <Button variant="secondary" onclick={handleVerify} disabled={isVerifying}>
-              {isVerifying ? 'Enviando...' : 'Enviar link de verificação'}
-            </Button>
           </div>
         {/if}
 
-        {#if verifySent}
-          <p class="success">Link enviado! Verifique seu e-mail.</p>
-        {/if}
-
-        <Button href="/leaderboard" size="xl">Ver leaderboard</Button>
+        <div class="actions">
+          <Button href="/leaderboard" size="xl">Ver leaderboard</Button>
+          {#if submitResult.playerId}
+            <Button href="/me" variant="secondary">Minha conta</Button>
+          {/if}
+        </div>
       </div>
     {/if}
 
-    <hr />
-
-    <Button variant="secondary" size="xl" onclick={onrestart}>Jogar de novo</Button>
+    <button class="restart-link" onclick={onrestart}>Jogar de novo</button>
   </div>
 </div>
 
@@ -269,180 +243,120 @@
   .overlay {
     position: absolute;
     inset: 0;
-    display: flex;
-    align-items: flex-start;
-    justify-content: center;
-    padding: clamp(20px, 4vh, 40px) clamp(14px, 3vw, 24px);
-    background: rgba(4, 10, 20, 0.58);
-    backdrop-filter: blur(3px);
-    z-index: 15;
+    display: grid;
+    place-items: center;
+    background: color-mix(in srgb, #040b14 78%, transparent);
+    padding: 20px;
   }
 
   .card {
     width: min(100%, 460px);
-    max-height: 100%;
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    -webkit-overflow-scrolling: touch;
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-    padding: 22px 18px;
+    display: grid;
+    gap: 16px;
+    padding: 24px;
     border-radius: 24px;
-    border: 1px solid var(--color-border);
-    background:
-      linear-gradient(180deg, rgba(8, 15, 26, 0.98), rgba(6, 12, 22, 0.98));
-    box-shadow:
-      0 24px 48px rgba(0, 0, 0, 0.45),
-      inset 0 1px 0 rgba(255, 255, 255, 0.04);
+    background: #0b1524;
+    color: #f4efe5;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    box-shadow: 0 24px 80px rgba(0, 0, 0, 0.45);
   }
 
   .eyebrow,
-  .section-title,
-  label span {
+  .meta,
+  .meta-copy,
+  .rank-label,
+  .anonymous-copy p {
     margin: 0;
-    font-size: 0.75rem;
-    font-weight: 800;
-    letter-spacing: 0.18em;
+    color: rgba(244, 239, 229, 0.72);
+  }
+
+  .eyebrow {
     text-transform: uppercase;
-    color: var(--color-brand);
+    letter-spacing: 0.12em;
+    font-size: 0.78rem;
   }
 
   .score {
-    font-size: clamp(2.75rem, 7vw, 4rem);
-    line-height: 0.95;
+    font-size: clamp(2.6rem, 8vw, 4.6rem);
+    line-height: 1;
     font-weight: 900;
-    color: #b8de6b;
-  }
-
-  .meta,
-  .rank-label,
-  .verify-copy,
-  label small {
-    margin: 0;
-    color: var(--color-on-dark-muted);
-  }
-
-  .meta {
-    margin-top: -4px;
-    font-size: 0.95rem;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
   }
 
   .badge {
-    align-self: flex-start;
-    padding: 7px 14px;
+    display: inline-flex;
+    width: fit-content;
+    padding: 8px 12px;
     border-radius: 999px;
-    border: 1px solid var(--color-brand-alpha-30);
-    background: var(--color-brand-alpha-12);
-    color: #b8de6b;
-    font-size: 0.85rem;
+    background: rgba(255, 201, 71, 0.16);
+    color: #ffd36a;
     font-weight: 700;
   }
 
-  hr {
-    width: 100%;
-    margin: 2px 0;
-    border: none;
-    border-top: 1px solid var(--color-border);
+  .form-section,
+  .result-section,
+  .summary-card {
+    display: grid;
+    gap: 12px;
   }
 
-  .form-section,
-  .result-section {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
+  .section-title,
+  .summary-card p {
+    margin: 0;
+  }
+
+  .account-box,
+  .anonymous-fields,
+  .anonymous-copy,
+  .summary-card {
+    display: grid;
+    gap: 8px;
+    padding: 14px;
+    border-radius: 16px;
+    background: rgba(255, 255, 255, 0.04);
+  }
+
+  .account-box p {
+    margin: 0;
   }
 
   label {
-    display: flex;
-    flex-direction: column;
+    display: grid;
     gap: 6px;
-  }
-
-  label small {
-    font-size: 0.8rem;
   }
 
   input,
   select {
-    width: 100%;
-    min-height: 52px;
-    padding: 0 16px;
-    border-radius: 16px;
-    border: 1px solid var(--color-white-alpha-8);
-    background: rgba(255, 255, 255, 0.04);
-    color: var(--color-text);
-    font-size: 1.05rem;
-    box-sizing: border-box;
-    outline: none;
-  }
-
-  select {
-    appearance: none;
-    background: #0d1624;
-  }
-
-  input::placeholder {
-    color: rgba(255, 255, 255, 0.32);
-  }
-
-  input:focus,
-  select:focus {
-    border-color: var(--color-brand-alpha-35);
-    box-shadow: 0 0 0 3px var(--color-brand-alpha-12);
+    min-height: 46px;
+    border-radius: 12px;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    background: rgba(255, 255, 255, 0.06);
+    color: inherit;
+    padding: 0 14px;
   }
 
   .error {
     margin: 0;
-    color: #ff8a8a;
-    font-size: 0.92rem;
+    color: #ff8f8f;
   }
 
-  .success {
-    margin: 0;
-    color: #b8de6b;
-    font-size: 0.95rem;
-    font-weight: 700;
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
   }
 
   .rank {
-    font-size: clamp(2rem, 6vw, 3rem);
-    line-height: 1;
+    font-size: 2rem;
     font-weight: 900;
-    color: #b8de6b;
   }
 
-  .rank-label {
-    text-transform: uppercase;
-    letter-spacing: 0.1em;
-    font-size: 0.82rem;
-  }
-
-  .verify-card {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-    padding: 14px;
-    border-radius: 18px;
-    background: var(--color-brand-alpha-5);
-    border: 1px solid var(--color-border);
-  }
-
-  .verify-title {
-    margin: 0;
-    font-size: 0.92rem;
-    font-weight: 800;
-    color: #b8de6b;
-  }
-
-  .verify-copy {
-    font-size: 0.9rem;
-    line-height: 1.45;
-  }
-
-  .verify-copy strong {
-    color: #b8de6b;
+  .restart-link {
+    justify-self: start;
+    border: none;
+    background: transparent;
+    color: #ffd36a;
+    font-weight: 700;
+    cursor: pointer;
+    padding: 0;
   }
 </style>

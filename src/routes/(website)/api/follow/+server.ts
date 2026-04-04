@@ -4,31 +4,28 @@ import { FollowRepository } from '$lib/server/repositories/follow-repository';
 import { PlayerRepository } from '$lib/server/repositories/player-repository';
 
 const schema = z.object({
-	followerId: z.uuid(),
 	followedId: z.uuid()
 });
 
 export async function POST({ request, locals }) {
+	if (!locals.player) throw error(401, 'Login necessario.');
 	const body = schema.safeParse(await request.json());
 	if (!body.success) throw error(400, 'Invalid input');
-	const { followerId, followedId } = body.data;
-	if (followerId === followedId) throw error(400, 'Cannot follow yourself');
+	const { followedId } = body.data;
+	if (locals.player.id === followedId) throw error(400, 'Cannot follow yourself');
 
-	const [follower, followed] = await Promise.all([
-		PlayerRepository.findById(locals.db, followerId),
-		PlayerRepository.findById(locals.db, followedId)
-	]);
-	if (!follower || !followed) throw error(404, 'Player not found');
+	const followed = await PlayerRepository.findById(locals.db, followedId);
+	if (!followed) throw error(404, 'Player not found');
 
-	await FollowRepository.follow(locals.db, followerId, followedId);
+	await FollowRepository.follow(locals.db, locals.player.id, followedId);
 	return json({ following: true });
 }
 
 export async function DELETE({ request, locals }) {
+	if (!locals.player) throw error(401, 'Login necessario.');
 	const body = schema.safeParse(await request.json());
 	if (!body.success) throw error(400, 'Invalid input');
-	const { followerId, followedId } = body.data;
 
-	await FollowRepository.unfollow(locals.db, followerId, followedId);
+	await FollowRepository.unfollow(locals.db, locals.player.id, body.data.followedId);
 	return json({ following: false });
 }

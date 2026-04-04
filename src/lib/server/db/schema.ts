@@ -1,78 +1,150 @@
-import { integer, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core';
+import { integer, sqliteTable, text, uniqueIndex, index } from 'drizzle-orm/sqlite-core';
 import { COURSES } from '$lib/constants';
 
 export { COURSES };
 export type Course = (typeof COURSES)[number];
 
-export const players = sqliteTable('players', {
-	id: text('id')
+const nowIso = () => new Date().toISOString();
+
+export const accounts = sqliteTable(
+	'accounts',
+	{
+		id: text('id')
+			.primaryKey()
+			.$defaultFn(() => crypto.randomUUID()),
+		username: text('username').notNull(),
+		username_lower: text('username_lower').notNull(),
+		course: text('course').notNull(),
+		created_at: text('created_at').notNull().$defaultFn(nowIso),
+		updated_at: text('updated_at').notNull().$defaultFn(nowIso)
+	},
+	(table) => ({
+		usernameLowerUnique: uniqueIndex('accounts_username_lower_unique').on(table.username_lower)
+	})
+);
+
+export const accountCredentials = sqliteTable('account_credentials', {
+	account_id: text('account_id')
 		.primaryKey()
-		.$defaultFn(() => crypto.randomUUID()),
-	name: text('name').notNull(),
-	course: text('course').notNull(),
-	email: text('email'),
-	email_verified: integer('email_verified', { mode: 'boolean' }).notNull().default(false),
-	email_verified_at: text('email_verified_at'),
-	best_score: integer('best_score').notNull().default(0),
-	play_count: integer('play_count').notNull().default(0),
-	created_at: text('created_at').notNull().$defaultFn(() => new Date().toISOString()),
-	updated_at: text('updated_at').notNull().$defaultFn(() => new Date().toISOString()),
+		.references(() => accounts.id),
+	password_hash: text('password_hash').notNull(),
+	created_at: text('created_at').notNull().$defaultFn(nowIso),
+	updated_at: text('updated_at').notNull().$defaultFn(nowIso)
 });
 
+export const accountEmails = sqliteTable(
+	'account_emails',
+	{
+		id: text('id')
+			.primaryKey()
+			.$defaultFn(() => crypto.randomUUID()),
+		account_id: text('account_id')
+			.notNull()
+			.references(() => accounts.id),
+		email: text('email').notNull(),
+		email_normalized: text('email_normalized').notNull(),
+		is_primary: integer('is_primary', { mode: 'boolean' }).notNull().default(true),
+		is_verified: integer('is_verified', { mode: 'boolean' }).notNull().default(false),
+		verified_at: text('verified_at'),
+		created_at: text('created_at').notNull().$defaultFn(nowIso),
+		updated_at: text('updated_at').notNull().$defaultFn(nowIso)
+	},
+	(table) => ({
+		emailNormalizedUnique: uniqueIndex('account_emails_email_normalized_unique').on(
+			table.email_normalized
+		),
+		accountIdIndex: index('account_emails_account_id_index').on(table.account_id)
+	})
+);
 
-// status: 'started' | 'submitted' | 'validated' | 'rejected'
-//
-// Fonte canônica da partida: seed + engine_version + config_json + inputs dos chunks.
-// Snapshots e final_state_hash são derivados, mas persistidos para replay rápido e auditoria.
+export const authSessions = sqliteTable(
+	'auth_sessions',
+	{
+		id: text('id')
+			.primaryKey()
+			.$defaultFn(() => crypto.randomUUID()),
+		account_id: text('account_id')
+			.notNull()
+			.references(() => accounts.id),
+		token_hash: text('token_hash').notNull(),
+		expires_at: text('expires_at').notNull(),
+		ip_hash: text('ip_hash'),
+		user_agent: text('user_agent'),
+		created_at: text('created_at').notNull().$defaultFn(nowIso),
+		last_seen_at: text('last_seen_at').notNull().$defaultFn(nowIso)
+	},
+	(table) => ({
+		tokenHashUnique: uniqueIndex('auth_sessions_token_hash_unique').on(table.token_hash),
+		accountIdIndex: index('auth_sessions_account_id_index').on(table.account_id)
+	})
+);
 
-export const runs = sqliteTable('runs', {
-	id: text('id')
-		.primaryKey()
-		.$defaultFn(() => crypto.randomUUID()),
-	player_id: text('player_id').references(() => players.id),
-	status: text('status').notNull().default('started'),
+export const emailVerificationTokens = sqliteTable(
+	'email_verification_tokens',
+	{
+		id: text('id')
+			.primaryKey()
+			.$defaultFn(() => crypto.randomUUID()),
+		account_email_id: text('account_email_id')
+			.notNull()
+			.references(() => accountEmails.id),
+		token_hash: text('token_hash').notNull(),
+		expires_at: text('expires_at').notNull(),
+		used_at: text('used_at'),
+		created_at: text('created_at').notNull().$defaultFn(nowIso)
+	},
+	(table) => ({
+		tokenHashUnique: uniqueIndex('email_verification_tokens_token_hash_unique').on(
+			table.token_hash
+		),
+		accountEmailIdIndex: index('email_verification_tokens_account_email_id_index').on(
+			table.account_email_id
+		)
+	})
+);
 
-	// parâmetros da simulação
-	seed: text('seed').notNull(),
-	engine_version: text('engine_version').notNull(),
-	tick_rate: integer('tick_rate').notNull().default(60),
-	config_json: text('config_json').notNull(),
-	submit_token_hash: text('submit_token_hash').notNull(),
-
-	// timestamps
-	started_at: text('started_at').notNull().$defaultFn(() => new Date().toISOString()),
-	submitted_at: text('submitted_at'),
-	finished_at: text('finished_at'),
-
-	// resultado oficial (calculado pelo servidor)
-	final_tick: integer('final_tick'),
-	official_score: integer('official_score'),
-	official_duration_ticks: integer('official_duration_ticks'),
-	end_reason: text('end_reason'),
-	final_state_hash: text('final_state_hash'),
-
-	// estado serializado (cache para replay rápido)
-	// JSON blob compactado: EngineSnapshot[] (1 snapshot por segundo ~= a cada 60 ticks)
-	state_snapshots_json: text('state_snapshots_json'),
-
-	// telemetria do cliente (sem autoridade)
-	client_score: integer('client_score'),
-	client_duration_ms: integer('client_duration_ms'),
-
-	// anti-cheat / validação
-	suspicion_flags: text('suspicion_flags'),
-	validation_error: text('validation_error'),
-
-	// metadados
-	input_mode: text('input_mode').notNull().default('full_submit'),
-	input_count: integer('input_count').notNull().default(0),
-	created_ip_hash: text('created_ip_hash'),
-	user_agent: text('user_agent'),
-});
-
-
-// Inputs particionados em chunks enviados durante (ou ao final de) cada partida.
-// A sequência completa de chunks é suficiente para re-simular a run do zero.
+export const runs = sqliteTable(
+	'runs',
+	{
+		id: text('id')
+			.primaryKey()
+			.$defaultFn(() => crypto.randomUUID()),
+		account_id: text('account_id').references(() => accounts.id),
+		status: text('status').notNull().default('started'),
+		identity_kind: text('identity_kind').notNull().default('anonymous'),
+		leaderboard_name: text('leaderboard_name'),
+		leaderboard_course: text('leaderboard_course'),
+		leaderboard_version: text('leaderboard_version').notNull(),
+		seed: text('seed').notNull(),
+		engine_version: text('engine_version').notNull(),
+		tick_rate: integer('tick_rate').notNull().default(60),
+		config_json: text('config_json').notNull(),
+		submit_token_hash: text('submit_token_hash').notNull(),
+		started_at: text('started_at').notNull().$defaultFn(nowIso),
+		submitted_at: text('submitted_at'),
+		finished_at: text('finished_at'),
+		final_tick: integer('final_tick'),
+		official_score: integer('official_score'),
+		official_duration_ticks: integer('official_duration_ticks'),
+		end_reason: text('end_reason'),
+		final_state_hash: text('final_state_hash'),
+		state_snapshots_json: text('state_snapshots_json'),
+		client_score: integer('client_score'),
+		client_duration_ms: integer('client_duration_ms'),
+		suspicion_flags: text('suspicion_flags'),
+		validation_error: text('validation_error'),
+		input_mode: text('input_mode').notNull().default('full_submit'),
+		input_count: integer('input_count').notNull().default(0),
+		created_ip_hash: text('created_ip_hash'),
+		user_agent: text('user_agent')
+	},
+	(table) => ({
+		accountIdIndex: index('runs_account_id_index').on(table.account_id),
+		statusScoreIndex: index('runs_status_score_index').on(table.status, table.official_score),
+		leaderboardVersionIndex: index('runs_leaderboard_version_index').on(table.leaderboard_version),
+		identityKindIndex: index('runs_identity_kind_index').on(table.identity_kind)
+	})
+);
 
 export const runInputChunks = sqliteTable(
 	'run_input_chunks',
@@ -87,10 +159,9 @@ export const runInputChunks = sqliteTable(
 		from_tick: integer('from_tick').notNull(),
 		to_tick: integer('to_tick').notNull(),
 		input_count: integer('input_count').notNull(),
-		// JSON com array de InputFrame: [{ tick, buttons }]
 		payload_json: text('payload_json').notNull(),
 		payload_hash: text('payload_hash'),
-		created_at: text('created_at').notNull().$defaultFn(() => new Date().toISOString()),
+		created_at: text('created_at').notNull().$defaultFn(nowIso)
 	},
 	(table) => ({
 		runChunkUnique: uniqueIndex('run_input_chunks_run_id_chunk_index_unique').on(
@@ -100,22 +171,24 @@ export const runInputChunks = sqliteTable(
 	})
 );
 
-export const follows = sqliteTable('follows', {
-	id: text('id').primaryKey().$defaultFn(() => crypto.randomUUID()),
-	follower_id: text('follower_id').notNull().references(() => players.id),
-	followed_id: text('followed_id').notNull().references(() => players.id),
-	created_at: text('created_at').notNull().$defaultFn(() => new Date().toISOString()),
-});
-
-export const emailVerificationTokens = sqliteTable('email_verification_tokens', {
-	id: text('id')
-		.primaryKey()
-		.$defaultFn(() => crypto.randomUUID()),
-	player_id: text('player_id')
-		.notNull()
-		.references(() => players.id),
-	email: text('email').notNull(),
-	token: text('token').notNull(),
-	expires_at: text('expires_at').notNull(),
-	used_at: text('used_at'),
-});
+export const accountFollows = sqliteTable(
+	'account_follows',
+	{
+		id: text('id')
+			.primaryKey()
+			.$defaultFn(() => crypto.randomUUID()),
+		follower_account_id: text('follower_account_id')
+			.notNull()
+			.references(() => accounts.id),
+		followed_account_id: text('followed_account_id')
+			.notNull()
+			.references(() => accounts.id),
+		created_at: text('created_at').notNull().$defaultFn(nowIso)
+	},
+	(table) => ({
+		pairUnique: uniqueIndex('account_follows_pair_unique').on(
+			table.follower_account_id,
+			table.followed_account_id
+		)
+	})
+);

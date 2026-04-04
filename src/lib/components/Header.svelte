@@ -1,13 +1,17 @@
 <script lang="ts">
+  import { onMount } from 'svelte';
   import { resolve } from '$app/paths';
   import Container from './Container.svelte';
+  import { fetchAuthSession, logout } from '$lib/client/auth';
+  import type { AuthPlayer } from '$lib/types';
 
   let { current = '/' } = $props<{ current?: string }>();
 
   const links: { href: string; label: string }[] = [
-    { href: resolve('/leaderboard'), label: 'Leaderboard' },
+    { href: resolve('/leaderboard'), label: 'Leaderboard' }
   ];
   let dropdownOpen = $state(false);
+  let authPlayer = $state<AuthPlayer | null>(null);
 
   function toggleDropdown() {
     dropdownOpen = !dropdownOpen;
@@ -16,6 +20,31 @@
   function closeDropdown() {
     dropdownOpen = false;
   }
+
+  async function handleLogout() {
+    try {
+      await logout();
+      localStorage.removeItem('vj_player_id');
+      authPlayer = null;
+      closeDropdown();
+      location.href = '/';
+    } catch (err) {
+      console.warn('Falha ao encerrar sessao.', err);
+    }
+  }
+
+  onMount(() => {
+    void fetchAuthSession()
+      .then((session) => {
+        authPlayer = session.player;
+        if (session.player) {
+          localStorage.setItem('vj_player_id', session.player.id);
+        }
+      })
+      .catch((err) => {
+        console.warn('Nao foi possivel carregar a sessao atual.', err);
+      });
+  });
 </script>
 
 <nav class="site-nav">
@@ -29,39 +58,40 @@
       <div class="nav-actions">
         <div class="nav-links">
           {#each links as link (link.href)}
-            <a
-              href={link.href}
-              class="nav-link"
-              class:nav-link--active={current === link.href}
-            >
+            <a href={link.href} class="nav-link" class:nav-link--active={current === link.href}>
               {link.label}
             </a>
           {/each}
+          {#if authPlayer}
+            <a href="/me" class="nav-link" class:nav-link--active={current === '/me'}>
+              Minha conta
+            </a>
+          {:else}
+            <a href="/auth" class="nav-link" class:nav-link--active={current === '/auth'}>
+              Entrar
+            </a>
+          {/if}
         </div>
 
         <div class="menu">
-          <button
-            class="menu-btn"
-            onclick={toggleDropdown}
-            aria-expanded={dropdownOpen}
-          >
-            Menu
+          <button class="menu-btn" onclick={toggleDropdown} aria-expanded={dropdownOpen}>
+            {authPlayer ? authPlayer.username : 'Menu'}
           </button>
 
           {#if dropdownOpen}
             <div class="menu-panel">
-              <a href="/" class="dropdown-item" onclick={closeDropdown}>
-                Início
-              </a>
-              <a href="/play" class="dropdown-item" onclick={closeDropdown}>
-                Jogar
-              </a>
-              <a href="/leaderboard" class="dropdown-item" onclick={closeDropdown}>
-                Leaderboard
-              </a>
-              <a href="/me" class="dropdown-item" onclick={closeDropdown}>
-                Meu Perfil
-              </a>
+              <a href="/" class="dropdown-item" onclick={closeDropdown}>Início</a>
+              <a href="/play" class="dropdown-item" onclick={closeDropdown}>Jogar</a>
+              <a href="/leaderboard" class="dropdown-item" onclick={closeDropdown}>Leaderboards</a>
+              {#if authPlayer}
+                <a href="/me" class="dropdown-item" onclick={closeDropdown}>Minha conta</a>
+                <a href={`/player/${authPlayer.id}`} class="dropdown-item" onclick={closeDropdown}>Perfil público</a>
+                <button type="button" class="dropdown-item dropdown-item--button" onclick={handleLogout}>
+                  Sair
+                </button>
+              {:else}
+                <a href="/auth" class="dropdown-item" onclick={closeDropdown}>Entrar ou criar conta</a>
+              {/if}
             </div>
 
             <button
@@ -173,7 +203,7 @@
     position: absolute;
     right: 0;
     top: calc(100% + 8px);
-    min-width: 180px;
+    min-width: 220px;
     background: var(--color-surface);
     border: 1px solid var(--color-border);
     border-radius: var(--radius);
@@ -184,11 +214,19 @@
 
   .dropdown-item {
     display: block;
+    width: 100%;
     padding: 10px 16px;
     font-size: 14px;
     color: var(--color-text);
     text-decoration: none;
+    text-align: left;
     transition: background var(--transition-fast), color var(--transition-fast);
+  }
+
+  .dropdown-item--button {
+    border: none;
+    background: transparent;
+    cursor: pointer;
   }
 
   .dropdown-item:hover {

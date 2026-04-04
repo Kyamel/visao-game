@@ -9,15 +9,15 @@
   import RunHistoryTable from '$lib/components/RunHistoryTable.svelte';
   import StatusChip from '$lib/components/StatusChip.svelte';
   import { COURSE_LABELS } from '$lib/constants';
-  import type { PlayerProfile, PaginatedRuns } from '$lib/types';
+  import { fetchAuthSession } from '$lib/client/auth';
+  import type { AuthPlayer, PlayerProfile, PaginatedRuns } from '$lib/types';
 
   interface ProfileWithFollow extends PlayerProfile {
     isFollowing: boolean;
   }
 
   let playerId = $state('');
-
-  let myPlayerId = $state<string | null>(null);
+  let authPlayer = $state<AuthPlayer | null>(null);
   let profile = $state<ProfileWithFollow | null>(null);
   let profileLoading = $state(true);
   let profileError = $state('');
@@ -29,14 +29,21 @@
 
   let followLoading = $state(false);
 
+  async function loadSession() {
+    const session = await fetchAuthSession();
+    authPlayer = session.player;
+    if (session.player) {
+      localStorage.setItem('vj_player_id', session.player.id);
+    }
+  }
+
   async function loadProfile() {
     profileLoading = true;
     profileError = '';
     profile = null;
-    const viewerId = myPlayerId ?? '';
     try {
-      const res = await fetch(`/api/player/${playerId}${viewerId ? `?viewerId=${viewerId}` : ''}`);
-      if (!res.ok) throw new Error(res.status === 404 ? 'Jogador não encontrado.' : `Erro ${res.status}`);
+      const res = await fetch(`/api/player/${playerId}`);
+      if (!res.ok) throw new Error(res.status === 404 ? 'Jogador nao encontrado.' : `Erro ${res.status}`);
       profile = await res.json() as ProfileWithFollow;
     } catch (err) {
       profileError = err instanceof Error ? err.message : 'Falha inesperada';
@@ -60,14 +67,14 @@
   }
 
   async function toggleFollow() {
-    if (!myPlayerId || !profile) return;
+    if (!authPlayer || !profile) return;
     followLoading = true;
     const method = profile.isFollowing ? 'DELETE' : 'POST';
     try {
       const res = await fetch('/api/follow', {
         method,
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ followerId: myPlayerId, followedId: playerId })
+        body: JSON.stringify({ followedId: playerId })
       });
       if (!res.ok) throw new Error(`Erro ${res.status}`);
       profile = {
@@ -92,12 +99,13 @@
   }
 
   const stats = $derived(profile ? [
-    { value: `#${profile.rankGeral}`,                                 label: 'Rank geral'   },
-    { value: profile.bestScore.toLocaleString('pt-BR'),               label: 'Melhor score' },
-    { value: Math.round(profile.avgScore).toLocaleString('pt-BR'),    label: 'Score médio'  },
-    { value: fmtDuration(profile.totalPlaytimeSecs),                  label: 'Tempo total'  },
-    { value: String(profile.playCount),                               label: 'Partidas'     },
-    { value: String(profile.followerCount),                           label: 'Seguidores'   },
+    { value: profile.rankRanked ? `#${profile.rankRanked}` : '—',                label: 'Rank rankeado' },
+    { value: profile.rankInstitutional ? `#${profile.rankInstitutional}` : '—',  label: 'Rank institucional' },
+    { value: profile.bestScore.toLocaleString('pt-BR'),                           label: 'Melhor score' },
+    { value: Math.round(profile.avgScore).toLocaleString('pt-BR'),                label: 'Score medio' },
+    { value: fmtDuration(profile.totalPlaytimeSecs),                              label: 'Tempo total' },
+    { value: String(profile.playCount),                                           label: 'Partidas' },
+    { value: String(profile.followerCount),                                       label: 'Seguidores' }
   ] : []);
 
   function handleRunsPageChange(p: number) {
@@ -106,7 +114,7 @@
   }
 
   onMount(() => {
-    myPlayerId = localStorage.getItem('vj_player_id');
+    void loadSession();
     const unsub = page.subscribe(($page) => {
       const nextId = $page.params.playerId ?? '';
       if (nextId === playerId) return;
@@ -127,7 +135,7 @@
   <SectionHeading
     eyebrow="Perfil do jogador"
     title="Perfil público"
-    description="Histórico de partidas, seguidores e melhor score dentro da campanha."
+    description="Melhor run autenticada, histórico de partidas e seguidores."
   />
 
   {#if profileLoading}
@@ -141,20 +149,21 @@
         <p class="course">
           {COURSE_LABELS[profile.course as keyof typeof COURSE_LABELS] ?? profile.course}
         </p>
-        {#if profile.verified}
-          <StatusChip variant="verified">Institucional UFOP</StatusChip>
+        <StatusChip variant="verified">Conta autenticada</StatusChip>
+        {#if profile.institutional}
+          <StatusChip variant="verified">UFOP</StatusChip>
         {/if}
       </div>
 
       <StatGrid {stats} />
 
-      {#if myPlayerId && myPlayerId === playerId}
+      {#if authPlayer && authPlayer.id === playerId}
         <div class="follow-links">
           <Button href="/followed" variant="secondary">Ver seguidores</Button>
         </div>
       {/if}
 
-      {#if myPlayerId && myPlayerId !== playerId}
+      {#if authPlayer && authPlayer.id !== playerId}
         <div class="follow-btn">
           <Button
             variant={profile.isFollowing ? 'secondary' : 'primary'}
@@ -181,7 +190,7 @@
 </PageSection>
 
 <style>
-  .muted  { color: var(--color-muted); }
+  .muted { color: var(--color-muted); }
   .danger { color: var(--color-danger); }
 
   .profile-name {
