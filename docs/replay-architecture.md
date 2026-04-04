@@ -78,8 +78,9 @@ Cada `EngineDefinition` possui:
 - `createReplaySession`
 - `simulate`
 
-Hoje o registry ainda aponta apenas para a engine atual, mas a interface ja
-esta pronta para congelar implementacoes antigas.
+Hoje o registry ja registra explicitamente a engine atual como `v1`, e a
+interface esta pronta para adicionar novas implementacoes sem sobrescrever as
+antigas.
 
 ---
 
@@ -87,9 +88,9 @@ esta pronta para congelar implementacoes antigas.
 
 Quando houver uma mudanca que quebre compatibilidade:
 
-1. mover a engine atual para um modulo versionado, por exemplo `v1`
-2. registrar `v1` no registry
-3. criar a nova implementacao como `v2`
+1. manter `v1` congelada
+2. criar a nova implementacao como `v2`
+3. registrar `v2` no registry
 4. fazer `/api/run/start` usar sempre a definicao mais recente
 5. fazer replay e validacao resolverem sempre pela `engine_version` da run
 

@@ -193,6 +193,12 @@ passo futuro desejado:
 - registrar `v2` quando houver quebra
 - validar replay e submit pela versao salva na run
 
+Estado atual:
+
+- a engine vigente ja foi extraida para `src/lib/engine/versions/v1`
+- o registry central agora registra explicitamente essa versao
+- novas engines devem entrar como modulos paralelos, sem sobrescrever `v1`
+
 ---
 
 ## Estrategia de futuro para congelar engines antigas

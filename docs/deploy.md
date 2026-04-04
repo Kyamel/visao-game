@@ -119,3 +119,18 @@ Observacoes:
 - `RESEND_API_KEY` autentica o envio no Resend
 - `RESEND_FROM_EMAIL` define o remetente
 - em desenvolvimento, a camada de email faz fallback para log se as variaveis nao estiverem presentes
+
+---
+
+## Desenvolvimento local
+
+O projeto nao usa mais `local.db` em dev.
+
+Agora o fluxo local esperado e:
+
+- `npm run dev` para rodar a app com o adapter Cloudflare
+- `wrangler d1 migrations apply visao-game-db --local` para preparar o D1 local
+- `createDb()` resolve o binding `D1` do proprio Wrangler, inclusive em desenvolvimento
+
+Isso elimina a divergencia entre um sqlite local paralelo e o D1 usado de verdade
+em preview e producao.

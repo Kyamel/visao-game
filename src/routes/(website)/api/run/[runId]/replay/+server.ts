@@ -7,7 +7,7 @@ import { EndReason } from '$lib/engine/types';
 import type { EngineConfig } from '$lib/engine/types';
 
 export const GET: RequestHandler = async ({ params, platform }) => {
-	const db = createDb(platform);
+	const db = await createDb(platform);
 	const { runId } = params;
 
 	const run = await RunRepository.findById(db, runId);

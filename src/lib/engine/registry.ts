@@ -1,37 +1,40 @@
-import { ENGINE_VERSION } from './constants';
-import { createReplaySession } from './replay';
-import { createEngineSession } from './session';
-import { simulate } from './core';
-import type { ReplaySession } from './replay';
-import type { EngineSession } from './session';
-import type { RunContext, InputFrame, SimulationResult } from './types';
+import { engineV1Definition } from './versions/v1';
+import type { EngineDefinition } from './definition';
 
-export type EngineDefinition = {
-  engineVersion: string;
-  leaderboardVersion: string;
-  displayName: string;
-  replaySupported: boolean;
-  createSession: (ctx: RunContext) => EngineSession;
-  createReplaySession: (ctx: RunContext, inputs: InputFrame[], finalTick: number) => ReplaySession;
-  simulate: (ctx: RunContext, inputs: InputFrame[], finalTick: number) => SimulationResult;
-};
+const registeredEngines = [engineV1Definition] as const;
+const CURRENT_ENGINE_VERSION = engineV1Definition.engineVersion;
 
-const currentEngine: EngineDefinition = {
-  engineVersion: ENGINE_VERSION,
-  leaderboardVersion: ENGINE_VERSION,
-  displayName: `Engine ${ENGINE_VERSION}`,
-  replaySupported: true,
-  createSession: (ctx) => createEngineSession(ctx),
-  createReplaySession: (ctx, inputs, finalTick) => createReplaySession(ctx, inputs, finalTick),
-  simulate: (ctx, inputs, finalTick) => simulate(ctx, inputs, finalTick)
-};
+function buildEngineMap(definitions: readonly EngineDefinition[]): Map<string, EngineDefinition> {
+	const map = new Map<string, EngineDefinition>();
 
-const engines = new Map<string, EngineDefinition>([[currentEngine.engineVersion, currentEngine]]);
+	for (const definition of definitions) {
+		if (map.has(definition.engineVersion)) {
+			throw new Error(`Duplicate engine version registration: ${definition.engineVersion}`);
+		}
+
+		map.set(definition.engineVersion, definition);
+	}
+
+	return map;
+}
+
+const engines = buildEngineMap(registeredEngines);
+
+export type { EngineDefinition } from './definition';
+
+export function listEngineDefinitions(): EngineDefinition[] {
+	return [...registeredEngines];
+}
 
 export function getCurrentEngineDefinition(): EngineDefinition {
-  return currentEngine;
+	const current = engines.get(CURRENT_ENGINE_VERSION);
+	if (!current) {
+		throw new Error(`Current engine version is not registered: ${CURRENT_ENGINE_VERSION}`);
+	}
+
+	return current;
 }
 
 export function resolveEngineDefinition(engineVersion: string): EngineDefinition | null {
-  return engines.get(engineVersion) ?? null;
+	return engines.get(engineVersion) ?? null;
 }

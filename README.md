@@ -29,6 +29,13 @@ npm run dev
 npm run dev -- --open
 ```
 
+Local development now uses Wrangler's own local D1 binding instead of a separate `local.db` file.
+Apply local migrations before testing server-backed flows:
+
+```sh
+npm run db:d1:apply:local
+```
+
 ## Building
 
 To create a production version of your app:

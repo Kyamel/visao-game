@@ -12,7 +12,7 @@ const handleDb: Handle = async ({ event, resolve }) => {
 	if (building || process.env.STANDALONE_BUILD === '1') {
 		return resolve(event);
 	}
-	event.locals.db = createDb(event.platform);
+	event.locals.db = await createDb(event.platform);
 
 	const currentPlayer = await resolveCurrentPlayer(event.locals.db, event.cookies);
 	if (currentPlayer) {
