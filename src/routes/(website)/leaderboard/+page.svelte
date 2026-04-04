@@ -34,7 +34,8 @@
           course,
           score: p.score,
           verifiedInstitutionalEmail: p.verified,
-          runId: p.runId
+          runId: p.runId,
+          engineVersion: p.engineVersion
         }));
       } else {
         rows = data.individual.map((p) => ({
@@ -44,7 +45,8 @@
           course: p.course,
           score: p.score,
           verifiedInstitutionalEmail: p.verified,
-          runId: p.runId
+          runId: p.runId,
+          engineVersion: p.engineVersion
         }));
       }
     } catch (err) {

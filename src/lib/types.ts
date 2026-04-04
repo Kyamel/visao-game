@@ -10,11 +10,12 @@ export interface LeaderboardEntry {
   score: number;
   verified: boolean;
   runId?: string | null;
+  engineVersion?: string | null;
 }
 
 export interface CourseTop {
   course: Course;
-  top: Array<{ rank: number; playerId: string; name: string; score: number; verified: boolean; runId?: string | null }>;
+  top: Array<{ rank: number; playerId: string; name: string; score: number; verified: boolean; runId?: string | null; engineVersion?: string | null }>;
 }
 
 export interface LeaderboardResponse {
@@ -60,6 +61,7 @@ export interface RunHistoryEntry {
   durationSecs: number;
   endReason: string;
   finishedAt: string;
+  engineVersion: string;
 }
 
 export interface PaginatedRuns {
@@ -118,6 +120,7 @@ export interface TableRow {
   score: number;
   verifiedInstitutionalEmail: boolean;
   runId?: string | null;
+  engineVersion?: string | null;
   publicIdentity?: {
     name?: string;
     email?: string;

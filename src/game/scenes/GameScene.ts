@@ -6,13 +6,12 @@
 
 import Phaser from 'phaser';
 import { GAME_WIDTH, GAME_HEIGHT } from '../config';
-import { createEngineSession } from '$lib/engine/session';
+import { getCurrentEngineDefinition, resolveEngineDefinition } from '$lib/engine/registry';
 import { InputBits, EnemyKind, EngineEventKind, EndReason } from '$lib/engine/types';
 import { AudioKey } from '../enums';
 import type { EngineSession } from '$lib/engine/session';
 import type { EngineFrame, EngineEvent, RunContext } from '$lib/engine/types';
 import {
-  ENGINE_VERSION,
   TICK_RATE,
   WORLD_W,
   WORLD_H,
@@ -201,12 +200,13 @@ export class GameScene extends Phaser.Scene {
   private async beginRun() {
     const isOffline = this.registry.get('__offline') === true;
     try {
+      const currentEngine = getCurrentEngineDefinition();
       if (isOffline) {
         const seed = (Math.random() * 0xffffffff >>> 0).toString(16).padStart(8, '0');
         this.runMeta = {
           runId: `offline-${seed}`,
           seed,
-          engineVersion: ENGINE_VERSION,
+          engineVersion: currentEngine.engineVersion,
           tickRate: TICK_RATE,
           config: { tickRate: TICK_RATE, worldWidth: WORLD_W, worldHeight: WORLD_H, playerLives: PLAYER_LIVES },
           submitToken: '',
@@ -223,7 +223,12 @@ export class GameScene extends Phaser.Scene {
         config: this.runMeta.config
       };
 
-      this.session = createEngineSession(ctx);
+      const engine = resolveEngineDefinition(this.runMeta.engineVersion);
+      if (!engine) {
+        throw new Error(`Engine version ${this.runMeta.engineVersion} is not supported in this client.`);
+      }
+
+      this.session = engine.createSession(ctx);
       this.debugInvincible = false;
       this.debugRunInvalid = false;
       this.registry.set('__debugRun', false);

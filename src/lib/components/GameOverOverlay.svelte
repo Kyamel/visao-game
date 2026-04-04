@@ -89,13 +89,11 @@
         JSON.stringify({ runId: data.runId, playerName: name, course: playerCourse })
       );
 
-      const storedPlayerId = localStorage.getItem('vj_player_id') || null;
       const result = await submitRun({
         runId: data.runId,
         submitToken: data.submitToken,
         finalTick: data.finalTick,
         inputs: data.inputs,
-        playerId: storedPlayerId,
         playerInfo: { name, course: playerCourse, email: email || null },
         clientSummary: {
           score: data.score,

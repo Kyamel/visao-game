@@ -22,7 +22,8 @@ export async function GET({ params, url, locals }) {
 			score: r.official_score ?? 0,
 			durationSecs: Math.floor((r.official_duration_ticks ?? 0) / tickRate),
 			endReason: r.end_reason ?? 'unknown',
-			finishedAt: r.finished_at ?? r.started_at
+			finishedAt: r.finished_at ?? r.started_at,
+			engineVersion: r.engine_version
 		})),
 		total,
 		page,

@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { COURSES } from '$lib/constants';
+import { MAX_TICKS } from '$lib/engine/constants';
 import { EndReason } from '$lib/engine/types';
 
 const inputFrameSchema = z.object({
@@ -10,9 +11,8 @@ const inputFrameSchema = z.object({
 export const submitRunSchema = z.object({
 	runId: z.uuid(),
 	submitToken: z.uuid(),
-	finalTick: z.number().int().min(0),
-	inputs: z.array(inputFrameSchema),
-	playerId: z.uuid().nullable().optional(),
+	finalTick: z.number().int().min(0).max(MAX_TICKS),
+	inputs: z.array(inputFrameSchema).max(MAX_TICKS),
 	playerInfo: z.object({
 		name: z.string().min(1).max(64),
 		course: z.enum(COURSES),

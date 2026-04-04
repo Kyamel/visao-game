@@ -6,13 +6,14 @@
 
 import Phaser from 'phaser';
 import { GAME_WIDTH, GAME_HEIGHT } from '../config';
-import { createReplaySession, type ReplaySession } from '$lib/engine/replay';
+import { resolveEngineDefinition } from '$lib/engine/registry';
 import { TICK_RATE, KAMIKAZE_AIM_TICKS, KAMIKAZE_LOCK_TICKS } from '$lib/engine/constants';
 import { AudioKey } from '../enums';
 import { EnemyKind, EngineEventKind } from '$lib/engine/types';
 import type { EngineFrame, EngineEvent } from '$lib/engine/types';
 import type { ReplayData } from '../types';
 import { uiFont, uiPx } from '../ui';
+import type { ReplaySession } from '$lib/engine/replay';
 import type { HudScene } from './HudScene';
 import type { PauseScene } from './PauseScene';
 import type { WorldScene } from './WorldScene';
@@ -98,7 +99,17 @@ export class ReplayScene extends Phaser.Scene {
     this.sfxVolume = clamp01(readPersistedNumberSync(LS_SFX_VOL_KEY, this.sfxVolume));
 
     // Sessão de replay (streaming)
-    this.session = createReplaySession(
+    const engine = resolveEngineDefinition(this.replayData.engineVersion);
+    if (!engine || !engine.replaySupported) {
+      this.add.text(GAME_WIDTH / 2, GAME_HEIGHT / 2, 'Replay indisponivel para esta versao da engine.', {
+        fontSize: uiFont(18),
+        color: '#f4efe5',
+        align: 'center'
+      }).setOrigin(0.5);
+      return;
+    }
+
+    this.session = engine.createReplaySession(
       {
         runId: this.replayData.runId,
         seed: this.replayData.seed,

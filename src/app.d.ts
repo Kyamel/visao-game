@@ -5,7 +5,7 @@ import type { Db } from '$lib/server/db';
 declare global {
 	namespace App {
 		interface Platform {
-			env: Env & { D1: D1Database };
+			env: Env & { D1: D1Database; PLAYER_SESSION_SECRET?: string };
 			ctx: ExecutionContext;
 			caches: CacheStorage;
 			cf?: IncomingRequestCfProperties;

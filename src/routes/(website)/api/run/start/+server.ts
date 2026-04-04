@@ -1,11 +1,12 @@
 import { json, error } from '@sveltejs/kit';
 import { z } from 'zod';
+import { readJsonBodyWithinLimit } from '$lib/server/http/request-guards';
 import { createRunSchema } from '$lib/server/validation/create-run.schema';
 import { createRunService } from '$lib/server/services/create-run.service';
 
 export async function POST({ request, getClientAddress, locals }) {
 	try {
-		const body = await request.json();
+		const body = await readJsonBodyWithinLimit(request, 4 * 1024);
 		const input = createRunSchema.parse(body);
 		const result = await createRunService(locals.db, input, { ip: getClientAddress() });
 		return json(result);

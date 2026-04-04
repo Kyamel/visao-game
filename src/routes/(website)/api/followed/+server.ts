@@ -36,6 +36,7 @@ export async function GET({ url, locals }) {
 		score: p.best_score,
 		verified: Boolean(p.email_verified && p.email?.endsWith('@ufop.edu.br')),
 		runId: p.bestRunId,
+		engineVersion: p.bestRunEngineVersion,
 		followedAt: followedAtMap.get(p.id) ?? '',
 		isFollowing: viewerFollowingIds.has(p.id)
 	}));

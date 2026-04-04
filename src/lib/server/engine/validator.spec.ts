@@ -57,6 +57,19 @@ describe('server run validation', () => {
 		expect(outcome).toEqual({ valid: false, reason: 'input_after_final_tick' });
 	});
 
+	it('rejects runs for unsupported engine versions', () => {
+		const outcome = validateRun(
+			{
+				...createContext(),
+				engineVersion: 'engine-do-futuro'
+			},
+			[{ tick: 0, buttons: 8 }],
+			0
+		);
+
+		expect(outcome).toEqual({ valid: false, reason: 'unsupported_engine_version' });
+	});
+
 	it('accepts a client claim only when it matches the authoritative simulation', () => {
 		const result = {
 			finalTick: 600,

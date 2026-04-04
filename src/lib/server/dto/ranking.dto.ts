@@ -6,11 +6,12 @@ export type RankingEntry = {
 	score: number;
 	verified: boolean;
 	runId: string | null;
+	engineVersion: string | null;
 };
 
 export type CourseRanking = {
 	course: string;
-	top: Array<{ rank: number; playerId: string; name: string; score: number; verified: boolean; runId: string | null }>;
+	top: Array<{ rank: number; playerId: string; name: string; score: number; verified: boolean; runId: string | null; engineVersion: string | null }>;
 };
 
 export type LeaderboardResponse =
@@ -48,6 +49,7 @@ export type RunHistoryEntry = {
 	durationSecs: number;
 	endReason: string;
 	finishedAt: string;
+	engineVersion: string;
 };
 
 export type PaginatedRuns = {

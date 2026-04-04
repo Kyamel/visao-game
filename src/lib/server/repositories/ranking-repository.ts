@@ -4,7 +4,10 @@ import type { InferSelectModel } from 'drizzle-orm';
 import { gt, and, eq, like, desc, inArray } from 'drizzle-orm';
 
 export type Player = InferSelectModel<typeof players>;
-export type PlayerWithRunId = Player & { bestRunId: string | null };
+export type PlayerWithRunMeta = Player & {
+	bestRunId: string | null;
+	bestRunEngineVersion: string | null;
+};
 
 const isUfop = and(eq(players.email_verified, true), like(players.email, '%@ufop.edu.br'));
 
@@ -12,7 +15,7 @@ const isUfop = and(eq(players.email_verified, true), like(players.email, '%@ufop
  * Para uma lista de jogadores, busca o run_id da melhor run validada de cada um.
  * Usa 2 queries no total (independente do tamanho da lista) — sem N+1.
  */
-async function withBestRunIds(db: Db, list: Player[]): Promise<PlayerWithRunId[]> {
+async function withBestRunIds(db: Db, list: Player[]): Promise<PlayerWithRunMeta[]> {
 	if (list.length === 0) return [];
 
 	const ids = list.map((p) => p.id);
@@ -25,14 +28,21 @@ async function withBestRunIds(db: Db, list: Player[]): Promise<PlayerWithRunId[]
 		.where(and(inArray(runs.player_id, ids), eq(runs.status, 'validated')))
 		.orderBy(desc(runs.official_score));
 
-	const bestRunByPlayer = new Map<string, string>();
+	const bestRunByPlayer = new Map<string, { id: string; engineVersion: string | null }>();
 	for (const r of validatedRuns) {
 		if (r.player_id && !bestRunByPlayer.has(r.player_id)) {
-			bestRunByPlayer.set(r.player_id, r.id);
+			bestRunByPlayer.set(r.player_id, {
+				id: r.id,
+				engineVersion: r.engine_version
+			});
 		}
 	}
 
-	return list.map((p) => ({ ...p, bestRunId: bestRunByPlayer.get(p.id) ?? null }));
+	return list.map((p) => ({
+		...p,
+		bestRunId: bestRunByPlayer.get(p.id)?.id ?? null,
+		bestRunEngineVersion: bestRunByPlayer.get(p.id)?.engineVersion ?? null
+	}));
 }
 
 export const RankingRepository = {
@@ -52,7 +62,7 @@ export const RankingRepository = {
 		return db.$count(players, isUfop);
 	},
 
-	async getTopGeral(db: Db, limit = 50, offset = 0): Promise<PlayerWithRunId[]> {
+	async getTopGeral(db: Db, limit = 50, offset = 0): Promise<PlayerWithRunMeta[]> {
 		const top = await db
 			.select()
 			.from(players)
@@ -62,7 +72,7 @@ export const RankingRepository = {
 		return withBestRunIds(db, top);
 	},
 
-	async getTopVerified(db: Db, limit = 50, offset = 0): Promise<PlayerWithRunId[]> {
+	async getTopVerified(db: Db, limit = 50, offset = 0): Promise<PlayerWithRunMeta[]> {
 		const top = await db
 			.select()
 			.from(players)
@@ -73,7 +83,7 @@ export const RankingRepository = {
 		return withBestRunIds(db, top);
 	},
 
-	async getTopVerifiedByCourse(db: Db, course: string, limit = 5): Promise<PlayerWithRunId[]> {
+	async getTopVerifiedByCourse(db: Db, course: string, limit = 5): Promise<PlayerWithRunMeta[]> {
 		const top = await db
 			.select()
 			.from(players)
@@ -83,7 +93,7 @@ export const RankingRepository = {
 		return withBestRunIds(db, top);
 	},
 
-	async getTopByIds(db: Db, ids: string[], limit = 50): Promise<PlayerWithRunId[]> {
+	async getTopByIds(db: Db, ids: string[], limit = 50): Promise<PlayerWithRunMeta[]> {
 		if (ids.length === 0) return [];
 		const top = await db
 			.select()

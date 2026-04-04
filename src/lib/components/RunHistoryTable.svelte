@@ -44,6 +44,7 @@
           <th>Score</th>
           <th>Duração</th>
           <th>Fim</th>
+          <th>Engine</th>
           <th>Data</th>
           <th></th>
         </tr>
@@ -55,6 +56,7 @@
             <td><strong>{run.score.toLocaleString('pt-BR')}</strong></td>
             <td class="muted">{fmtDuration(run.durationSecs)}</td>
             <td class="muted sm">{run.endReason}</td>
+            <td class="muted sm">{run.engineVersion}</td>
             <td class="muted sm">{fmtDate(run.finishedAt)}</td>
             <td>
               <a href="/replay/{run.id}" class="replay-link" title="Ver replay">▶</a>

@@ -29,7 +29,8 @@ export async function getLeaderboardService(
 				course: p.course,
 				score: p.best_score,
 				verified: Boolean(p.email_verified && p.email?.endsWith('@ufop.edu.br')),
-				runId: p.bestRunId
+				runId: p.bestRunId,
+				engineVersion: p.bestRunEngineVersion
 			})),
 			total,
 			page,
@@ -49,7 +50,8 @@ export async function getLeaderboardService(
 			course: p.course,
 			score: p.best_score,
 			verified: true as const,
-			runId: p.bestRunId
+			runId: p.bestRunId,
+			engineVersion: p.bestRunEngineVersion
 		}));
 
 		const courses = await Promise.all(
@@ -63,7 +65,8 @@ export async function getLeaderboardService(
 						name: p.name,
 						score: p.best_score,
 						verified: true as const,
-						runId: p.bestRunId
+						runId: p.bestRunId,
+						engineVersion: p.bestRunEngineVersion
 					}))
 				};
 			})

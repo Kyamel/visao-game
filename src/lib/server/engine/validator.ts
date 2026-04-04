@@ -2,7 +2,7 @@
 // Quando a engine estiver implementada, este módulo será a única fonte de
 // verdade do score e do end_reason oficiais.
 
-import { simulate } from '$lib/engine/core';
+import { resolveEngineDefinition } from '$lib/engine/registry';
 import { EndReason } from '$lib/engine/types';
 import type { RunContext, InputFrame, SimulationResult, RunEndReason } from '$lib/engine/types';
 
@@ -24,6 +24,11 @@ export function validateRun(
 	inputs: InputFrame[],
 	finalTick: number
 ): ValidationOutcome {
+	const engine = resolveEngineDefinition(ctx.engineVersion);
+	if (!engine) {
+		return { valid: false, reason: 'unsupported_engine_version' };
+	}
+
 	if (inputs.length === 0 && finalTick > 0) {
 		return { valid: false, reason: 'no_inputs' };
 	}
@@ -41,7 +46,7 @@ export function validateRun(
 		}
 	}
 
-	const result = simulate(ctx, inputs, finalTick);
+	const result = engine.simulate(ctx, inputs, finalTick);
 	return { valid: true, result };
 }
 

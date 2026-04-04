@@ -1,7 +1,7 @@
 import type { Db } from '$lib/server/db/client';
 import { players } from '$lib/server/db/schema';
 import type { InferSelectModel } from 'drizzle-orm';
-import { eq } from 'drizzle-orm';
+import { eq, sql } from 'drizzle-orm';
 
 export type Player = InferSelectModel<typeof players>;
 
@@ -40,5 +40,19 @@ export const PlayerRepository = {
 			.update(players)
 			.set({ best_score: bestScore, play_count: playCount, updated_at: new Date().toISOString() })
 			.where(eq(players.id, id));
+	},
+
+	async recordValidatedRun(db: Db, id: string, score: number): Promise<Player | null> {
+		const now = new Date().toISOString();
+		const rows = await db
+			.update(players)
+			.set({
+				best_score: sql<number>`max(${players.best_score}, ${score})`,
+				play_count: sql<number>`${players.play_count} + 1`,
+				updated_at: now
+			})
+			.where(eq(players.id, id))
+			.returning();
+		return rows[0] ?? null;
 	}
 };

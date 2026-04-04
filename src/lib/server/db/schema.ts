@@ -1,4 +1,4 @@
-import { integer, sqliteTable, text } from 'drizzle-orm/sqlite-core';
+import { integer, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core';
 import { COURSES } from '$lib/constants';
 
 export { COURSES };
@@ -74,22 +74,31 @@ export const runs = sqliteTable('runs', {
 // Inputs particionados em chunks enviados durante (ou ao final de) cada partida.
 // A sequência completa de chunks é suficiente para re-simular a run do zero.
 
-export const runInputChunks = sqliteTable('run_input_chunks', {
-	id: text('id')
-		.primaryKey()
-		.$defaultFn(() => crypto.randomUUID()),
-	run_id: text('run_id')
-		.notNull()
-		.references(() => runs.id),
-	chunk_index: integer('chunk_index').notNull(),
-	from_tick: integer('from_tick').notNull(),
-	to_tick: integer('to_tick').notNull(),
-	input_count: integer('input_count').notNull(),
-	// JSON com array de InputFrame: [{ tick, buttons }]
-	payload_json: text('payload_json').notNull(),
-	payload_hash: text('payload_hash'),
-	created_at: text('created_at').notNull().$defaultFn(() => new Date().toISOString()),
-});
+export const runInputChunks = sqliteTable(
+	'run_input_chunks',
+	{
+		id: text('id')
+			.primaryKey()
+			.$defaultFn(() => crypto.randomUUID()),
+		run_id: text('run_id')
+			.notNull()
+			.references(() => runs.id),
+		chunk_index: integer('chunk_index').notNull(),
+		from_tick: integer('from_tick').notNull(),
+		to_tick: integer('to_tick').notNull(),
+		input_count: integer('input_count').notNull(),
+		// JSON com array de InputFrame: [{ tick, buttons }]
+		payload_json: text('payload_json').notNull(),
+		payload_hash: text('payload_hash'),
+		created_at: text('created_at').notNull().$defaultFn(() => new Date().toISOString()),
+	},
+	(table) => ({
+		runChunkUnique: uniqueIndex('run_input_chunks_run_id_chunk_index_unique').on(
+			table.run_id,
+			table.chunk_index
+		)
+	})
+);
 
 export const follows = sqliteTable('follows', {
 	id: text('id').primaryKey().$defaultFn(() => crypto.randomUUID()),

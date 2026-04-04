@@ -1,7 +1,7 @@
 import type { Db } from '$lib/server/db/client';
 import { runs, runInputChunks } from '$lib/server/db/schema';
 import type { InferSelectModel } from 'drizzle-orm';
-import { eq, isNull, and, asc, desc } from 'drizzle-orm';
+import { eq, isNull, and, asc, desc, gte, isNotNull } from 'drizzle-orm';
 import type { InputFrame } from '$lib/engine/types';
 
 export type Run = InferSelectModel<typeof runs>;
@@ -56,16 +56,46 @@ export const RunRepository = {
 			.where(eq(runs.id, id));
 	},
 
+	async finalizeValidatedIfPending(db: Db, id: string, data: SubmitRunData): Promise<Run | null> {
+		const now = new Date().toISOString();
+		const rows = await db
+			.update(runs)
+			.set({ status: 'validated', submitted_at: now, finished_at: now, ...data })
+			.where(and(eq(runs.id, id), isNull(runs.submitted_at)))
+			.returning();
+		return rows[0] ?? null;
+	},
+
 	async saveInputChunk(db: Db, runId: string, inputs: InputFrame[]): Promise<void> {
 		if (inputs.length === 0) return;
-		await db.insert(runInputChunks).values({
-			run_id: runId,
-			chunk_index: 0,
-			from_tick: inputs[0].tick,
-			to_tick: inputs[inputs.length - 1].tick,
-			input_count: inputs.length,
-			payload_json: JSON.stringify(inputs)
-		});
+		await db
+			.insert(runInputChunks)
+			.values({
+				run_id: runId,
+				chunk_index: 0,
+				from_tick: inputs[0].tick,
+				to_tick: inputs[inputs.length - 1].tick,
+				input_count: inputs.length,
+				payload_json: JSON.stringify(inputs)
+			})
+			.onConflictDoNothing({
+				target: [runInputChunks.run_id, runInputChunks.chunk_index]
+			});
+	},
+
+	async countRecentStartsByIpHash(db: Db, ipHash: string, sinceIso: string): Promise<number> {
+		return db.$count(runs, and(eq(runs.created_ip_hash, ipHash), gte(runs.started_at, sinceIso)));
+	},
+
+	async countRecentSubmissionsByIpHash(db: Db, ipHash: string, sinceIso: string): Promise<number> {
+		return db.$count(
+			runs,
+			and(
+				eq(runs.created_ip_hash, ipHash),
+				isNotNull(runs.submitted_at),
+				gte(runs.submitted_at, sinceIso)
+			)
+		);
 	},
 
 	async findByPlayerId(db: Db, playerId: string, limit = 50, offset = 0): Promise<Run[]> {
