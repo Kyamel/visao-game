@@ -103,6 +103,51 @@ export const emailVerificationTokens = sqliteTable(
 	})
 );
 
+export const passwordResetTokens = sqliteTable(
+	'password_reset_tokens',
+	{
+		id: text('id')
+			.primaryKey()
+			.$defaultFn(() => crypto.randomUUID()),
+		account_email_id: text('account_email_id')
+			.notNull()
+			.references(() => accountEmails.id),
+		token_hash: text('token_hash').notNull(),
+		expires_at: text('expires_at').notNull(),
+		used_at: text('used_at'),
+		created_at: text('created_at').notNull().$defaultFn(nowIso)
+	},
+	(table) => ({
+		tokenHashUnique: uniqueIndex('password_reset_tokens_token_hash_unique').on(table.token_hash),
+		accountEmailIdIndex: index('password_reset_tokens_account_email_id_index').on(table.account_email_id)
+	})
+);
+
+export const knownLoginDevices = sqliteTable(
+	'known_login_devices',
+	{
+		id: text('id')
+			.primaryKey()
+			.$defaultFn(() => crypto.randomUUID()),
+		account_id: text('account_id')
+			.notNull()
+			.references(() => accounts.id),
+		device_hash: text('device_hash').notNull(),
+		device_label: text('device_label').notNull(),
+		user_agent: text('user_agent'),
+		last_ip_hash: text('last_ip_hash'),
+		first_seen_at: text('first_seen_at').notNull().$defaultFn(nowIso),
+		last_seen_at: text('last_seen_at').notNull().$defaultFn(nowIso)
+	},
+	(table) => ({
+		accountIdIndex: index('known_login_devices_account_id_index').on(table.account_id),
+		accountDeviceUnique: uniqueIndex('known_login_devices_account_device_unique').on(
+			table.account_id,
+			table.device_hash
+		)
+	})
+);
+
 export const runs = sqliteTable(
 	'runs',
 	{

@@ -3,8 +3,8 @@ import type { RequestHandler } from './$types';
 import { resolveEngineDefinition } from '$lib/engine/registry';
 import { createDb } from '$lib/server/db/client';
 import { RunRepository } from '$lib/server/repositories/run-repository';
-import { EndReason } from '$lib/engine/v-1.0.0/types';
-import type { EngineConfig } from '$lib/engine/v-1.0.0/types';
+import { EndReason } from '$lib/engine/types';
+import type { EngineConfig } from '$lib/engine/types';
 
 export const GET: RequestHandler = async ({ params, platform }) => {
 	const db = await createDb(platform);

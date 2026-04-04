@@ -47,6 +47,10 @@ export const AuthSessionRepository = {
 
 	async deleteByTokenHash(db: Db, tokenHash: string): Promise<void> {
 		await db.delete(authSessions).where(eq(authSessions.token_hash, tokenHash));
+	},
+
+	async deleteByAccountId(db: Db, accountId: string): Promise<void> {
+		await db.delete(authSessions).where(eq(authSessions.account_id, accountId));
 	}
 };
 

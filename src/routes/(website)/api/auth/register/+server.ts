@@ -8,6 +8,7 @@ import {
 	hashOpaqueToken,
 	writeAuthSessionCookie
 } from '$lib/server/auth/session';
+import { rememberLoginDevice } from '$lib/server/auth/login-device';
 import { hashIp } from '$lib/server/antiabuse/fingerprint';
 import { sendVerificationEmail } from '$lib/server/email/resend';
 import { PlayerRepository, normalizeEmail, normalizeUsername } from '$lib/server/repositories/player-repository';
@@ -44,14 +45,21 @@ export async function POST({ request, locals, cookies, getClientAddress, platfor
 
 		const sessionToken = generateOpaqueToken();
 		const sessionExpiry = createSessionExpiryDate();
+		const ipHash = await hashIp(getClientAddress());
+		const userAgent = request.headers.get('user-agent') ?? undefined;
 		await AuthSessionRepository.create(locals.db, {
 			accountId: player.id,
 			tokenHash: await hashOpaqueToken(sessionToken),
 			expiresAt: sessionExpiry.toISOString(),
-			ipHash: await hashIp(getClientAddress()),
-			userAgent: request.headers.get('user-agent') ?? undefined
+			ipHash,
+			userAgent
 		});
 		writeAuthSessionCookie(cookies, sessionToken, sessionExpiry);
+		await rememberLoginDevice(locals.db, {
+			accountId: player.id,
+			ipHash,
+			userAgent
+		});
 
 		const verificationToken = generateOpaqueToken();
 		await EmailVerificationRepository.invalidateByEmailId(locals.db, primaryEmail.id);

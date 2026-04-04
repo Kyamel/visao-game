@@ -7,8 +7,8 @@
  */
 
 import { resolveEngineDefinition } from '$lib/engine/registry';
-import { EndReason } from '$lib/engine/v-1.0.0/types';
-import type { RunContext, InputFrame, SimulationResult, RunEndReason } from '$lib/engine/v-1.0.0/types';
+import { EndReason } from '$lib/engine/types';
+import type { RunContext, InputFrame, SimulationResult, RunEndReason } from '$lib/engine/types';
 
 export type ValidationOutcome =
 	| { valid: true; result: SimulationResult }

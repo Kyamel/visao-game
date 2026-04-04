@@ -28,6 +28,8 @@ function buildEngineMap(definitions: readonly EngineDefinition[]): Map<string, E
 const engines = buildEngineMap(registeredEngines);
 
 export type { EngineDefinition } from './definition';
+export type { EngineSession } from './v-1.0.0/session';
+export type { ReplaySession } from './v-1.0.0/replay';
 
 /** Returns all registered engine definitions in registration order. */
 export function listEngineDefinitions(): EngineDefinition[] {

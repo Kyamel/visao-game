@@ -81,6 +81,22 @@ export const PlayerRepository = {
 		return rows[0] ?? null;
 	},
 
+	async updateCredentialPassword(
+		db: Db,
+		accountId: string,
+		passwordHash: string
+	): Promise<PlayerCredential | null> {
+		const rows = await db
+			.update(accountCredentials)
+			.set({
+				password_hash: passwordHash,
+				updated_at: new Date().toISOString()
+			})
+			.where(eq(accountCredentials.account_id, accountId))
+			.returning();
+		return rows[0] ?? null;
+	},
+
 	async createPrimaryEmail(db: Db, accountId: string, email: string): Promise<PlayerEmail> {
 		const now = new Date().toISOString();
 		const rows = await db

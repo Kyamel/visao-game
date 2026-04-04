@@ -1,4 +1,4 @@
-import type { EngineConfig } from '$lib/engine/v-1.0.0/types';
+import type { EngineConfig } from '$lib/engine/types';
 
 export type CreateRunResponse = {
 	runId: string;

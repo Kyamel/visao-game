@@ -1,7 +1,7 @@
 import type Phaser from 'phaser';
-import type { EngineFrame } from '$lib/engine/v-1.0.0/types';
+import type { EngineFrame } from '$lib/engine/types';
 import { syncPool, type SpritePool } from '../rendering/syncPool';
-import { PowerUpKind } from '$lib/engine/v-1.0.0/types';
+import { PowerUpKind } from '$lib/engine/types';
 
 
 type PowerUpFrame = EngineFrame['powerUps'][number];

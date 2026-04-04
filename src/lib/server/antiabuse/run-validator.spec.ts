@@ -1,14 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { simulate } from '$lib/engine/v-1.0.0/core';
 import { createEngineSession } from '$lib/engine/v-1.0.0/session';
-import { TICK_RATE, WORLD_W, WORLD_H, PLAYER_LIVES, ENGINE_VERSION } from '$lib/engine/v-1.0.0/constants';
+import { TICK_RATE, WORLD_W, WORLD_H, PLAYER_LIVES, ENGINE_VERSION } from '$lib/engine/constants';
 import {
 	compareClaimToSimulation,
 	validateRun,
 	type ClientRunClaim
 } from '$lib/server/antiabuse/run-validator';
-import { EndReason } from '$lib/engine/v-1.0.0/types';
-import type { RunContext, RunEndReason } from '$lib/engine/v-1.0.0/types';
+import { EndReason } from '$lib/engine/types';
+import type { RunContext, RunEndReason } from '$lib/engine/types';
 
 function createContext(): RunContext {
 	return {

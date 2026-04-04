@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { STARFIELD_SPEED, GAME_HEIGHT, GAME_WIDTH } from '../config';
-import { EnemyKind } from '$lib/engine/v-1.0.0/types';
-import type { EngineFrame } from '$lib/engine/v-1.0.0/types';
+import { EnemyKind } from '$lib/engine/types';
+import type { EngineFrame } from '$lib/engine/types';
 import {
   ASTEROID_R,
   BOSS_R,
@@ -11,7 +11,7 @@ import {
   PLAYER_R,
   FIGHTER_R,
   POWERUP_R
-} from '$lib/engine/v-1.0.0/constants';
+} from '$lib/engine/constants';
 import { TextureKey } from '../enums';
 import { BulletRenderer } from '../entities/BulletRenderer';
 import { PowerUpRenderer } from '../entities/PowerUpRenderer';

@@ -7,6 +7,8 @@ import {
 	hashOpaqueToken,
 	writeAuthSessionCookie
 } from '$lib/server/auth/session';
+import { rememberLoginDevice } from '$lib/server/auth/login-device';
+import { sendNewDeviceLoginEmail } from '$lib/server/email/resend';
 import { PlayerRepository } from '$lib/server/repositories/player-repository';
 import { AuthSessionRepository } from '$lib/server/repositories/auth-session-repository';
 import { hashIp } from '$lib/server/antiabuse/fingerprint';
@@ -16,7 +18,7 @@ const loginSchema = z.object({
 	password: z.string().min(8).max(128)
 });
 
-export async function POST({ request, locals, cookies, getClientAddress }) {
+export async function POST({ request, locals, cookies, getClientAddress, platform, url }) {
 	try {
 		const body = loginSchema.parse(await request.json());
 		const identity = await PlayerRepository.findByLogin(locals.db, body.login);
@@ -28,16 +30,38 @@ export async function POST({ request, locals, cookies, getClientAddress }) {
 		const matches = await verifyPassword(body.password, credential.password_hash);
 		if (!matches) throw error(401, 'Credenciais inválidas.');
 
+		const ipHash = await hashIp(getClientAddress());
+		const userAgent = request.headers.get('user-agent') ?? undefined;
 		const sessionToken = generateOpaqueToken();
 		const sessionExpiry = createSessionExpiryDate();
 		await AuthSessionRepository.create(locals.db, {
 			accountId: identity.player.id,
 			tokenHash: await hashOpaqueToken(sessionToken),
 			expiresAt: sessionExpiry.toISOString(),
-			ipHash: await hashIp(getClientAddress()),
-			userAgent: request.headers.get('user-agent') ?? undefined
+			ipHash,
+			userAgent
 		});
 		writeAuthSessionCookie(cookies, sessionToken, sessionExpiry);
+
+		const rememberedDevice = await rememberLoginDevice(locals.db, {
+			accountId: identity.player.id,
+			ipHash,
+			userAgent
+		});
+
+		if (rememberedDevice.shouldAlert && identity.email?.email) {
+			void sendNewDeviceLoginEmail({
+				apiKey: platform?.env.RESEND_API_KEY,
+				from: platform?.env.RESEND_FROM_EMAIL,
+				baseUrl: platform?.env.APP_BASE_URL ?? url.origin,
+				to: identity.email.email,
+				username: identity.player.username,
+				deviceLabel: rememberedDevice.deviceLabel,
+				occurredAt: new Date().toISOString()
+			}).catch((emailErr) => {
+				console.error('[auth:new-device-email]', emailErr);
+			});
+		}
 
 		return json({
 			authenticated: true,

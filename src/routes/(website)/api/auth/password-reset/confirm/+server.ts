@@ -1,0 +1,49 @@
+import { json, error } from '@sveltejs/kit';
+import { z } from 'zod';
+import { hashPassword } from '$lib/server/auth/password';
+import { hashOpaqueToken } from '$lib/server/auth/session';
+import { PasswordResetTokenRepository } from '$lib/server/repositories/password-reset-token-repository';
+import { PlayerRepository } from '$lib/server/repositories/player-repository';
+import { AuthSessionRepository } from '$lib/server/repositories/auth-session-repository';
+
+const passwordResetConfirmSchema = z
+	.object({
+		token: z.string().min(20).max(512),
+		password: z.string().min(8).max(128),
+		passwordConfirm: z.string().min(8).max(128)
+	})
+	.refine((value) => value.password === value.passwordConfirm, {
+		message: 'As senhas nao conferem.',
+		path: ['passwordConfirm']
+	});
+
+export async function POST({ request, locals }) {
+	try {
+		const body = passwordResetConfirmSchema.parse(await request.json());
+		const hashedToken = await hashOpaqueToken(body.token);
+		const tokenRecord = await PasswordResetTokenRepository.findUsableByTokenHash(locals.db, hashedToken);
+		if (!tokenRecord) throw error(400, 'Link invalido ou expirado.');
+
+		const emailRecord = await PlayerRepository.findEmailById(locals.db, tokenRecord.account_email_id);
+		if (!emailRecord) throw error(400, 'Conta sem email principal.');
+
+		const updatedCredential = await PlayerRepository.updateCredentialPassword(
+			locals.db,
+			emailRecord.account_id,
+			await hashPassword(body.password)
+		);
+		if (!updatedCredential) throw error(400, 'Conta sem senha cadastrada.');
+
+		await PasswordResetTokenRepository.consume(locals.db, tokenRecord.id);
+		await AuthSessionRepository.deleteByAccountId(locals.db, emailRecord.account_id);
+
+		return json({ reset: true });
+	} catch (err) {
+		if (err instanceof z.ZodError) {
+			throw error(400, err.issues[0]?.message ?? 'Dados invalidos.');
+		}
+		if (err && typeof err === 'object' && 'status' in err) throw err;
+		console.error(err);
+		throw error(500, 'Internal server error');
+	}
+}

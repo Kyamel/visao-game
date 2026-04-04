@@ -10,7 +10,7 @@ import { logRunValidation, summarizeInputs } from '../debug/run-validation-log';
 import type { SubmitRunInput } from '../antiabuse/submit-run.schema';
 import type { SubmitRunResponse } from '../dto/run.dto';
 import type { EngineDefinition } from '$lib/engine/registry';
-import type { EngineConfig } from '$lib/engine/v-1.0.0/types';
+import type { EngineConfig } from '$lib/engine/types';
 import type { CurrentPlayer } from '../auth/current-player';
 
 const MAX_SUBMITS_PER_MINUTE = 20;

@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { InputBits } from '$lib/engine/v-1.0.0/types';
+import { InputBits } from '$lib/engine/types';
 import { TextureKey } from '../enums';
 import { uiPx } from '../ui';
 

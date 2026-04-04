@@ -9,7 +9,7 @@ export const engineV1Definition: EngineDefinition = {
 	leaderboardVersion: ENGINE_VERSION,
 	displayName: `Engine v1 (${ENGINE_VERSION})`,
 	replaySupported: true,
-	createSession: (ctx) => createEngineSession(ctx),
-	createReplaySession: (ctx, inputs, finalTick) => createReplaySession(ctx, inputs, finalTick),
-	simulate: (ctx, inputs, finalTick) => simulate(ctx, inputs, finalTick)
+	createSession: createEngineSession,
+	createReplaySession,
+	simulate
 };

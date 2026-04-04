@@ -2,7 +2,7 @@ import type { Db } from '$lib/server/db/client';
 import { runs, runInputChunks } from '$lib/server/db/schema';
 import type { InferSelectModel } from 'drizzle-orm';
 import { and, asc, desc, eq, gte, isNotNull, isNull, sql } from 'drizzle-orm';
-import type { InputFrame } from '$lib/engine/v-1.0.0/types';
+import type { InputFrame } from '$lib/engine/types';
 
 export type Run = InferSelectModel<typeof runs>;
 

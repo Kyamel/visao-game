@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { MAX_TICKS } from '$lib/engine/v-1.0.0/constants';
-import { EndReason } from '$lib/engine/v-1.0.0/types';
+import { MAX_TICKS } from '$lib/engine/constants';
+import { EndReason } from '$lib/engine/types';
 import { submitRunSchema } from './submit-run.schema';
 
 function createPayload() {

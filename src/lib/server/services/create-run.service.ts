@@ -5,8 +5,8 @@ import { RunRepository } from '../repositories/run-repository';
 import { hashIp, hashToken, generateSeed } from '../antiabuse/fingerprint';
 import type { CreateRunInput } from '../antiabuse/create-run.schema';
 import type { CreateRunResponse } from '../dto/run.dto';
-import { TICK_RATE, WORLD_W, WORLD_H, PLAYER_LIVES } from '$lib/engine/v-1.0.0/constants';
-import type { EngineConfig } from '$lib/engine/v-1.0.0/types';
+import { TICK_RATE, WORLD_W, WORLD_H, PLAYER_LIVES } from '$lib/engine/constants';
+import type { EngineConfig } from '$lib/engine/types';
 
 const MAX_STARTS_PER_MINUTE = 20;
 
