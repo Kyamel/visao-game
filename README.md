@@ -59,19 +59,10 @@ npx wrangler d1 migrations apply visao-game-db --remote
 npx wrangler deploy
 ```
 
-## Admin
-Endpoint GET/POST /api/admin/engine-version — autenticado via Authorization: Bearer <ADMIN_SECRET>
-
-Página /admin/engine?secret=<ADMIN_SECRET> — dropdown com as versões registradas no registry, botão Aplicar
-
-Para usar em dev
-Crie .dev.vars na raiz do projeto:
-
-ADMIN_SECRET=sua_senha_aqui
-Em produção: wrangler secret put ADMIN_SECRET
-
-## Update engine version example
+## Set Engine Version
 
 ```sh
-sed -i "s|engine/v-1.0.0/|engine/v-2.0.0/|g"
+npm run engine:list
+npm run engine:use -- 1.0.0
+npm run engine:use abre um prompt interativo
 ```

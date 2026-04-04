@@ -216,12 +216,6 @@ export const runInputChunks = sqliteTable(
 	})
 );
 
-export const systemSettings = sqliteTable('system_settings', {
-	key: text('key').primaryKey(),
-	value: text('value').notNull(),
-	updated_at: text('updated_at').notNull().$defaultFn(nowIso)
-});
-
 export const accountFollows = sqliteTable(
 	'account_follows',
 	{

@@ -26,6 +26,7 @@ Root contract and version selection:
 - `session.ts`: public `EngineSession` interface
 - `replay.ts`: public `ReplaySession` interface
 - `definition.ts`: `EngineDefinition` contract every version must implement
+- `current.ts`: deploy-time engine selection config
 - `registry.ts`: central list of registered engine versions
 - `loader.ts`: resolves the active engine version for new runs
 
@@ -72,13 +73,19 @@ That definition includes:
 - `createReplaySession`
 - `simulate`
 
-### 3. Runtime selection
+### 3. Engine selection
 
-There are two different selection modes:
+There are two different lookup helpers:
 
 - `getCurrentEngineDefinition()`: hard-coded default shipped by the app
-- `getActiveEngineDefinition(db)`: version selected for **new runs**, possibly overridden in the database
+- `getActiveEngineDefinition(db)`: version selected for **new runs**
 - `resolveEngineDefinition(version)`: exact version lookup for stored runs/replays
+
+The project uses deploy-time selection:
+
+- `src/lib/engine/current.ts` exports `CURRENT_ENGINE_VERSION`
+- new runs always use that version
+- changing the shipped engine version is part of the deploy process
 
 ## How To Start A Session
 
@@ -116,6 +123,15 @@ const session = engine.createSession({
 	config: engine.defaultConfig
 });
 ```
+
+If you want to change the engine version that will ship in the next deploy:
+
+```bash
+npm run engine:list
+npm run engine:use -- 1.0.0
+```
+
+With no version argument, `npm run engine:use` opens a small interactive prompt.
 
 If you want to resume a replay or validate an old run:
 

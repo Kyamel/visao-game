@@ -7,9 +7,9 @@
 
 import { engineV1Definition } from './v-1.0.0';
 import type { EngineDefinition } from './definition';
+import { CURRENT_ENGINE_VERSION } from './current';
 
 const registeredEngines = [engineV1Definition] as const;
-const CURRENT_ENGINE_VERSION = engineV1Definition.engineVersion;
 
 function buildEngineMap(definitions: readonly EngineDefinition[]): Map<string, EngineDefinition> {
 	const map = new Map<string, EngineDefinition>();

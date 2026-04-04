@@ -25,6 +25,8 @@
 		"db:d1:list:remote": "wrangler d1 migrations list visao-game-db --remote",
 		"db:d1:apply:remote": "wrangler d1 migrations apply visao-game-db --remote",
 		"db:generate": "drizzle-kit generate",
+		"engine:list": "node scripts/use-engine-version.mjs --list",
+		"engine:use": "node scripts/use-engine-version.mjs",
 		"deploy": "npm run build && wrangler deploy",
 		"cf-typegen": "wrangler types ./src/worker-configuration.d.ts"
 	},
