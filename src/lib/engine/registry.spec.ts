@@ -20,6 +20,8 @@ describe('engine registry', () => {
 
 		expect(definitions.length).toBeGreaterThan(0);
 		expect(definitions.some((definition) => definition.engineVersion === ENGINE_VERSION)).toBe(true);
+		expect(definitions.some((definition) => definition.engineVersion === '1.0.1')).toBe(true);
+		expect(resolveEngineDefinition('1.0.1')?.displayName).toContain('1.0.1');
 		expect(resolveEngineDefinition('999.999.999')).toBeNull();
 	});
 });
