@@ -1,7 +1,7 @@
 import type Phaser from 'phaser';
 import { syncPool, type SpritePool } from '../rendering/syncPool';
 
-type BulletFrame = { id: number; x: number; y: number };
+type BulletFrame = { id: number; x: number; y: number; vx?: number; vy?: number };
 
 type BulletRendererOptions = {
   texture: string;
@@ -37,13 +37,19 @@ export class BulletRenderer {
       (img, bullet) => {
         img.setScale(this.options.scale);
         if (this.options.rotateToMovement) {
-          const prev = this.lastPos.get(bullet.id);
-          if (prev) {
-            const dx = bullet.x - prev.x;
-            const dy = bullet.y - prev.y;
-            if (dx !== 0 || dy !== 0) {
-              img.setRotation(Math.atan2(dy, dx) + this.options.rotationOffset);
+          let dx = bullet.vx ?? 0;
+          let dy = bullet.vy ?? 0;
+
+          if (dx === 0 && dy === 0) {
+            const prev = this.lastPos.get(bullet.id);
+            if (prev) {
+              dx = bullet.x - prev.x;
+              dy = bullet.y - prev.y;
             }
+          }
+
+          if (dx !== 0 || dy !== 0) {
+            img.setRotation(Math.atan2(dy, dx) + this.options.rotationOffset);
           }
         }
         this.lastPos.set(bullet.id, { x: bullet.x, y: bullet.y });

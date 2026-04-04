@@ -187,8 +187,8 @@ export type EngineFrame = {
 		maxHp: number;
 		warning?: boolean;
 	}>;
-	playerBullets: Array<{ id: number; x: number; y: number }>;
-	enemyBullets:  Array<{ id: number; x: number; y: number; fast?: boolean }>;
+	playerBullets: Array<{ id: number; x: number; y: number; vx: number; vy: number }>;
+	enemyBullets:  Array<{ id: number; x: number; y: number; vx: number; vy: number; fast?: boolean }>;
 	powerUps:      Array<{ id: number; kind: PowerUpKind; x: number; y: number }>;
 	railguns:      Array<{
 		id: number;

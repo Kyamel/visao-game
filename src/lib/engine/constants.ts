@@ -159,7 +159,7 @@ export const GOLDEN_ASTEROID_POINTS = 640;            // 2x asteroide normal
 
 // Orbita do asteroide dourado (3 tiros girando ao redor)
 export const GOLDEN_ASTEROID_ORBIT_RADIUS         = 48;                       // px do centro
-export const GOLDEN_ASTEROID_ORBIT_ANGULAR_SPEED  = (2 * Math.PI) / 120;     // volta completa em 2s
+export const GOLDEN_ASTEROID_ORBIT_ANGULAR_SPEED  = (2 * Math.PI) / 30;      // volta completa em 0.5s
 export const GOLDEN_ASTEROID_ORBIT_COUNT          = 3;
 
 // Campo gravitacional dos asteroides normais (apenas deflexão, sem órbita)

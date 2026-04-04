@@ -1266,12 +1266,14 @@ function buildFrame(world: WorldState, scratch: StepScratch): EngineFrame {
 	for (const b of world.playerBullets) {
 		let out = playerBullets[i];
 		if (!out) {
-			out = { id: 0, x: 0, y: 0 };
+			out = { id: 0, x: 0, y: 0, vx: 0, vy: 0 };
 			playerBullets[i] = out;
 		}
 		out.id = b.id;
 		out.x = b.x;
 		out.y = b.y;
+		out.vx = b.vx;
+		out.vy = b.vy;
 		i++;
 	}
 	playerBullets.length = i;
@@ -1281,12 +1283,14 @@ function buildFrame(world: WorldState, scratch: StepScratch): EngineFrame {
 	for (const b of world.enemyBullets) {
 		let out = enemyBullets[i];
 		if (!out) {
-			out = { id: 0, x: 0, y: 0 };
+			out = { id: 0, x: 0, y: 0, vx: 0, vy: 0 };
 			enemyBullets[i] = out;
 		}
 		out.id = b.id;
 		out.x = b.x;
 		out.y = b.y;
+		out.vx = b.vx;
+		out.vy = b.vy;
 		out.fast = b.fast ? true : undefined;
 		i++;
 	}
