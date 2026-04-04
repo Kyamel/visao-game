@@ -55,6 +55,7 @@ export class BootScene extends Phaser.Scene {
     this.load.svg(TextureKey.PowerupTripleShot, assetUrl('sprites/powerup-triple-shot.svg'));
     this.load.svg(TextureKey.PowerupTripleScore, assetUrl('sprites/powerup-triple-score.svg'));
     this.load.svg(TextureKey.PowerupFiveShot, assetUrl('sprites/powerup-five-shot.svg'));
+    this.load.svg(TextureKey.PowerupTornado, assetUrl('sprites/powerup-tornado.svg'));
     this.load.svg(TextureKey.KamikazeWarning, assetUrl('sprites/kamikaze-warning.svg'));
     this.load.svg(TextureKey.KamikazeExplosion, assetUrl('sprites/kamikaze-explosion.svg'));
 

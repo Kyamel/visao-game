@@ -21,6 +21,8 @@ function initialPlayer(): PlayerState {
 		tripleShotUntilTick: 0,
 		fiveShotUntilTick: 0,
 		tripleScoreUntilTick: 0,
+		spinShotUntilTick: 0,
+		spinAngle: -Math.PI / 2,
 		lastShotTick: 0
 	};
 }

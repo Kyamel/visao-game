@@ -20,6 +20,7 @@ function powerUpTexture(kind: PowerUpKind): string {
   if (kind === PowerUpKind.Shield) return 'powerupShield';
   if (kind === PowerUpKind.TripleShot) return 'powerupTripleShot';
   if (kind === PowerUpKind.FiveShot) return 'powerupFiveShot';
+  if (kind === PowerUpKind.SpinShot) return 'powerupTornado';
   return 'powerupTripleScore';
 }
 

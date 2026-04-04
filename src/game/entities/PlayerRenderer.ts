@@ -82,6 +82,12 @@ export class PlayerRenderer {
       this.sprite.clearTint();
     }
 
+    if (frame.spinShotActive) {
+      this.sprite.setRotation(frame.spinAngle + Math.PI / 2);
+    } else {
+      this.sprite.setRotation(0);
+    }
+
     this.lastX = frame.x;
   }
 

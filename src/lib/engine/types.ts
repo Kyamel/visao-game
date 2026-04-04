@@ -29,6 +29,8 @@ export type PlayerState = {
 	tripleShotUntilTick: number;
 	fiveShotUntilTick: number;
 	tripleScoreUntilTick: number;
+	spinShotUntilTick: number;
+	spinAngle: number;           // ângulo atual de rotação (radianos)
 	lastShotTick: number;
 };
 
@@ -66,13 +68,16 @@ export type BulletState = {
 	vy: number; // px/tick
 	damage: number;
 	fast?: boolean;
+	orbitAsteroidId?: number; // se definido, orbita este asteroide
+	orbitAngle?: number;      // ângulo atual da órbita (radianos)
 };
 
 export enum PowerUpKind {
 	Shield = 'shield',
 	TripleShot = 'triple_shot',
 	TripleScore = 'triple_score',
-	FiveShot = 'five_shot'
+	FiveShot = 'five_shot',
+	SpinShot = 'spin_shot'
 }
 
 export type KamikazeEdge = 'top' | 'bottom' | 'left' | 'right';
@@ -167,6 +172,8 @@ export type EngineFrame = {
 		tripleShotActive: boolean;
 		fiveShotActive: boolean;
 		tripleScoreActive: boolean;
+		spinShotActive: boolean;
+		spinAngle: number;
 	};
 	enemies: Array<{
 		id: number;

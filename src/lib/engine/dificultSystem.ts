@@ -34,7 +34,7 @@ const SPECIAL_TIME_SCALE        = 60;    // em ~2 min atinge crescimento rápido
 const SPECIAL_EXP               = 1.6;
 
 // Score mínimo para cada entidade/power-up
-const MIN_SCORE_FIVE_SHOT       = 10000;
+const MIN_SCORE_FIVE_SHOT       = 20000;
 const MIN_SCORE_KAMIKAZE        = 12000;
 const MIN_SCORE_RAILGUN         = 28000;
 
@@ -164,7 +164,8 @@ const POWERUP_MIN_SCORE: Record<PowerUpKind, number> = {
 	[PowerUpKind.Shield]: 0,
 	[PowerUpKind.TripleShot]: 0,
 	[PowerUpKind.TripleScore]: 0,
-	[PowerUpKind.FiveShot]: MIN_SCORE_FIVE_SHOT
+	[PowerUpKind.FiveShot]: MIN_SCORE_FIVE_SHOT,
+	[PowerUpKind.SpinShot]: 10000
 };
 
 // API pública
