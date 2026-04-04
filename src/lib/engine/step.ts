@@ -495,12 +495,14 @@ function stepMoveEntities(world: WorldState): void {
 	for (const p of world.powerUps)      { p.y += p.vy; }
 }
 
-/// Campo gravitacional: ambos os tipos de asteroide curvam tiros (exceto os tiros em órbita)
+/// Campo gravitacional: apenas asteroides comuns curvam tiros.
+/// O golden já possui 3 projéteis orbitais próprios; se ele também curvar
+/// tiros genéricos, pode parecer que nasceu um "4º tiro" orbitando bugado.
 function applyGravityToBullets(bullets: BulletState[], enemies: EnemyState[]): void {
 	for (const bullet of bullets) {
 		if (bullet.orbitAsteroidId !== undefined) continue;
 		for (const enemy of enemies) {
-			if (enemy.kind !== EnemyKind.Asteroid && enemy.kind !== EnemyKind.GoldenAsteroid) continue;
+			if (enemy.kind !== EnemyKind.Asteroid) continue;
 			const dx = enemy.x - bullet.x;
 			const dy = enemy.y - bullet.y;
 			const dist2 = dx * dx + dy * dy;

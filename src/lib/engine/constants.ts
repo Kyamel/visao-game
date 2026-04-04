@@ -135,7 +135,7 @@ export const ENEMY_DRIFT_MAX        = 30 * FEEL_SCALE;      // velocidade horizo
 export const ASTEROID_PROB_BASE     = 0.12;                 // chance inicial de ser asteroide
 export const ASTEROID_PROB_M_SCALE  = 0.05;                 // crescimento por multiplicador
 export const ASTEROID_PROB_MAX      = 0.45;                 // chance máxima de ser asteroide
-export const GOLDEN_ASTEROID_PROB_BASE    = 0.02;           // chance inicial de ser asteroide dourado
+export const GOLDEN_ASTEROID_PROB_BASE    = 1.0;           // chance inicial de ser asteroide dourado
 export const GOLDEN_ASTEROID_PROB_M_SCALE = 0.003;          // crescimento por multiplicador
 export const GOLDEN_ASTEROID_PROB_MAX     = 0.04;           // chance máxima de ser asteroide dourado
 export const ENEMY_FIRE_CD_MS_MIN   = scaleMs(6000);        // cooldown mínimo de tiro inimigo (ms)
@@ -159,7 +159,7 @@ export const GOLDEN_ASTEROID_POINTS = 640;            // 2x asteroide normal
 
 // Orbita do asteroide dourado (3 tiros girando ao redor)
 export const GOLDEN_ASTEROID_ORBIT_RADIUS         = 48;                       // px do centro
-export const GOLDEN_ASTEROID_ORBIT_ANGULAR_SPEED  = (2 * Math.PI) / 30;      // volta completa em 0.5s
+export const GOLDEN_ASTEROID_ORBIT_ANGULAR_SPEED  = (2 * Math.PI) / 60;      // volta completa em 1s
 export const GOLDEN_ASTEROID_ORBIT_COUNT          = 3;
 
 // Campo gravitacional dos asteroides normais (apenas deflexão, sem órbita)
