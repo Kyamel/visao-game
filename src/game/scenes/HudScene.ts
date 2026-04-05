@@ -58,6 +58,7 @@ export class HudScene extends Phaser.Scene {
   private lastGhostCount = -1;
   private ghostFlyers: Phaser.GameObjects.Image[] = [];
   private ghostIcons: Phaser.GameObjects.Image[] = [];
+  private isGhostAnimating = false;
   private fpsAccumulator = 0;
   private lastFpsValue = -1;
   private pendingState?: HudState;
@@ -86,7 +87,7 @@ export class HudScene extends Phaser.Scene {
 
     const textStyle: Phaser.Types.GameObjects.Text.TextStyle = {
       fontFamily: 'Aquire',
-      fontSize: uiFont(18),
+      fontSize: uiFont(22),
       color: '#f0f7e4',
       fontStyle: 'bold'
     };
@@ -117,7 +118,7 @@ export class HudScene extends Phaser.Scene {
     this.hudStatus = this.add
       .text(GAME_WIDTH - sidePad, secondRowY - uiPx(2), 'Buffs: —', {
         fontFamily: 'Aquire',
-        fontSize: uiFont(12),
+        fontSize: uiFont(14),
         color: '#b5d0a0'
       })
       .setOrigin(1, 0)
@@ -152,7 +153,7 @@ export class HudScene extends Phaser.Scene {
       this.statusBadge = this.add
         .text(GAME_WIDTH / 2, secondRowY, 'OFFLINE', {
           fontFamily: 'Aquire',
-          fontSize: uiFont(11),
+          fontSize: uiFont(14),
           fontStyle: 'bold',
           color: '#ff9944'
         })
@@ -173,7 +174,7 @@ export class HudScene extends Phaser.Scene {
     this.fpsText = this.add
       .text(0, secondRowY, '', {
         fontFamily: 'Aquire',
-        fontSize: uiFont(11),
+        fontSize: uiFont(14),
         fontStyle: 'bold',
         color: '#8cc7ff'
       })
@@ -182,7 +183,7 @@ export class HudScene extends Phaser.Scene {
     this.positionFpsText();
 
     // Dois slots de ícone de ghost (ficam visíveis conforme acumulam)
-    const ghostIconY = uiPx(54);
+    const ghostIconY = uiPx(100);
     const ghostSpacing = uiPx(22);
     for (let i = 0; i < 2; i++) {
       const icon = this.add
@@ -209,7 +210,7 @@ export class HudScene extends Phaser.Scene {
 
   private getGhostSlotPosition(slot: number) {
     const x = GAME_WIDTH / 2 + (slot - 0.5) * uiPx(22);
-    const y = uiPx(54);
+    const y = uiPx(100);
     return { x, y };
   }
 
@@ -240,6 +241,7 @@ export class HudScene extends Phaser.Scene {
   }
 
   public animateGhostCollected(fromX: number, fromY: number, slotIndex: number) {
+    this.isGhostAnimating = true;
     const target = this.getGhostSlotPosition(slotIndex);
     const flyer = this.createGhostFlyer(fromX, fromY);
     this.animateGhostSprite(flyer, 500);
@@ -252,11 +254,17 @@ export class HudScene extends Phaser.Scene {
       ease: 'Cubic.easeInOut',
       onComplete: () => {
         flyer.destroy();
+        // Preenche o ícone só após a animação terminar
+        if (slotIndex < this.ghostIcons.length) {
+          this.ghostIcons[slotIndex].setAlpha(1).setTint(0xffffff);
+        }
+        this.isGhostAnimating = false;
       }
     });
   }
 
   public animateGhostsToCenter(fromX: number, fromY: number) {
+    this.isGhostAnimating = true;
     const centerX = GAME_WIDTH / 2;
     const centerY = GAME_HEIGHT / 2 - uiPx(24);
     const activeIcons = this.ghostIcons.filter((_, index) => index < 2);
@@ -298,7 +306,10 @@ export class HudScene extends Phaser.Scene {
           alpha: 0,
           duration: 420,
           ease: 'Cubic.easeOut',
-          onComplete: () => ring.destroy()
+          onComplete: () => {
+            ring.destroy();
+            this.isGhostAnimating = false;
+          }
         });
       }
     });
@@ -342,9 +353,11 @@ export class HudScene extends Phaser.Scene {
     }
 
     for (let i = 0; i < this.ghostIcons.length; i++) {
-      const active = i < ghostCount;
-      this.ghostIcons[i].setAlpha(active ? 1 : 0.22);
-      this.ghostIcons[i].setTint(active ? 0xffffff : 0xaaddff);
+      if (!this.isGhostAnimating) {
+        const active = i < ghostCount;
+        this.ghostIcons[i].setAlpha(active ? 1 : 0.22);
+        this.ghostIcons[i].setTint(active ? 0xffffff : 0xaaddff);
+      }
     }
 
     if (this.bossBarFrame && this.bossBarFill) {

@@ -1,6 +1,5 @@
 <script lang="ts">
   import { onMount } from 'svelte';
-  import { goto } from '$app/navigation';
   import Button from '$lib/components/ui/Button.svelte';
   import { COURSE_LABELS } from '$lib/constants';
   import { fetchAuthSession } from '$lib/client/auth';
@@ -48,6 +47,18 @@
   let isSaving = $state(false);
   let submitResult = $state<SubmitRunResponse['result'] | null>(null);
   const isInvalidRun = $derived(data.invalidRun === true);
+
+  function ghostBonusCount(): number {
+    return data.ghostBonusCount ?? Math.floor((data.ghostBonus ?? 0) / 10000);
+  }
+
+  function ghostBonusScore(): number {
+    return ghostBonusCount() * 10000;
+  }
+
+  function ghostBonusIcons(): number[] {
+    return Array.from({ length: ghostBonusCount() }, (_, index) => index);
+  }
 
   onMount(() => {
     void fetchAuthSession()
@@ -130,7 +141,7 @@
 
     localStorage.setItem('vj_last_player', JSON.stringify({ name: playerName.trim() }));
     savePendingAuthRun(data);
-    await goto(path);
+    location.assign(path);
   }
 </script>
 
@@ -139,6 +150,18 @@
     <p class="eyebrow">Fim da run</p>
     <div class="score">{formatScore(data.score)}</div>
     <p class="meta">Pontos · {data.duration}s</p>
+
+    {#if ghostBonusCount() > 0}
+      <div class="ghost-bonus">
+        <div class="ghost-bonus-label">Ghosts Capturados:</div>
+        <div class="ghost-bonus-icons">
+          {#each ghostBonusIcons() as index (index)}
+            <img class="ghost-icon" src="/assets/sprites/animations/ghost/ghost_0.svg" alt="" aria-hidden="true" />
+          {/each}
+        </div>
+        <div class="ghost-bonus-score">+{formatScore(ghostBonusScore())}</div>
+      </div>
+    {/if}
 
     {#if isPersonalBest}
       <div class="badge">🌟 Novo recorde local</div>
@@ -364,6 +387,43 @@
   .error {
     margin: 0;
     color: #ff8f8f;
+  }
+
+  .ghost-bonus {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 16px;
+    border-radius: 16px;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+  }
+
+  .ghost-bonus-label {
+    font-size: 0.85rem;
+    color: rgba(244, 239, 229, 0.72);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    white-space: nowrap;
+  }
+
+  .ghost-bonus-icons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .ghost-icon {
+    display: inline-block;
+    width: 24px;
+    height: 24px;
+  }
+
+  .ghost-bonus-score {
+    font-size: 1rem;
+    font-weight: 700;
+    color: #ffd36a;
+    margin-left: auto;
   }
 
   .actions {
