@@ -1,104 +1,102 @@
 import { error } from '@sveltejs/kit';
 import type { Db } from '$lib/server/db/client';
-import { PlayerRepository } from '../repositories/player-repository';
 import { RankingRepository } from '../repositories/ranking-repository';
 import { RunRepository } from '../repositories/run-repository';
-import { COURSES } from '$lib/constants';
-import type { LeaderboardResponse, MyRankResponse } from '../dto/ranking.dto';
+import type {
+	LeaderboardMode,
+	LeaderboardResponse,
+	MyRankResponse
+} from '../dto/ranking.dto';
 
 const PER_PAGE = 50;
 
-export async function getLeaderboardService(
-	db: Db,
-	mode: string,
-	page = 1
-): Promise<LeaderboardResponse> {
-	const offset = (page - 1) * PER_PAGE;
-
-	if (mode === 'geral') {
-		const [data, total] = await Promise.all([
-			RankingRepository.getTopGeral(db, PER_PAGE, offset),
-			RankingRepository.countGeral(db)
-		]);
-		return {
-			mode: 'geral',
-			individual: data.map((p, i) => ({
-				rank: offset + i + 1,
-				playerId: p.id,
-				name: p.name,
-				course: p.course,
-				score: p.best_score,
-				verified: Boolean(p.email_verified && p.email?.endsWith('@ufop.edu.br')),
-				runId: p.bestRunId
-			})),
-			total,
-			page,
-			perPage: PER_PAGE
-		};
-	}
-
-	if (mode === 'verificado') {
-		const [data, total] = await Promise.all([
-			RankingRepository.getTopVerified(db, PER_PAGE, offset),
-			RankingRepository.countVerified(db)
-		]);
-		const individual = data.map((p, i) => ({
-			rank: offset + i + 1,
-			playerId: p.id,
-			name: p.name,
-			course: p.course,
-			score: p.best_score,
-			verified: true as const,
-			runId: p.bestRunId
-		}));
-
-		const courses = await Promise.all(
-			COURSES.map(async (course) => {
-				const top = await RankingRepository.getTopVerifiedByCourse(db, course);
-				return {
-					course,
-					top: top.map((p, i) => ({
-						rank: i + 1,
-						playerId: p.id,
-						name: p.name,
-						score: p.best_score,
-						verified: true as const,
-						runId: p.bestRunId
-					}))
-				};
-			})
-		);
-
-		return { mode: 'verificado', individual, courses, total, page, perPage: PER_PAGE };
-	}
-
-	throw error(400, `Invalid mode. Use geral or verificado`);
+/** Returns the requested version, or `null` to mean "all leaderboard versions". */
+function resolveLeaderboardVersion(version?: string | null): string | null {
+	return version?.trim() || null;
 }
 
-export async function getMyRankService(db: Db, runId: string): Promise<MyRankResponse> {
-	const run = await RunRepository.findById(db, runId);
-	if (!run) throw error(400, 'Run not found');
-	if (!run.player_id) throw error(400, 'Run has no associated player');
+/**
+ * Fetches a paginated leaderboard for the given mode and version.
+ * @param mode    - `'arcade'`, `'ranked'`, or `'institutional'`.
+ * @param page    - one-based page number.
+ * @param version - leaderboard version string; omit to include all versions.
+ */
+export async function getLeaderboardService(
+	db: Db,
+	mode: LeaderboardMode,
+	page = 1,
+	version?: string | null,
+	course?: string | null
+): Promise<LeaderboardResponse> {
+	const leaderboardVersion = resolveLeaderboardVersion(version);
+	const leaderboardFilter = leaderboardVersion ?? undefined;
+	const courseFilter = course?.trim() || undefined;
+	const offset = (page - 1) * PER_PAGE;
+	const availableVersions = await RunRepository.listLeaderboardVersions(db);
 
-	const player = await PlayerRepository.findById(db, run.player_id);
-	if (!player) throw error(500, 'Player not found');
-
-	const rankGeral = (await RankingRepository.countAboveScore(db, player.best_score)) + 1;
-
-	let rankVerificado: number | null = null;
-	if (player.email_verified) {
-		rankVerificado = (await RankingRepository.countVerifiedAboveScore(db, player.best_score)) + 1;
+	let entries;
+	switch (mode) {
+		case 'arcade':
+			entries = await RankingRepository.getArcadeEntries(db, leaderboardFilter);
+			break;
+		case 'ranked':
+			entries = await RankingRepository.getRankedEntries(db, leaderboardFilter);
+			break;
+		case 'institutional':
+			entries = await RankingRepository.getInstitutionalEntries(
+				db,
+				leaderboardFilter,
+				courseFilter
+			);
+			break;
+		default:
+			throw error(400, 'Invalid leaderboard mode.');
 	}
 
 	return {
-		name: player.name,
-		course: player.course,
-		score: run.official_score ?? 0,
-		bestScore: player.best_score,
-		verified: player.email_verified,
-		rankGeral,
-		rankVerificado,
+		mode,
+		version: leaderboardVersion,
+		availableVersions,
+		entries: entries.slice(offset, offset + PER_PAGE).map((entry, index) => ({
+			rank: offset + index + 1,
+			playerId: entry.playerId,
+			name: entry.name,
+			course: entry.course,
+			score: entry.score,
+			verified: entry.verified,
+			institutional: entry.institutional,
+			runId: entry.runId,
+			engineVersion: entry.engineVersion,
+			leaderboardVersion: entry.leaderboardVersion,
+			leaderboardKind: entry.identityKind
+		})),
+		total: entries.length,
+		page,
+		perPage: PER_PAGE
+	};
+}
+
+/**
+ * Returns ranking positions for the run identified by `runId`.
+ * @throws 404 if the run does not exist or has not been validated yet.
+ */
+export async function getMyRankService(db: Db, runId: string): Promise<MyRankResponse> {
+	const run = await RunRepository.findById(db, runId);
+	if (!run || run.status !== 'validated') throw error(404, 'Run not found');
+
+	return {
 		runId,
-		playerId: player.id
+		playerId: run.account_id ?? null,
+		arcadeRank: await RankingRepository.getArcadeRankForRun(db, runId, run.leaderboard_version),
+		rankedRank: run.account_id
+			? await RankingRepository.getRankForPlayer(db, run.account_id, run.leaderboard_version)
+			: null,
+		institutionalRank: run.account_id
+			? await RankingRepository.getInstitutionalRankForPlayer(
+					db,
+					run.account_id,
+					run.leaderboard_version
+				)
+			: null
 	};
 }

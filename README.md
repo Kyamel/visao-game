@@ -29,6 +29,13 @@ npm run dev
 npm run dev -- --open
 ```
 
+Local development now uses Wrangler's own local D1 binding instead of a separate `local.db` file.
+Apply local migrations before testing server-backed flows:
+
+```sh
+npm run db:d1:apply:local
+```
+
 ## Building
 
 To create a production version of your app:
@@ -45,9 +52,32 @@ You can preview the production build with `npm run preview`.
 
 // @ts-ignore - Cloudflare Request type mismatch
 
-# Deplpoy
+## Deplpoy
 ```sh
 npm run build
 npx wrangler d1 migrations apply visao-game-db --remote
 npx wrangler deploy
 ```
+
+## Set Engine Version
+
+```sh
+npm run engine:list
+npm run engine:use -- 1.0.0
+npm run engine:use abre um prompt interativo
+```
+
+## Delete Deploy DB
+npx wrangler d1 execute visao-game-db --remote --command "
+  DELETE FROM run_input_chunks;
+  DELETE FROM runs;
+  DELETE FROM account_kill_stats;
+  DELETE FROM account_follows;
+  DELETE FROM known_login_devices;
+  DELETE FROM auth_sessions;
+  DELETE FROM email_verification_tokens;
+  DELETE FROM password_reset_tokens;
+  DELETE FROM account_emails;
+  DELETE FROM account_credentials;
+  DELETE FROM accounts;
+"

@@ -1,31 +1,37 @@
-import { drizzle } from 'drizzle-orm/d1';
-import { type DrizzleD1Database } from 'drizzle-orm/d1';
-import { drizzle as drizzleSqlite } from 'drizzle-orm/better-sqlite3';
-import { type BetterSQLite3Database } from 'drizzle-orm/better-sqlite3';
-import Database from 'better-sqlite3';
-import * as schema from './schema';
 import { dev } from '$app/environment';
+import { drizzle, type DrizzleD1Database } from 'drizzle-orm/d1';
+import * as schema from './schema';
 
-export type Db =
-	| BetterSQLite3Database<typeof schema>
-	| DrizzleD1Database<typeof schema>;
+export type Db = DrizzleD1Database<typeof schema>;
 
-let _devDb: BetterSQLite3Database<typeof schema> | undefined;
+let devDbPromise: Promise<Db> | undefined;
 
-export function createDb(platform?: App.Platform): Db {
-	if (dev) {
-		if (!_devDb) {
-			const sqlite = new Database('local.db');
-			_devDb = drizzleSqlite(sqlite, { schema });
-		}
-		return _devDb;
+async function resolveLocalD1Binding(): Promise<D1Database> {
+	const { getPlatformProxy } = await import('wrangler');
+	const proxy = await getPlatformProxy<App.Platform['env']>({
+		configPath: 'wrangler.jsonc',
+		persist: true
+	});
+
+	if (!proxy.env?.D1) {
+		throw new Error('Wrangler local D1 binding not found.');
 	}
 
+	return proxy.env.D1;
+}
+
+export async function createDb(platform?: App.Platform): Promise<Db> {
 	const d1 = platform?.env?.D1;
-	if (!d1) {
-		throw new Error(
-			'D1 binding not found. Configure a "D1" binding in wrangler.jsonc and the Cloudflare dashboard.'
-		);
+	if (d1) {
+		return drizzle(d1, { schema });
 	}
-	return drizzle(d1, { schema });
+
+	if (dev) {
+		devDbPromise ??= resolveLocalD1Binding().then((binding) => drizzle(binding, { schema }));
+		return devDbPromise;
+	}
+
+	throw new Error(
+		'D1 binding not found. Configure the "D1" binding in wrangler.jsonc and run the app with the Cloudflare platform available.'
+	);
 }

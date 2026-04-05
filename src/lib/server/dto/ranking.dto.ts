@@ -1,44 +1,50 @@
+export type LeaderboardMode = 'arcade' | 'ranked' | 'institutional';
+
 export type RankingEntry = {
 	rank: number;
-	playerId: string;
+	playerId: string | null;
 	name: string;
 	course: string;
 	score: number;
 	verified: boolean;
-	runId: string | null;
+	institutional: boolean;
+	runId: string;
+	engineVersion: string;
+	leaderboardVersion: string;
+	leaderboardKind: 'anonymous' | 'authenticated';
 };
 
-export type CourseRanking = {
-	course: string;
-	top: Array<{ rank: number; playerId: string; name: string; score: number; verified: boolean; runId: string | null }>;
+export type LeaderboardResponse = {
+	mode: LeaderboardMode;
+	version: string | null;
+	availableVersions: string[];
+	entries: RankingEntry[];
+	total: number;
+	page: number;
+	perPage: number;
 };
-
-export type LeaderboardResponse =
-	| { mode: 'geral'; individual: RankingEntry[]; total: number; page: number; perPage: number }
-	| { mode: 'verificado'; individual: RankingEntry[]; courses: CourseRanking[]; total: number; page: number; perPage: number };
 
 export type MyRankResponse = {
-	name: string;
-	course: string;
-	score: number;
-	bestScore: number;
-	verified: boolean;
-	rankGeral: number;
-	rankVerificado: number | null;
-	runId: string | null;
-	playerId: string;
+	runId: string;
+	playerId: string | null;
+	arcadeRank: number | null;
+	rankedRank: number | null;
+	institutionalRank: number | null;
 };
 
 export type PlayerProfile = {
 	id: string;
 	name: string;
 	course: string;
-	verified: boolean;
+	email: string | null;
+	emailVerified: boolean;
+	institutional: boolean;
 	bestScore: number;
 	avgScore: number;
 	totalPlaytimeSecs: number;
 	playCount: number;
-	rankGeral: number;
+	rankRanked: number | null;
+	rankInstitutional: number | null;
 	followerCount: number;
 };
 
@@ -48,6 +54,9 @@ export type RunHistoryEntry = {
 	durationSecs: number;
 	endReason: string;
 	finishedAt: string;
+	engineVersion: string;
+	leaderboardVersion: string;
+	leaderboardKind: 'anonymous' | 'authenticated';
 };
 
 export type PaginatedRuns = {
@@ -61,7 +70,6 @@ export type FollowingEntry = RankingEntry & { followedAt: string };
 
 export type FollowingResponse = {
 	following: FollowingEntry[];
-	isFollowing: boolean;
 };
 
 export type FollowerEntry = RankingEntry & { followedAt: string; isFollowing: boolean };

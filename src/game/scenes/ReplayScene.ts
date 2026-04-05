@@ -6,13 +6,15 @@
 
 import Phaser from 'phaser';
 import { GAME_WIDTH, GAME_HEIGHT } from '../config';
-import { createReplaySession, type ReplaySession } from '$lib/engine/replay';
+import { resolveEngineDefinition } from '$lib/engine/registry';
 import { TICK_RATE, KAMIKAZE_AIM_TICKS, KAMIKAZE_LOCK_TICKS } from '$lib/engine/constants';
 import { AudioKey } from '../enums';
 import { EnemyKind, EngineEventKind } from '$lib/engine/types';
 import type { EngineFrame, EngineEvent } from '$lib/engine/types';
 import type { ReplayData } from '../types';
 import { uiFont, uiPx } from '../ui';
+import type { EngineDefinition } from '$lib/engine/registry';
+import type { ReplaySession } from '$lib/engine/registry';
 import type { HudScene } from './HudScene';
 import type { PauseScene } from './PauseScene';
 import type { WorldScene } from './WorldScene';
@@ -23,6 +25,7 @@ import {
   writePersistedBool,
   writePersistedNumber
 } from '../stores/gameStore';
+import { formatScore } from '$lib/client/format';
 
 const MAX_FRAME_DELTA_MS = 250;
 const LS_DEBUG_KEY = 'vj_debug_collision';
@@ -34,8 +37,10 @@ const clamp01 = (value: number) => Math.max(0, Math.min(1, value));
 
 export class ReplayScene extends Phaser.Scene {
   private session?: ReplaySession;
+  private engineDef?: EngineDefinition;
   private tickAccumulator = 0;
   private endShown = false;
+  private endScreenObjects: Phaser.GameObjects.GameObject[] = [];
   private isPaused = false;
   private kamikazeChargeSound?: Phaser.Sound.WebAudioSound | Phaser.Sound.HTML5AudioSound | Phaser.Sound.NoAudioSound;
   private kamikazeChargeTween?: Phaser.Tweens.Tween;
@@ -98,7 +103,18 @@ export class ReplayScene extends Phaser.Scene {
     this.sfxVolume = clamp01(readPersistedNumberSync(LS_SFX_VOL_KEY, this.sfxVolume));
 
     // Sessão de replay (streaming)
-    this.session = createReplaySession(
+    const engine = resolveEngineDefinition(this.replayData.engineVersion);
+    if (!engine || !engine.replaySupported) {
+      this.add.text(GAME_WIDTH / 2, GAME_HEIGHT / 2, 'Replay indisponível para esta versão da engine.', {
+        fontSize: uiFont(18),
+        color: '#f4efe5',
+        align: 'center'
+      }).setOrigin(0.5);
+      return;
+    }
+
+    this.engineDef = engine;
+    this.session = engine.createReplaySession(
       {
         runId: this.replayData.runId,
         seed: this.replayData.seed,
@@ -170,6 +186,8 @@ export class ReplayScene extends Phaser.Scene {
 
     if (frame) {
       this.renderFrame(frame, false);
+      const tickCb = this.registry.get('__replayTickCb') as ((tick: number) => void) | null;
+      tickCb?.(frame.tick);
     }
 
     if (steps === maxSteps && this.tickAccumulator >= msPerTick) {
@@ -207,7 +225,8 @@ export class ReplayScene extends Phaser.Scene {
       tick: frame.tick,
       tickRate,
       status,
-      boss: boss ? { hp: boss.hp, maxHp: boss.maxHp } : null
+      boss: boss ? { hp: boss.hp, maxHp: boss.maxHp } : null,
+      ghostCount: frame.ghostKillCount ?? 0
     });
 
   }
@@ -225,9 +244,12 @@ export class ReplayScene extends Phaser.Scene {
     const buttonH = uiPx(52);
     const buttonY = cy + uiPx(78);
 
-    this.add.rectangle(cx, cy, panelW, panelH, 0x07111f, 1).setDepth(50);
+    this.endScreenObjects = [];
 
-    this.add
+    const panel = this.add.rectangle(cx, cy, panelW, panelH, 0x07111f, 1).setDepth(50);
+    this.endScreenObjects.push(panel);
+
+    const title = this.add
       .text(cx, cy - uiPx(72), 'FIM DO REPLAY', {
         fontFamily: 'Aquire',
         fontSize: uiFont(22),
@@ -236,9 +258,10 @@ export class ReplayScene extends Phaser.Scene {
       })
       .setOrigin(0.5)
       .setDepth(51);
+    this.endScreenObjects.push(title);
 
     const name = this.replayData.playerName ?? 'Jogador';
-    this.add
+    const nameText = this.add
       .text(cx, cy - uiPx(30), name, {
         fontFamily: 'Aquire',
         fontSize: uiFont(15),
@@ -247,9 +270,10 @@ export class ReplayScene extends Phaser.Scene {
       })
       .setOrigin(0.5)
       .setDepth(51);
+    this.endScreenObjects.push(nameText);
 
-    this.add
-      .text(cx, cy + uiPx(14), `Score: ${this.replayData.score.toLocaleString('pt-BR')}`, {
+    const scoreText = this.add
+      .text(cx, cy + uiPx(14), `Score: ${formatScore(this.replayData.score)}`, {
         fontFamily: 'Aquire',
         fontSize: uiFont(28),
         color: '#ffffff',
@@ -257,14 +281,16 @@ export class ReplayScene extends Phaser.Scene {
       })
       .setOrigin(0.5)
       .setDepth(51);
+    this.endScreenObjects.push(scoreText);
 
     // Botão voltar
     const btnBg = this.add
       .rectangle(cx, buttonY, buttonW, buttonH, 0x3a6520, 1)
       .setDepth(51)
       .setInteractive({ useHandCursor: true });
+    this.endScreenObjects.push(btnBg);
 
-    this.add
+    const btnText = this.add
       .text(cx, buttonY, '← Voltar', {
         fontFamily: 'Aquire',
         fontSize: uiFont(16),
@@ -273,6 +299,7 @@ export class ReplayScene extends Phaser.Scene {
       })
       .setOrigin(0.5)
       .setDepth(52);
+    this.endScreenObjects.push(btnText);
 
     btnBg.on('pointerup', () => {
       const onExit = this.registry.get('__onReplayExit') as (() => void) | undefined;
@@ -285,6 +312,103 @@ export class ReplayScene extends Phaser.Scene {
 
     btnBg.on('pointerover', () => btnBg.setFillStyle(0x4a7a2a));
     btnBg.on('pointerout', () => btnBg.setFillStyle(0x3a6520));
+  }
+
+  // ── Métodos públicos para controle externo (timeline overlay) ──
+
+  /** Seek para um tick específico. Recria a sessão se for necessário retroceder. */
+  seekToTick(targetTick: number) {
+    if (!this.engineDef || !this.replayData || !this.engineDef.replaySupported) return;
+
+    const clampedTick = Math.max(0, Math.min(targetTick, this.replayData.finalTick));
+
+    // Se a tela de fim estava visível, limpa ela e reinicia sub-cenas
+    if (this.endShown) {
+      for (const obj of this.endScreenObjects) {
+        if (obj.active) obj.destroy();
+      }
+      this.endScreenObjects = [];
+      this.endShown = false;
+      this.restartSubScenes();
+    }
+
+    const currentTick = this.session?.getTick() ?? 0;
+
+    // Recria sessão se for retroceder ou sessão acabou
+    if (clampedTick <= currentTick || !this.session || this.session.isOver()) {
+      this.session = this.engineDef.createReplaySession(
+        {
+          runId: this.replayData.runId,
+          seed: this.replayData.seed,
+          engineVersion: this.replayData.engineVersion,
+          config: this.replayData.config
+        },
+        this.replayData.inputs,
+        this.replayData.finalTick
+      );
+    }
+
+    this.tickAccumulator = 0;
+
+    // Avança silenciosamente até o tick alvo
+    let lastFrame: EngineFrame | null = null;
+    while (!this.session.isOver() && this.session.getTick() < clampedTick) {
+      lastFrame = this.session.step();
+    }
+
+    // Garante ao menos um frame renderizado
+    if (!lastFrame && !this.session.isOver()) {
+      lastFrame = this.session.step();
+    }
+
+    if (lastFrame) {
+      this.renderFrame(lastFrame, false);
+      const cb = this.registry.get('__replayTickCb') as ((tick: number) => void) | null;
+      cb?.(lastFrame.tick);
+    }
+  }
+
+  /** Pausa/retoma o replay sem abrir o menu de pausa. Usado pelos controles da timeline. */
+  setReplayPaused(paused: boolean) {
+    this.isPaused = paused;
+    this.hudScene?.setPaused(paused);
+    this.worldScene?.setPaused(paused);
+    const bgm = this.sound.get('bgm');
+    if (paused) {
+      if (bgm?.isPlaying) bgm.pause();
+      this.tickAccumulator = 0;
+    } else {
+      if (bgm && !bgm.isPlaying) bgm.resume();
+      if (this.scene.isActive('pause')) this.scene.stop('pause');
+    }
+  }
+
+  getIsPaused(): boolean {
+    return this.isPaused;
+  }
+
+  getCurrentTick(): number {
+    return this.session?.getTick() ?? 0;
+  }
+
+  private restartSubScenes() {
+    if (!this.scene.isActive('world')) {
+      this.scene.launch('world');
+      this.worldScene = this.scene.get('world') as WorldScene;
+      this.scene.sendToBack('world');
+    }
+    if (!this.scene.isActive('hud')) {
+      this.scene.launch('hud', {
+        mode: 'replay',
+        showFps: this.showFps,
+        onPauseToggle: () => this.togglePause()
+      });
+      this.hudScene = this.scene.get('hud') as HudScene;
+      this.scene.bringToTop('hud');
+      this.hudScene.setPaused(this.isPaused);
+    }
+    this.worldScene?.setPaused(this.isPaused);
+    this.worldScene?.setCollisionDebug(this.showCollisionDebug);
   }
 
   // Pause
@@ -447,6 +571,19 @@ export class ReplayScene extends Phaser.Scene {
         this.sound.play(AudioKey.RailgunFire, {
           volume: 0.75 * this.sfxVolume
         });
+        break;
+
+      case EngineEventKind.DestroyerPreparing:
+        this.hudScene?.animateGhostsToCenter(ev.x, ev.y);
+        break;
+
+      case EngineEventKind.GhostAccumulated:
+        this.hudScene?.animateGhostCollected(ev.x, ev.y, ev.count - 1);
+        break;
+
+      case EngineEventKind.DestroyerSummoned:
+        this.sound.play(AudioKey.DestroyerSummon, { volume: 0.36 * this.sfxVolume });
+        this.cameras.main.shake(150, 0.012);
         break;
     }
   }

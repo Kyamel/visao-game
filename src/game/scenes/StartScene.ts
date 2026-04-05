@@ -47,7 +47,7 @@ export class StartScene extends Phaser.Scene {
     this.add
       .text(GAME_WIDTH / 2, subtitleY, 'Destrua inimigos, enfrente o boss\ne salve seu score.', {
         fontFamily: 'Aquire',
-        fontSize: uiFont(14),
+        fontSize: uiFont(20),
         color: '#8aaa6e',
         align: 'center'
       })
@@ -65,18 +65,18 @@ export class StartScene extends Phaser.Scene {
 
     const iStyle: Phaser.Types.GameObjects.Text.TextStyle = {
       fontFamily: 'Aquire',
-      fontSize: uiFont(12),
+      fontSize: uiFont(18),
       color: '#b5d0a0'
     };
 
     this.add
-      .text(cardX + uiPx(16), cardY + uiPx(20), '← → ↑ ↓     Mover nave', iStyle)
+      .text(cardX + uiPx(20), cardY + uiPx(20), '← → ↑ ↓      Mover nave', iStyle)
       .setOrigin(0.0, 0.5);
     this.add
-      .text(cardX + uiPx(16), cardY + uiPx(50), 'TOUCH        Joystick Virtual', iStyle)
+      .text(cardX + uiPx(20), cardY + uiPx(50), 'TOUCH        Joystick Virtual', iStyle)
       .setOrigin(0.0, 0.5);
     this.add
-      .text(cardX + uiPx(16), cardY + uiPx(80), 'AUTO         Tiro automático', iStyle)
+      .text(cardX + uiPx(20), cardY + uiPx(80), 'AUTO         Tiro automático', iStyle)
       .setOrigin(0.0, 0.5);
 
     // Play button

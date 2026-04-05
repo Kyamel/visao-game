@@ -1,168 +1,245 @@
-> Principio central: o cliente nunca e autoridade sobre o score. Ele envia um log de inputs e o servidor reexecuta a simulacao.
+# Arquitetura
+
+> Principio central: o cliente nunca e autoridade sobre score, duracao ou
+> termino da run. Ele envia input log; o servidor reexecuta a engine.
 
 ---
 
-## Visao Geral
+## Visao geral
 
 ```text
 Frontend (SvelteKit)
-   └─ embute o cliente do jogo
+   -> UI do site, auth e leaderboards
+   -> embute o client do jogo
 
-Game Client
-   ├─ executa a engine deterministica localmente
-   ├─ registra inputs por tick
-   └─ usa Phaser apenas para renderizar
+Game Client (Phaser + engine shared)
+   -> executa a simulacao local
+   -> registra inputs por tick
+   -> renderiza o estado vindo da engine
 
-Backend (SvelteKit + Workers)
-   ├─ inicia runs e emite seed/submitToken
-   ├─ recebe log de inputs
-   ├─ reexecuta a engine no servidor
-   └─ persiste score oficial
+Backend (SvelteKit endpoints)
+   -> start da run
+   -> submit e validacao autoritativa
+   -> auth por cookie HttpOnly
+   -> replay e social
 
-Database (Cloudflare D1 / SQLite)
-   ├─ players
-   ├─ runs
-   └─ run_input_chunks
+Database (D1 / SQLite via Drizzle)
+   -> contas e sessoes
+   -> emails e verificacao
+   -> runs e input log
+   -> follows
 ```
-
-A base do sistema e uma **engine deterministica e step-based** compartilhada entre cliente e servidor.
-
-- **No cliente**, ela dirige o estado que o Phaser renderiza.
-- **No servidor**, ela reexecuta e valida a run enviada pelo jogador.
 
 ---
 
-## Regra Importante
+## Regra importante
 
-```
+```text
 Engine calcula
 Phaser renderiza
 UI reage
+Servidor valida
 ```
 
-O cliente **nunca** e autoridade sobre:
+O cliente nao decide:
 
-- score final
+- score oficial
 - duracao oficial
-- eventos de colisao
-- power-ups obtidos
-- termino da run
+- colisao oficial
+- power-up oficial
+- fim oficial da run
+- identidade autenticada do jogador
 
 ---
 
-## Fluxo Completo da Run
+## Fluxo completo da run
 
 ```text
 1. Usuario entra em /play
 2. Frontend chama POST /api/run/start
-3. Backend cria run e retorna:
-   runId, seed, engineVersion, config, submitToken
-4. Cliente inicializa a engine com esses dados
+3. Backend cria run pendente com:
+   runId, seed, engineVersion, leaderboardVersion, config, submitToken
+4. Cliente inicializa a engine local compartilhada
 5. Phaser renderiza o estado produzido pela engine
-6. Inputs do jogador sao gravados por tick
-7. Ao terminar, cliente envia log de inputs + playerInfo
-8. Backend reexecuta a run inteira
-9. Backend calcula score oficial
-10. Backend persiste resultado
-11. Leaderboard e atualizado
+6. Inputs sao gravados por tick
+7. Ao terminar, cliente chama POST /api/run/submit
+8. Servidor reexecuta a run com a engine da versao correta
+9. Servidor valida score, duracao e motivo de termino
+10. Servidor persiste score oficial e input log
+11. Leaderboards e replay passam a enxergar essa run
 ```
 
 ---
 
-## Engine Deterministica
+## Camadas de codigo
 
-A engine roda em **ticks discretos** (60 ticks/segundo). Com a mesma seed, versao e sequencia de inputs, o resultado e sempre identico.
+### `src/lib/engine`
 
-### Entradas
+Camada compartilhada entre cliente, replay e servidor.
 
-```ts
-type EngineConfig = {
-  tickRate: number;
-  worldWidth: number;
-  worldHeight: number;
-  playerLives: number;
-};
+Responsabilidades:
 
-type RunContext = {
-  runId: string;
-  seed: string;
-  engineVersion: string;
-  config: EngineConfig;
-};
+- estado do mundo
+- loop deterministico
+- simulacao
+- sessao ao vivo
+- replay
+- registro de engines por versao
 
-type InputFrame = {
-  tick: number;
-  buttons: number; // bitmask
-};
-```
+Ponto importante:
 
-### Inputs como Bitmask
+- `registry.ts` e a fronteira para evolucao historica da engine
 
-```ts
-enum InputBits {
-  Up    = 1 << 0,
-  Down  = 1 << 1,
-  Left  = 1 << 2,
-  Right = 1 << 3
-}
-```
+### `src/game`
 
-### Saida da Simulacao
+Camada de runtime visual com Phaser.
 
-```ts
-type SimulationResult = {
-  finalTick: number;
-  score: number;
-  reason: 'death' | 'finished' | 'timeout' | 'invalid';
-  hash: string;
-};
-```
+Responsabilidades:
+
+- scenes
+- sprites
+- HUD
+- sincronizacao do renderer com entidades da engine
+- fluxo de game over e replay
+
+Essa camada nao deve conter regra de score autoritativa.
+
+### `src/lib/server`
+
+Camada de backend.
+
+Responsabilidades:
+
+- schema e acesso ao D1
+- repositorios
+- servicos
+- validacao de payload
+- auth/sessao
+- envio de email
+- anti abuse e validacao do submit
+
+### `src/routes/(website)/api`
+
+Fronteira HTTP.
+
+Responsabilidades:
+
+- parse de request
+- limites de payload
+- chamada aos servicos
+- retorno dos DTOs
 
 ---
 
-## Replay
+## Arquitetura de identidade
 
-- **Server replay:** o endpoint `/api/run/:runId/replay` retorna seed + config + input log.
-- **Client replay:** o ReplayScene re-simula localmente com `createReplaySession`.
-- **Offline replay:** entradas sao salvas em `localStorage` (modo `/game`).
+O sistema antigo acoplava identidade competitiva e perfil em um unico conceito.
+O modelo novo separa:
+
+- `accounts`: identidade autenticada
+- `account_credentials`: senha
+- `account_emails`: email principal e verificacao
+- `auth_sessions`: sessao do navegador
+- `runs`: historico competitivo
+
+Consequencia pratica:
+
+- run anonima nao precisa criar conta
+- conta autenticada nao depende do cliente mandar `playerId`
+- o leaderboard arcade continua aberto
+- ranked e institucional podem usar a mesma base de runs
 
 ---
 
-## Estrutura de Pastas
+## Arquitetura dos leaderboards
 
-```
+O ranking e derivado, nao materializado.
+
+Leituras principais:
+
+- `arcade`: runs anonimas validadas + melhor run autenticada por conta
+- `ranked`: melhor run autenticada por conta
+- `institutional`: subset do ranked para contas UFOP verificadas
+
+Vantagens:
+
+- menos duplicacao
+- menos risco de inconsistencias
+- mais facil abrir filtro por `leaderboard_version`
+
+---
+
+## Versionamento da engine
+
+O projeto ja tem um registro central de engines:
+
+- `getCurrentEngineDefinition()`
+- `resolveEngineDefinition(engineVersion)`
+
+Cada definicao de engine expoe:
+
+- `engineVersion`
+- `leaderboardVersion`
+- `displayName`
+- `replaySupported`
+- `createSession`
+- `createReplaySession`
+- `simulate`
+
+Hoje o registro so contem a implementacao atual, mas a arquitetura ja suporta o
+passo futuro desejado:
+
+- extrair a engine atual para um modulo `v1`
+- registrar `v2` quando houver quebra
+- validar replay e submit pela versao salva na run
+
+Estado atual:
+
+- a engine vigente ja foi extraida para `src/lib/engine/versions/v1`
+- o registry central agora registra explicitamente essa versao
+- novas engines devem entrar como modulos paralelos, sem sobrescrever `v1`
+
+---
+
+## Estrategia de futuro para congelar engines antigas
+
+Quando o loop mudar de forma incompatível:
+
+1. manter o modulo antigo registrado
+2. salvar a nova versao como outra entrada do registry
+3. fazer `start` usar sempre a definicao mais recente
+4. fazer `submit` e `replay` resolverem a definicao pela `engine_version` da run
+
+Assim a aplicacao nao sobrescreve a interpretacao historica de runs antigas.
+
+---
+
+## Estrutura de pastas
+
+```text
 src/
 ├── lib/
-│   ├── engine/                  # engine deterministica (shared)
-│   │   ├── constants.ts
-│   │   ├── step.ts
-│   │   ├── world.ts
-│   │   ├── session.ts
-│   │   └── replay.ts
-│   └── server/
-│       ├── db/                   # schema e client D1
-│       ├── engine/               # validator server-side
-│       ├── repositories/
-│       ├── services/
-│       ├── validation/
-│       └── dto/
-│
-├── game/                         # Phaser + host do jogo
-│   ├── scenes/
-│   ├── rendering.ts
-│   ├── offlineReplayStore.ts
-│   └── createSpaceRunner.ts
-│
+│   ├── engine/
+│   ├── server/
+│   │   ├── auth/
+│   │   ├── email/
+│   │   ├── db/
+│   │   ├── repositories/
+│   │   ├── services/
+│   │   ├── validation/
+│   │   └── dto/
+│   └── client/
+├── game/
 └── routes/(website)/api/
-    ├── run/start/+server.ts
-    ├── run/submit/+server.ts
-    ├── run/[runId]/replay/+server.ts
-    ├── leaderboard/+server.ts
-    ├── leaderboard/me/+server.ts
-    ├── auth/verify-email/+server.ts
-    ├── auth/confirm/+server.ts
-    ├── player/[playerId]/+server.ts
-    ├── player/[playerId]/runs/+server.ts
-    ├── follow/+server.ts
-    └── following/+server.ts
 ```
+
+---
+
+## Decisoes arquiteturais importantes
+
+- cookie `HttpOnly` para sessao autenticada
+- submit idempotente por `submitted_at` + unique de chunk
+- limite de tamanho de body para `start` e `submit`
+- leaderboard derivado das runs, nao de uma tabela paralela
+- snapshot de `leaderboard_name` e `leaderboard_course` dentro da run
+- separacao de `engine_version` e `leaderboard_version`

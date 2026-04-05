@@ -1,9 +1,9 @@
 <script lang="ts">
   import './layout.css';
   import '$lib/styles.css';
-  import PageSection from '$lib/components/PageSection.svelte';
-  import SectionHeading from '$lib/components/SectionHeading.svelte';
-	import Footer from '$lib/components/Footer.svelte';
+  import PageSection from '$lib/components/layout/PageSection.svelte';
+  import SectionHeading from '$lib/components/layout/SectionHeading.svelte';
+	import Footer from '$lib/components/layout/Footer.svelte';
 </script>
 
 <svelte:head>

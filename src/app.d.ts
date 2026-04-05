@@ -5,7 +5,13 @@ import type { Db } from '$lib/server/db';
 declare global {
 	namespace App {
 		interface Platform {
-			env: Env & { D1: D1Database };
+			env: Env & {
+				D1: D1Database;
+				APP_BASE_URL?: string;
+				RESEND_API_KEY?: string;
+				RESEND_FROM_EMAIL?: string;
+				ADMIN_SECRET?: string;
+			};
 			ctx: ExecutionContext;
 			caches: CacheStorage;
 			cf?: IncomingRequestCfProperties;
@@ -13,6 +19,7 @@ declare global {
 
 		interface Locals {
 			db: Db;
+			player: import('$lib/server/auth/current-player').CurrentPlayer | null;
 		}
 
 		// interface Error {}

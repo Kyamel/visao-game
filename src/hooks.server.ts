@@ -4,12 +4,30 @@ import { building } from '$app/environment';
 import { getTextDirection } from '$lib/paraglide/runtime';
 import { paraglideMiddleware } from '$lib/paraglide/server';
 import { createDb } from '$lib/server/db';
+import { resolveCurrentPlayer } from '$lib/server/auth/current-player';
+import { AuthSessionRepository } from '$lib/server/repositories/auth-session-repository';
+import { clearAuthSessionCookie, hashOpaqueToken, readAuthSessionToken } from '$lib/server/auth/session';
 
-const handleDb: Handle = ({ event, resolve }) => {
+const handleDb: Handle = async ({ event, resolve }) => {
 	if (building || process.env.STANDALONE_BUILD === '1') {
 		return resolve(event);
 	}
-	event.locals.db = createDb(event.platform);
+	event.locals.db = await createDb(event.platform);
+
+	const currentPlayer = await resolveCurrentPlayer(event.locals.db, event.cookies);
+	if (currentPlayer) {
+		event.locals.player = currentPlayer.player;
+		void AuthSessionRepository.touch(event.locals.db, currentPlayer.sessionId);
+	} else {
+		event.locals.player = null;
+		const rawToken = readAuthSessionToken(event.cookies);
+		if (rawToken) {
+			const tokenHash = await hashOpaqueToken(rawToken);
+			await AuthSessionRepository.deleteByTokenHash(event.locals.db, tokenHash);
+			clearAuthSessionCookie(event.cookies);
+		}
+	}
+
 	return resolve(event);
 };
 

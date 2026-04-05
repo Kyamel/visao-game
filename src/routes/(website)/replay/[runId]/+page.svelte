@@ -1,16 +1,18 @@
 <script lang="ts">
   import { onDestroy, onMount, tick } from 'svelte';
   import { page } from '$app/state';
-  import Button from '$lib/components/Button.svelte';
-  import GameViewport from '$lib/components/GameViewport.svelte';
-  import LoadingSpinner from '$lib/components/LoadingSpinner.svelte';
+  import Button from '$lib/components/ui/Button.svelte';
+  import GameViewport from '$lib/components/game/GameViewport.svelte';
+  import LoadingSpinner from '$lib/components/ui/LoadingSpinner.svelte';
+  import ReplayTimeline from '$lib/components/game/ReplayTimeline.svelte';
   import type { ReplayHandle } from '../../../../game/runtime/types';
   import type { ReplayData } from '../../../../game/types';
 
   let container = $state<HTMLDivElement | null>(null);
-  let handle: ReplayHandle | null = null;
+  let handle = $state<ReplayHandle | null>(null);
   let loading = $state(true);
   let errorMsg = $state('');
+  let replayData = $state<ReplayData | null>(null);
 
   const runId = $derived(page.params.runId);
 
@@ -32,6 +34,7 @@
       }
 
       const data: ReplayData = await res.json();
+      replayData = data;
       const { createReplayRunner } = await import('../../../../game/runtime/createReplayRunner');
       handle = await createReplayRunner(container!, data);
       await tick();
@@ -50,7 +53,16 @@
 </script>
 
 <svelte:head>
-  <title>Replay | Visão Júnior Challenge</title>
+  <title>{replayData ? `Replay - Score: ${replayData.score.toLocaleString('pt-BR')}` : 'Replay | Visão Júnior Challenge'}</title>
+  <meta property="og:title" content={replayData ? `Replay do Visão Game - Score: ${replayData.score.toLocaleString('pt-BR')}` : 'Replay | Visão Júnior Challenge'} />
+  <meta property="og:description" content="Veja este replay incrível do Visão Game!" />
+  <meta property="og:image" content="/assets/visao/logo.png" />
+  <meta property="og:url" content={page.url.href} />
+  <meta property="og:type" content="website" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content={replayData ? `Replay do Visão Game - Score: ${replayData.score.toLocaleString('pt-BR')}` : 'Replay | Visão Júnior Challenge'} />
+  <meta name="twitter:description" content="Veja este replay incrível do Visão Game!" />
+  <meta name="twitter:image" content="/assets/visao/logo.png" />
 </svelte:head>
 
 <div class="play-root">
@@ -63,8 +75,20 @@
     </div>
   {/if}
 
+  {#if replayData && !loading && !errorMsg}
+    <div class="replay-meta">
+      <span>Run {replayData.runId}</span>
+      <span>Engine {replayData.engineVersion}</span>
+    </div>
+  {/if}
+
   <GameViewport id="replay-wrapper" hidden={loading || !!errorMsg}>
     <div data-game-canvas {@attach bindGameCanvas}></div>
+    {#snippet overlay()}
+      {#if handle}
+        <ReplayTimeline {handle} />
+      {/if}
+    {/snippet}
   </GameViewport>
 </div>
 
@@ -72,11 +96,21 @@
   .play-root {
     min-height: calc(100dvh - 88px);
     display: flex;
+    flex-direction: column;
     align-items: center;
     justify-content: center;
+    gap: var(--space-md);
     background: var(--color-bg);
     padding-block: var(--space-md);
     padding-inline: clamp(20px, 6vw, 48px);
+  }
+
+  .replay-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-sm);
+    color: var(--color-muted);
+    font-size: var(--text-sm);
   }
 
   .error-state {

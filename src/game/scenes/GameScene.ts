@@ -6,17 +6,13 @@
 
 import Phaser from 'phaser';
 import { GAME_WIDTH, GAME_HEIGHT } from '../config';
-import { createEngineSession } from '$lib/engine/session';
+import { getCurrentEngineDefinition, resolveEngineDefinition } from '$lib/engine/registry';
 import { InputBits, EnemyKind, EngineEventKind, EndReason } from '$lib/engine/types';
 import { AudioKey } from '../enums';
-import type { EngineSession } from '$lib/engine/session';
+import type { EngineSession } from '$lib/engine/registry';
 import type { EngineFrame, EngineEvent, RunContext } from '$lib/engine/types';
 import {
-  ENGINE_VERSION,
   TICK_RATE,
-  WORLD_W,
-  WORLD_H,
-  PLAYER_LIVES,
   KAMIKAZE_AIM_TICKS,
   KAMIKAZE_LOCK_TICKS
 } from '$lib/engine/constants';
@@ -40,7 +36,6 @@ const LS_DEBUG_KEY = 'vj_debug_collision';
 const LS_FPS_KEY = 'vj_show_fps';
 const LS_MUSIC_VOL_KEY = 'vj_music_volume';
 const LS_SFX_VOL_KEY = 'vj_sfx_volume';
-const GHOST_SONAR_MAX_DISTANCE = Math.hypot(WORLD_W, WORLD_H);
 const GHOST_SONAR_MIN_INTERVAL_MS = 160;
 const GHOST_SONAR_MAX_INTERVAL_MS = 900;
 const GHOST_SONAR_MIN_RATE = 0.85;
@@ -201,14 +196,17 @@ export class GameScene extends Phaser.Scene {
   private async beginRun() {
     const isOffline = this.registry.get('__offline') === true;
     try {
+      const currentEngine = getCurrentEngineDefinition();
       if (isOffline) {
         const seed = (Math.random() * 0xffffffff >>> 0).toString(16).padStart(8, '0');
+        const defaultConfig = { ...currentEngine.defaultConfig };
         this.runMeta = {
           runId: `offline-${seed}`,
           seed,
-          engineVersion: ENGINE_VERSION,
-          tickRate: TICK_RATE,
-          config: { tickRate: TICK_RATE, worldWidth: WORLD_W, worldHeight: WORLD_H, playerLives: PLAYER_LIVES },
+          engineVersion: currentEngine.engineVersion,
+          leaderboardVersion: currentEngine.leaderboardVersion,
+          tickRate: defaultConfig.tickRate,
+          config: defaultConfig,
           submitToken: '',
           startedAt: new Date().toISOString()
         };
@@ -223,7 +221,12 @@ export class GameScene extends Phaser.Scene {
         config: this.runMeta.config
       };
 
-      this.session = createEngineSession(ctx);
+      const engine = resolveEngineDefinition(this.runMeta.engineVersion);
+      if (!engine) {
+        throw new Error(`Engine version ${this.runMeta.engineVersion} is not supported in this client.`);
+      }
+
+      this.session = engine.createSession(ctx);
       this.debugInvincible = false;
       this.debugRunInvalid = false;
       this.registry.set('__debugRun', false);
@@ -238,6 +241,12 @@ export class GameScene extends Phaser.Scene {
       const message = err instanceof Error ? err.message : 'Falha ao iniciar a run.';
       this.showErrorState(message);
     }
+  }
+
+  private getWorldDiagonal(): number {
+    const width = this.runMeta?.config.worldWidth ?? GAME_WIDTH;
+    const height = this.runMeta?.config.worldHeight ?? GAME_HEIGHT;
+    return Math.hypot(width, height);
   }
 
   update(_time: number, delta: number) {
@@ -393,7 +402,8 @@ export class GameScene extends Phaser.Scene {
       tick: frame.tick,
       tickRate,
       status,
-      boss: boss ? { hp: boss.hp, maxHp: boss.maxHp } : null
+      boss: boss ? { hp: boss.hp, maxHp: boss.maxHp } : null,
+      ghostCount: frame.ghostKillCount ?? 0
     });
 
   }
@@ -412,7 +422,7 @@ export class GameScene extends Phaser.Scene {
       return;
     }
 
-    const proximity = 1 - clamp01(nearest / GHOST_SONAR_MAX_DISTANCE);
+    const proximity = 1 - clamp01(nearest / this.getWorldDiagonal());
     const intervalMs = Math.round(
       GHOST_SONAR_MAX_INTERVAL_MS -
         proximity * (GHOST_SONAR_MAX_INTERVAL_MS - GHOST_SONAR_MIN_INTERVAL_MS)
@@ -538,6 +548,19 @@ export class GameScene extends Phaser.Scene {
           volume: 0.75 * this.sfxVolume
         });
         break;
+
+      case EngineEventKind.DestroyerPreparing:
+        this.hudScene?.animateGhostsToCenter(ev.x, ev.y);
+        break;
+
+      case EngineEventKind.GhostAccumulated:
+        this.hudScene?.animateGhostCollected(ev.x, ev.y, ev.count - 1);
+        break;
+
+      case EngineEventKind.DestroyerSummoned:
+        this.sound.play(AudioKey.DestroyerSummon, { volume: 0.36 * this.sfxVolume });
+        this.cameras.main.shake(150, 0.012);
+        break;
     }
   }
 
@@ -562,6 +585,10 @@ export class GameScene extends Phaser.Scene {
       : EndReason.Finished;
     const isOffline = this.registry.get('__offline') === true;
 
+    const gameOverEv = frame.events.find((e) => e.kind === EngineEventKind.GameOver);
+    const ghostBonus = gameOverEv && 'ghostBonus' in gameOverEv ? gameOverEv.ghostBonus : undefined;
+    const ghostBonusCount = ghostBonus ? Math.round(ghostBonus / 10000) : undefined;
+
     const data: GameOverData = {
       score: Math.floor(frame.score),
       duration: Math.max(1, Math.floor(this.session.getTick() / tickRate)),
@@ -571,7 +598,9 @@ export class GameScene extends Phaser.Scene {
       finalTick: this.session.getTick(),
       endReason,
       invalidRun: this.debugRunInvalid,
-      invalidReason: this.debugRunInvalid ? 'Modo debugger ativo' : undefined
+      invalidReason: this.debugRunInvalid ? 'Modo debugger ativo' : undefined,
+      ghostBonus,
+      ghostBonusCount
     };
 
     if (isOffline && !this.debugRunInvalid) {

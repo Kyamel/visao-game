@@ -11,7 +11,17 @@ export type GameHandle = BaseRunnerHandle & {
   resume: () => void;
 };
 
-export type ReplayHandle = BaseRunnerHandle;
+export type ReplayHandle = BaseRunnerHandle & {
+  seekToTick: (tick: number) => void;
+  skipSeconds: (seconds: number) => void;
+  pause: () => void;
+  resume: () => void;
+  getIsPaused: () => boolean;
+  getCurrentTick: () => number;
+  getFinalTick: () => number;
+  getTickRate: () => number;
+  onTickUpdate: (cb: (tick: number) => void) => () => void;
+};
 
 export type GameHostOptions = GameHostCallbacks & {
   assetBaseUrl?: string;

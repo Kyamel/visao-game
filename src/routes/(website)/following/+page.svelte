@@ -1,14 +1,17 @@
 <script lang="ts">
+  import { onMount } from 'svelte';
   import { COURSE_LABELS } from '$lib/constants';
   import { resolve } from '$app/paths';
-  import Button from '$lib/components/Button.svelte';
-  import PageSection from '$lib/components/PageSection.svelte';
-  import Panel from '$lib/components/Panel.svelte';
-  import SectionHeading from '$lib/components/SectionHeading.svelte';
-  import StatusChip from '$lib/components/StatusChip.svelte';
-  import type { FollowingEntry } from '$lib/types';
+  import Button from '$lib/components/ui/Button.svelte';
+  import PageSection from '$lib/components/layout/PageSection.svelte';
+  import Panel from '$lib/components/ui/Panel.svelte';
+  import SectionHeading from '$lib/components/layout/SectionHeading.svelte';
+  import StatusChip from '$lib/components/ui/StatusChip.svelte';
+  import { fetchAuthSession } from '$lib/client/auth';
+  import type { AuthPlayer, FollowingEntry } from '$lib/types';
+import { formatScore, formatDate } from '$lib/client/format';
 
-  let myPlayerId = $state<string | null>(null);
+  let authPlayer = $state<AuthPlayer | null>(null);
   let following = $state<FollowingEntry[]>([]);
   let loading = $state(true);
   let errorMsg = $state('');
@@ -18,10 +21,14 @@
     loading = true;
     errorMsg = '';
     following = [];
-    const pid = myPlayerId;
-    if (!pid) { loading = false; return; }
     try {
-      const res = await fetch(`/api/following?followerId=${pid}`);
+      const session = await fetchAuthSession();
+      authPlayer = session.player;
+      if (!session.player) {
+        return;
+      }
+
+      const res = await fetch('/api/following');
       if (!res.ok) throw new Error(`Erro ${res.status}`);
       const data = await res.json() as { following: FollowingEntry[] };
       following = data.following;
@@ -33,16 +40,15 @@
   }
 
   async function unfollow(followedId: string) {
-    if (!myPlayerId) return;
     unfollowingId = followedId;
     try {
       const res = await fetch('/api/follow', {
         method: 'DELETE',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ followerId: myPlayerId, followedId })
+        body: JSON.stringify({ followedId })
       });
       if (!res.ok) throw new Error(`Erro ${res.status}`);
-      following = following.filter((f) => f.playerId !== followedId);
+      following = following.filter((entry) => entry.playerId !== followedId);
     } catch (err) {
       console.warn('Falha ao deixar de seguir.', err);
     } finally {
@@ -51,12 +57,11 @@
   }
 
   function fmtDate(iso: string) {
-    return new Date(iso).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: '2-digit' });
+    return formatDate(iso);
   }
 
-  $effect(() => {
-    myPlayerId = localStorage.getItem('vj_player_id');
-    load();
+  onMount(() => {
+    void load();
   });
 </script>
 
@@ -68,14 +73,14 @@
   <SectionHeading
     eyebrow="Comunidade"
     title="Seguindo"
-    description="Jogadores que você segue, rankeados pelo melhor score."
+    description="Contas autenticadas que você segue, rankeadas pela melhor run."
   />
 
-  {#if !myPlayerId && !loading}
+  {#if !authPlayer && !loading}
     <Panel>
       <div class="empty-state">
-        <p>Você precisa jogar pelo menos uma partida para seguir outros jogadores.</p>
-        <Button href="/play">Jogar agora →</Button>
+        <p>Você precisa entrar na sua conta para seguir outros jogadores.</p>
+        <Button href="/login">Entrar agora</Button>
       </div>
     </Panel>
   {:else if loading}
@@ -84,9 +89,7 @@
     <Panel variant="error"><p class="danger">{errorMsg}</p></Panel>
   {:else if following.length === 0}
     <Panel>
-      <p class="muted">Você ainda não segue ninguém.
-        Encontre jogadores no <a href="/leaderboard">Leaderboard</a> e clique no nome para ver o perfil.
-      </p>
+      <p class="muted">Você ainda não segue ninguém. Encontre jogadores no <a href="/leaderboard">leaderboard</a> e clique no perfil deles.</p>
     </Panel>
   {:else}
     <Panel>
@@ -112,23 +115,19 @@
                     <strong>{entry.name}</strong>
                   </a>
                 </td>
-                <td class="muted sm">
-                  {COURSE_LABELS[entry.course] ?? entry.course}
-                </td>
+                <td class="muted sm">{COURSE_LABELS[entry.course] ?? entry.course}</td>
                 <td>
-                  {#if entry.verified}
-                    <StatusChip variant="verified">Institucional</StatusChip>
-                  {:else}
-                    <StatusChip>Aberto</StatusChip>
-                  {/if}
+                  <StatusChip variant={entry.institutional ? 'verified' : 'default'}>
+                    {entry.institutional ? 'Conta UFOP' : 'Conta'}
+                  </StatusChip>
                 </td>
-                <td><strong>{entry.score.toLocaleString('pt-BR')}</strong></td>
+                <td><strong>{formatScore(entry.score)}</strong></td>
                 <td class="muted sm">{fmtDate(entry.followedAt)}</td>
                 <td>
                   <button
                     class="unfollow-btn"
                     disabled={unfollowingId === entry.playerId}
-                    onclick={() => unfollow(entry.playerId)}
+                    onclick={() => entry.playerId && unfollow(entry.playerId)}
                     title="Deixar de seguir"
                   >✕</button>
                 </td>
@@ -142,7 +141,7 @@
 </PageSection>
 
 <style>
-  .muted  { color: var(--color-muted); }
+  .muted { color: var(--color-muted); }
   .danger { color: var(--color-danger); }
 
   .empty-state {
@@ -153,13 +152,7 @@
     gap: var(--space-md);
   }
 
-  .empty-state p {
-    margin: 0;
-    max-width: 52ch;
-  }
-
   .table-shell { overflow-x: auto; }
-
   table { width: 100%; border-collapse: collapse; }
   th, td {
     padding: var(--space-md) var(--space-sm);
@@ -194,8 +187,5 @@
     padding: 3px var(--space-sm);
     cursor: pointer;
     font-size: var(--text-xs);
-    transition: background var(--transition-fast);
   }
-  .unfollow-btn:hover:not(:disabled) { background: var(--color-danger-hover); }
-  .unfollow-btn:disabled { opacity: 0.4; cursor: default; }
 </style>

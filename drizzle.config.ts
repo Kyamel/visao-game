@@ -1,15 +1,14 @@
 import { defineConfig } from 'drizzle-kit';
 
-// For local development: DATABASE_URL=file:local.db drizzle-kit push
-// For D1 production migrations: use wrangler d1 migrations apply
-//   npx wrangler d1 migrations apply visao-game-db --remote
-
-if (!process.env.DATABASE_URL) throw new Error('DATABASE_URL is not set');
+// O fluxo oficial do projeto usa migrations aplicadas via Wrangler D1.
+// `db:generate` so precisa do schema, entao um sqlite em memoria ja basta
+// quando DATABASE_URL nao estiver definido.
+const databaseUrl = process.env.DATABASE_URL ?? ':memory:';
 
 export default defineConfig({
 	schema: './src/lib/server/db/schema.ts',
 	dialect: 'sqlite',
-	dbCredentials: { url: process.env.DATABASE_URL },
+	dbCredentials: { url: databaseUrl },
 	verbose: true,
 	strict: true
 });

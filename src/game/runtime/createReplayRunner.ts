@@ -2,6 +2,8 @@ import type { ReplayData } from '../types';
 import { createPhaserGame } from './createPhaserGame';
 import { ensureGameFontsLoaded } from './loadGameFonts';
 import type { ReplayHandle, ReplayHostOptions } from './types';
+import { TICK_RATE } from '$lib/engine/constants';
+import type { ReplayScene } from '../scenes/ReplayScene';
 
 export async function createReplayRunner(
   container: HTMLElement,
@@ -46,10 +48,37 @@ export async function createReplayRunner(
     game.registry.set('__onReplayExit', options.onExit);
   }
 
+  const finalTick = data.finalTick;
+  const tickRate = data.config?.tickRate ?? TICK_RATE;
+
+  // Callback de tick: a ReplayScene escreve aqui a cada frame
+  game.registry.set('__replayTickCb', null);
+
+  let tickCb: ((tick: number) => void) | null = null;
+  game.registry.set('__replayTickCb', (tick: number) => tickCb?.(tick));
+
+  const getScene = () => game.scene.getScene('replay') as ReplayScene | null;
+
   return {
     destroy: () => game.destroy(true),
-    refresh: () => {
-      game.scale.refresh();
+    refresh: () => game.scale.refresh(),
+    seekToTick: (tick) => getScene()?.seekToTick(tick),
+    skipSeconds: (seconds) => {
+      const current = getScene()?.getCurrentTick() ?? 0;
+      const target = current + Math.round(seconds * tickRate);
+      getScene()?.seekToTick(Math.max(0, Math.min(target, finalTick)));
+    },
+    pause: () => getScene()?.setReplayPaused(true),
+    resume: () => getScene()?.setReplayPaused(false),
+    getIsPaused: () => getScene()?.getIsPaused() ?? false,
+    getCurrentTick: () => getScene()?.getCurrentTick() ?? 0,
+    getFinalTick: () => finalTick,
+    getTickRate: () => tickRate,
+    onTickUpdate: (cb) => {
+      tickCb = cb;
+      return () => {
+        if (tickCb === cb) tickCb = null;
+      };
     }
   };
 }

@@ -1,57 +1,138 @@
 # Replay Architecture
 
-> Replay e um efeito direto da engine deterministica: se o input log e igual, o resultado e igual.
+> Replay e um efeito direto da engine deterministica: mesma seed, mesma versao,
+> mesmo input log, mesmo resultado.
 
 ---
 
-## Principio Central
+## Principio central
 
-A engine deterministica e a fonte unica de verdade do estado do jogo.
-O Phaser e apenas um **renderer** — ele exibe o estado que a engine produz,
-seja durante uma partida ao vivo ou durante um replay.
+O replay nao e um video salvo. Ele e uma reexecucao da simulacao.
+
+Logo, um replay confiavel depende de quatro coisas:
+
+- `seed`
+- `config`
+- `engine_version`
+- `inputs`
 
 ---
 
 ## Como funciona hoje
 
-### 1. Server replay (runs validadas)
+### 1. Persistencia
 
-- O servidor salva o input log (`run_input_chunks`) ao validar a run.
-- O endpoint `GET /api/run/:runId/replay` retorna seed, config e inputs.
-- O cliente cria um replay com `createReplayRunner(...)`.
+Quando a run e validada:
 
-### 2. Offline replay (standalone)
+- o servidor salva `runs`
+- o servidor salva `run_input_chunks`
+- a run fica associada a `engine_version`
+- a run fica associada a `leaderboard_version`
 
-- No modo `/game`, o input log e salvo em `localStorage`.
-- O painel de historico lista as runs offline.
-- Ao clicar, o cliente re-simula localmente.
+### 2. Endpoint de replay
+
+`GET /api/run/:runId/replay` devolve:
+
+- `seed`
+- `config`
+- `engineVersion`
+- `inputs`
+- `finalTick`
+- `score`
+- metadados publicos da run
+
+### 3. Resolucao da engine
+
+Cliente e servidor usam o registro de engines:
+
+- `getCurrentEngineDefinition()`
+- `resolveEngineDefinition(engineVersion)`
+
+Isso significa que submit e replay nao dependem mais implicitamente da engine
+"atual". Eles podem resolver a implementacao pela versao salva na run.
 
 ---
 
 ## Fluxo do replay
 
-```
+```text
 1. Jogador termina a run
-2. Servidor valida e salva inputs
-3. Usuario abre /replay/:runId
-4. Cliente chama /api/run/:runId/replay
-5. ReplayScene re-simula e renderiza
+2. Servidor valida e salva input log
+3. Usuario abre o replay
+4. Cliente busca /api/run/:runId/replay
+5. ReplayScene resolve a engine pela versao da run
+6. Cliente re-simula e renderiza
 ```
 
 ---
 
-## Implementacao no cliente
+## Suporte a versoes
 
-- `createReplayRunner(container, data)` cria uma instancia Phaser dedicada
-- `ReplayScene` pre-simula os frames com `createReplaySession(...)`
-- HUD de replay mostra tempo, score, vidas e status
+Cada `EngineDefinition` possui:
+
+- `engineVersion`
+- `leaderboardVersion`
+- `displayName`
+- `replaySupported`
+- `createSession`
+- `createReplaySession`
+- `simulate`
+
+Hoje o registry ja registra explicitamente a engine atual como `v1`, e a
+interface esta pronta para adicionar novas implementacoes sem sobrescrever as
+antigas.
 
 ---
 
-## Observacao sobre versoes
+## Estrategia recomendada para o futuro
 
-O replay usa a **engine atual**. Se a engine mudar, replays antigos podem divergir.
-Quando isso for um problema, a mitigacao e:
+Quando houver uma mudanca que quebre compatibilidade:
 
-- versionar a engine e escolher a versao correta no replay, ou
-- congelar a engine para replays antigos.
+1. manter `v1` congelada
+2. criar a nova implementacao como `v2`
+3. registrar `v2` no registry
+4. fazer `/api/run/start` usar sempre a definicao mais recente
+5. fazer replay e validacao resolverem sempre pela `engine_version` da run
+
+Exemplo conceitual:
+
+```text
+registry
+  ├── 2026.04.0 -> engine v1
+  └── 2026.06.0 -> engine v2
+```
+
+Assim:
+
+- runs antigas continuam validaveis
+- replays antigos continuam reproduziveis
+- leaderboards podem ser filtrados por versao
+
+---
+
+## Quando uma versao nao puder mais ser reproduzida
+
+O campo `replaySupported` existe para permitir degradacao graciosa.
+
+Se uma versao antiga nao tiver mais suporte:
+
+- o resultado continua preservado no banco
+- o leaderboard continua exibivel
+- a UI pode mostrar que o replay daquela versao nao esta disponivel
+
+Esse comportamento e melhor do que reproduzir um replay com uma engine errada.
+
+---
+
+## Relacao entre `engine_version` e `leaderboard_version`
+
+Hoje ambos caminham juntos, mas nao sao o mesmo conceito.
+
+- `engine_version`: identifica a implementacao da simulacao
+- `leaderboard_version`: identifica o agrupamento competitivo
+
+No futuro e razoavel ter:
+
+- mesma engine com outro balanceamento competitivo
+- temporadas separadas
+- migracao de leaderboard sem quebrar replay

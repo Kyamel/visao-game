@@ -2,14 +2,16 @@
   import { onMount } from 'svelte';
   import { COURSE_LABELS } from '$lib/constants';
   import { resolve } from '$app/paths';
-  import Button from '$lib/components/Button.svelte';
-  import PageSection from '$lib/components/PageSection.svelte';
-  import Panel from '$lib/components/Panel.svelte';
-  import SectionHeading from '$lib/components/SectionHeading.svelte';
-  import StatusChip from '$lib/components/StatusChip.svelte';
-  import type { FollowerEntry } from '$lib/types';
+  import Button from '$lib/components/ui/Button.svelte';
+  import PageSection from '$lib/components/layout/PageSection.svelte';
+  import Panel from '$lib/components/ui/Panel.svelte';
+  import SectionHeading from '$lib/components/layout/SectionHeading.svelte';
+  import StatusChip from '$lib/components/ui/StatusChip.svelte';
+  import { fetchAuthSession } from '$lib/client/auth';
+  import type { AuthPlayer, FollowerEntry } from '$lib/types';
+import { formatScore, formatDate } from '$lib/client/format';
 
-  let myPlayerId = $state<string | null>(null);
+  let authPlayer = $state<AuthPlayer | null>(null);
   let followers = $state<FollowerEntry[]>([]);
   let loading = $state(true);
   let errorMsg = $state('');
@@ -19,10 +21,14 @@
     loading = true;
     errorMsg = '';
     followers = [];
-    const pid = myPlayerId;
-    if (!pid) { loading = false; return; }
     try {
-      const res = await fetch(`/api/followed?followedId=${pid}&viewerId=${pid}`);
+      const session = await fetchAuthSession();
+      authPlayer = session.player;
+      if (!session.player) {
+        return;
+      }
+
+      const res = await fetch('/api/followed');
       if (!res.ok) throw new Error(`Erro ${res.status}`);
       const data = await res.json() as { followers: FollowerEntry[] };
       followers = data.followers;
@@ -34,20 +40,19 @@
   }
 
   function fmtDate(iso: string) {
-    return new Date(iso).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: '2-digit' });
+    return formatDate(iso);
   }
 
   async function followBack(targetId: string) {
-    if (!myPlayerId) return;
     followLoadingId = targetId;
     try {
       const res = await fetch('/api/follow', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ followerId: myPlayerId, followedId: targetId })
+        body: JSON.stringify({ followedId: targetId })
       });
       if (!res.ok) throw new Error(`Erro ${res.status}`);
-      followers = followers.map((f) => f.playerId === targetId ? { ...f, isFollowing: true } : f);
+      followers = followers.map((entry) => entry.playerId === targetId ? { ...entry, isFollowing: true } : entry);
     } catch (err) {
       console.warn('Falha ao seguir de volta.', err);
     } finally {
@@ -56,7 +61,6 @@
   }
 
   onMount(() => {
-    myPlayerId = localStorage.getItem('vj_player_id');
     void load();
   });
 </script>
@@ -69,14 +73,14 @@
   <SectionHeading
     eyebrow="Comunidade"
     title="Seguidores"
-    description="Jogadores que seguem o seu perfil."
+    description="Contas autenticadas que seguem o seu perfil."
   />
 
-  {#if !myPlayerId && !loading}
+  {#if !authPlayer && !loading}
     <Panel>
       <div class="empty-state">
-        <p>Você precisa jogar pelo menos uma partida para ter seguidores.</p>
-        <Button href="/play">Jogar agora →</Button>
+        <p>Você precisa entrar na sua conta para ver seguidores.</p>
+        <Button href="/login">Entrar agora</Button>
       </div>
     </Panel>
   {:else if loading}
@@ -85,7 +89,7 @@
     <Panel variant="error"><p class="danger">{errorMsg}</p></Panel>
   {:else if followers.length === 0}
     <Panel>
-      <p class="muted">Ainda não tem seguidores. Compartilhe seu perfil e pontue alto!</p>
+      <p class="muted">Ainda não tem seguidores. Compartilhe seu perfil e pontue alto.</p>
     </Panel>
   {:else}
     <Panel>
@@ -111,25 +115,20 @@
                     <strong>{entry.name}</strong>
                   </a>
                 </td>
-                <td class="muted sm">
-                  {COURSE_LABELS[entry.course] ?? entry.course}
-                </td>
+                <td class="muted sm">{COURSE_LABELS[entry.course] ?? entry.course}</td>
                 <td>
-                  {#if entry.verified}
-                    <StatusChip variant="verified">Institucional</StatusChip>
-                  {:else}
-                    <StatusChip>Aberto</StatusChip>
-                  {/if}
+                  <StatusChip variant={entry.institutional ? 'verified' : 'default'}>
+                    {entry.institutional ? 'Conta UFOP' : 'Conta'}
+                  </StatusChip>
                 </td>
-                <td><strong>{entry.score.toLocaleString('pt-BR')}</strong></td>
+                <td><strong>{formatScore(entry.score)}</strong></td>
                 <td class="muted sm">{fmtDate(entry.followedAt)}</td>
                 <td>
-                  {#if entry.playerId !== myPlayerId}
+                  {#if entry.playerId !== authPlayer?.id}
                     <button
                       class={`follow-btn${entry.isFollowing ? ' follow-btn--active' : ''}`}
                       disabled={entry.isFollowing || followLoadingId === entry.playerId}
-                      onclick={() => followBack(entry.playerId)}
-                      title={entry.isFollowing ? 'Você já segue' : 'Seguir de volta'}
+                      onclick={() => entry.playerId && followBack(entry.playerId)}
                     >
                       {entry.isFollowing ? 'Seguindo' : 'Seguir de volta'}
                     </button>
@@ -145,7 +144,7 @@
 </PageSection>
 
 <style>
-  .muted  { color: var(--color-muted); }
+  .muted { color: var(--color-muted); }
   .danger { color: var(--color-danger); }
 
   .empty-state {
@@ -156,13 +155,7 @@
     gap: var(--space-md);
   }
 
-  .empty-state p {
-    margin: 0;
-    max-width: 52ch;
-  }
-
   .table-shell { overflow-x: auto; }
-
   table { width: 100%; border-collapse: collapse; }
   th, td {
     padding: var(--space-md) var(--space-sm);
@@ -198,20 +191,11 @@
     font-size: var(--text-xs);
     font-weight: var(--fw-700);
     cursor: pointer;
-    transition: filter var(--transition-fast);
-  }
-
-  .follow-btn:hover:not(:disabled) {
-    filter: brightness(1.05);
   }
 
   .follow-btn--active {
     background: var(--color-muted-bg);
     color: var(--color-muted);
     cursor: default;
-  }
-
-  .follow-btn:disabled {
-    opacity: 0.7;
   }
 </style>

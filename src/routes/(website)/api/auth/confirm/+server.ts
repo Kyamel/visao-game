@@ -1,43 +1,25 @@
-import { redirect, error } from '@sveltejs/kit';
-import { players, emailVerificationTokens } from '$lib/server/db/schema';
-import { eq, and, gt, isNull } from 'drizzle-orm';
+import { error, redirect } from '@sveltejs/kit';
+import { hashOpaqueToken } from '$lib/server/auth/session';
+import { EmailVerificationRepository } from '$lib/server/repositories/email-verification-repository';
+import { PlayerRepository } from '$lib/server/repositories/player-repository';
 
 export async function GET({ url, locals }) {
 	const token = url.searchParams.get('token');
 	if (!token) throw error(400, 'Token required');
 
 	try {
-		const db = locals.db;
-		const now = new Date().toISOString();
+		const hashedToken = await hashOpaqueToken(token);
+		const tokenRecord = await EmailVerificationRepository.findUsableByTokenHash(locals.db, hashedToken);
+		if (!tokenRecord) throw redirect(302, '/verify?verified=false');
 
-		const tokenRecord = await db
-			.select()
-			.from(emailVerificationTokens)
-			.where(
-				and(
-					eq(emailVerificationTokens.token, token),
-					gt(emailVerificationTokens.expires_at, now),
-					isNull(emailVerificationTokens.used_at)
-				)
-			)
-			.limit(1);
+		const emailRecord = await PlayerRepository.findEmailById(locals.db, tokenRecord.account_email_id);
+		if (!emailRecord) throw redirect(302, '/verify?verified=false');
 
-		if (tokenRecord.length === 0) throw redirect(302, '/play?verified=false');
+		await PlayerRepository.markEmailVerified(locals.db, emailRecord.id);
+		await EmailVerificationRepository.consume(locals.db, tokenRecord.id);
 
-		const { player_id, email } = tokenRecord[0];
-
-		await db
-			.update(players)
-			.set({ email, email_verified: true, email_verified_at: now })
-			.where(eq(players.id, player_id));
-
-		await db
-			.update(emailVerificationTokens)
-			.set({ used_at: now })
-			.where(eq(emailVerificationTokens.id, tokenRecord[0].id));
-
-		throw redirect(302, '/play?verified=true');
-	} catch (err: unknown) {
+		throw redirect(302, '/verify?verified=true');
+	} catch (err) {
 		if (err && typeof err === 'object' && 'status' in err) throw err;
 		console.error(err);
 		throw error(500, 'Internal server error');

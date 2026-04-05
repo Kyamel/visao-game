@@ -1,9 +1,10 @@
-import type { EngineConfig } from '../engine/types';
+import type { EngineConfig } from '$lib/engine/types';
 
 export type CreateRunResponse = {
 	runId: string;
 	seed: string;
 	engineVersion: string;
+	leaderboardVersion: string;
 	tickRate: number;
 	config: EngineConfig;
 	submitToken: string;
@@ -16,13 +17,16 @@ export type SubmitRunResponse =
 			success: true;
 			validated: true;
 			result: {
+				runId: string;
 				score: number;
-				rank: number;
-				bestScore: number;
-				newBest: boolean;
+				arcadeRank: number | null;
+				rankedRank: number | null;
+				institutionalRank: number | null;
+				bestRankedScore: number | null;
 				reason: string;
 				durationTicks: number;
 				verified: boolean;
-				playerId: string;
+				leaderboardKind: 'anonymous' | 'authenticated';
+				playerId: string | null;
 			};
 	  };

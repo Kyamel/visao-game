@@ -212,7 +212,7 @@ export class PauseScene extends Phaser.Scene {
 
     const musicSlider = makeSlider(
       sliderStartY,
-      'Musica',
+      'Música',
       () => this.getMusicVolume(),
       (value) => {
         this.sceneData.onSetMusicVolume?.(value);
@@ -247,7 +247,7 @@ export class PauseScene extends Phaser.Scene {
       debugNote = this.add
         .text(cx, debugBtn.btnLabel.y + uiPx(24), this.getDebugNote(), {
           fontFamily: 'Aquire',
-          fontSize: uiFont(11),
+          fontSize: uiFont(14),
           color: '#ff9944',
           align: 'center',
           wordWrap: { width: uiPx(240) }
@@ -324,7 +324,7 @@ export class PauseScene extends Phaser.Scene {
 
   private getHitboxLabel() {
     const { showCollisionDebug } = this.getFlags();
-    return showCollisionDebug ? 'Colisoes: ON' : 'Colisoes: OFF';
+    return showCollisionDebug ? 'Colisões: ON' : 'Colisões: OFF';
   }
 
   private getFpsLabel() {
@@ -334,15 +334,15 @@ export class PauseScene extends Phaser.Scene {
 
   private getDebugLabel() {
     const { debugInvincible } = this.getFlags();
-    return debugInvincible ? 'Debug: ON (invencivel)' : 'Debug: OFF';
+    return debugInvincible ? 'Debug: ON (invencível)' : 'Debug: OFF';
   }
 
   private getDebugNote() {
     const { debugInvincible, debugRunInvalid } = this.getFlags();
     if (debugInvincible || debugRunInvalid) {
-      return 'Debugger ativo: run invalida. Score nao vai pro leaderboard.';
+      return 'Debugger ativo: run inválida. Score não vai pro leaderboard.';
     }
-    return 'Feature de debugger: ativa invencivel e invalida a run.';
+    return 'Feature de debugger: ativa invencibilidade e invalida a run.';
   }
 
   private getMusicVolume() {

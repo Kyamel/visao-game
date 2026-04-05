@@ -1,6 +1,6 @@
 import { dev } from '$app/environment';
 import type { InputFrame, SimulationResult } from '$lib/engine/types';
-import type { ClientRunClaim } from '$lib/server/engine/validator';
+import type { ClientRunClaim } from '$lib/server/antiabuse/run-validator';
 
 type ValidationLogEvent =
 	| 'run_submit_received'
