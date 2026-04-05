@@ -28,7 +28,7 @@ import { uiFont, uiPx } from '../ui';
 const MAX_FRAME_DELTA_MS = 250;
 
 export class WorldScene extends Phaser.Scene {
-  private stars?: Phaser.GameObjects.TileSprite;
+  private stars: Phaser.GameObjects.Image[] = [];
   private blackHoleGraphics?: Phaser.GameObjects.Graphics;
   private currentBackgroundTheme: 'normal' | 'boss' = 'normal';
   private paused = false;
@@ -62,9 +62,7 @@ export class WorldScene extends Phaser.Scene {
   }
 
   create() {
-    this.stars = this.add
-      .tileSprite(GAME_WIDTH / 2, GAME_HEIGHT / 2, GAME_WIDTH, GAME_HEIGHT, TextureKey.Starfield)
-      .setDepth(0);
+    this.stars = this.createScrollingBackground(TextureKey.Starfield);
     this.currentBackgroundTheme = 'normal';
     this.blackHoleGraphics = this.add.graphics().setDepth(29);
 
@@ -108,10 +106,10 @@ export class WorldScene extends Phaser.Scene {
   }
 
   update(_time: number, delta: number) {
-    if (!this.stars) return;
+    if (this.stars.length === 0) return;
     if (this.paused) return;
     const safeDelta = Math.min(delta, MAX_FRAME_DELTA_MS);
-    this.stars.tilePositionY -= (safeDelta / 1000) * STARFIELD_SPEED;
+    this.scrollBackground((safeDelta / 1000) * STARFIELD_SPEED);
   }
 
   public setPaused(paused: boolean) {
@@ -202,14 +200,13 @@ export class WorldScene extends Phaser.Scene {
   }
 
   private renderBlackHole(frame: EngineFrame) {
-    if (!this.stars) return;
-
     const theme = frame.backgroundTheme ?? 'normal';
     if (theme !== this.currentBackgroundTheme) {
       this.currentBackgroundTheme = theme;
-      this.stars.setTexture(
-        theme === 'boss' ? TextureKey.SkyPatternBoss : TextureKey.Starfield
-      );
+      const texture = theme === 'boss' ? TextureKey.SkyPatternBoss : TextureKey.Starfield;
+      for (const star of this.stars) {
+        star.setTexture(texture);
+      }
     }
 
     if (!this.blackHoleGraphics) {
@@ -227,6 +224,25 @@ export class WorldScene extends Phaser.Scene {
 
     g.fillStyle(0x000000, 1);
     g.fillCircle(GAME_WIDTH / 2, GAME_HEIGHT / 2, radius);
+  }
+
+  private createScrollingBackground(texture: string): Phaser.GameObjects.Image[] {
+    return [0, -GAME_HEIGHT].map((y) =>
+      this.add
+        .image(0, y, texture)
+        .setOrigin(0, 0)
+        .setDisplaySize(GAME_WIDTH, GAME_HEIGHT)
+        .setDepth(0)
+    );
+  }
+
+  private scrollBackground(deltaY: number) {
+    for (const star of this.stars) {
+      star.y += deltaY;
+      if (star.y >= GAME_HEIGHT) {
+        star.y -= GAME_HEIGHT * 2;
+      }
+    }
   }
 
   private renderKamikazeWarning(frame: EngineFrame) {

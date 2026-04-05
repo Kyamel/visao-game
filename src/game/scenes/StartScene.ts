@@ -3,7 +3,7 @@ import { GAME_WIDTH, GAME_HEIGHT } from '../config';
 import { uiFont, uiPx } from '../ui';
 
 export class StartScene extends Phaser.Scene {
-  private stars!: Phaser.GameObjects.TileSprite;
+  private stars: Phaser.GameObjects.Image[] = [];
 
   constructor() {
     super('start');
@@ -21,9 +21,7 @@ export class StartScene extends Phaser.Scene {
     const buttonW = uiPx(240);
     const buttonH = uiPx(64);
 
-    this.stars = this.add
-      .tileSprite(GAME_WIDTH / 2, GAME_HEIGHT / 2, GAME_WIDTH, GAME_HEIGHT, 'starfield')
-      .setAlpha(0.92);
+    this.stars = this.createScrollingBackground('starfield');
 
     this.add
       .rectangle(GAME_WIDTH / 2, GAME_HEIGHT / 2, GAME_WIDTH, GAME_HEIGHT, 0x040a14, 0.22);
@@ -133,6 +131,25 @@ export class StartScene extends Phaser.Scene {
   }
 
   update() {
-    this.stars.tilePositionY -= 1;
+    this.scrollBackground(1);
+  }
+
+  private createScrollingBackground(texture: string): Phaser.GameObjects.Image[] {
+    return [0, -GAME_HEIGHT].map((y) =>
+      this.add
+        .image(0, y, texture)
+        .setOrigin(0, 0)
+        .setDisplaySize(GAME_WIDTH, GAME_HEIGHT)
+        .setAlpha(0.92)
+    );
+  }
+
+  private scrollBackground(deltaY: number) {
+    for (const star of this.stars) {
+      star.y += deltaY;
+      if (star.y >= GAME_HEIGHT) {
+        star.y -= GAME_HEIGHT * 2;
+      }
+    }
   }
 }
