@@ -242,6 +242,12 @@ import { formatScore } from '$lib/client/format';
     box-sizing: border-box;
   }
 
+  @media (max-width: 768px) {
+    .standalone-page {
+      padding: 0;
+    }
+  }
+
   .toolbar {
     position: absolute;
     right: max(8px, env(safe-area-inset-right));
