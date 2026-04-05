@@ -129,6 +129,12 @@ import {
 	BOSS_FIRE_CD_MS_BASE,
 	BOSS_FIRE_CD_MS_MIN,
 	BOSS_FIRE_CD_SEC_SCALE,
+	BLACK_HOLE_DURATION_TICKS,
+	BLACK_HOLE_TRIGGER_SCORE,
+	SPECIAL_ENEMY_SPAWN_CHANCE_MULT,
+	SPECIAL_ENEMY_MAX_SPAWN_CHANCE,
+	MAX_SPECIAL_ENEMIES_BEFORE_SCENE_SWAP,
+	MAX_DESTROYER_BEFORE_SCENE_SWAP,
   GHOST_R,
 	DESTROYER_R,
 	DESTROYER_HP,
@@ -223,7 +229,37 @@ function getScratch(world: WorldState): StepScratch {
 	return scratch;
 }
 
-// Helpers
+function startBlackHoleTransition(world: WorldState): boolean {
+	if (world.score < BLACK_HOLE_TRIGGER_SCORE) return false;
+	if (world.blackHolePhase !== 'idle') return false;
+	if (world.backgroundTheme !== 'normal') return false;
+
+	world.blackHolePhase = 'triggered';
+	world.blackHoleTicks = 0;
+	world.enemies.length = 0;
+	world.playerBullets.length = 0;
+	world.enemyBullets.length = 0;
+	world.powerUps.length = 0;
+	world.railguns.length = 0;
+	world.kamikazeWarning = null;
+	world.pendingDestroyerSpawnTicks = 0;
+	return true;
+}
+
+function stepBlackHoleTransition(world: WorldState): void {
+	if (world.blackHolePhase === 'triggered') {
+		world.blackHoleTicks += 1;
+		if (world.blackHoleTicks >= BLACK_HOLE_DURATION_TICKS) {
+			world.blackHolePhase = 'swap';
+			world.backgroundTheme = 'boss';
+		}
+		return;
+	}
+
+	if (world.blackHolePhase === 'swap') {
+		world.blackHolePhase = 'done';
+	}
+}
 
 function clamp(v: number, lo: number, hi: number): number {
 	return v < lo ? lo : v > hi ? hi : v;
@@ -602,6 +638,13 @@ function releaseOrbitBullets(world: WorldState, asteroidId: number): void {
 
 /** Spawna um Destroyer em um ponto fixo da tela. */
 function spawnDestroyer(world: WorldState, events: EngineEvent[], spawnY = DESTROYER_SPAWN_Y): void {
+	if (
+		world.score < BLACK_HOLE_TRIGGER_SCORE &&
+		world.destroyerSummonedBeforeSwap >= MAX_DESTROYER_BEFORE_SCENE_SWAP
+	) {
+		return;
+	}
+
 	const elapsedSec = world.tick / TICK_RATE;
 	const fireCdMs = Math.max(
 		DESTROYER_FIRE_CD_MS_MIN,
@@ -623,6 +666,9 @@ function spawnDestroyer(world: WorldState, events: EngineEvent[], spawnY = DESTR
 		lastShotTick: world.tick
 	});
 	events.push({ kind: EngineEventKind.DestroyerSummoned, x: WORLD_W * 0.5, y: spawnY });
+	if (world.score < BLACK_HOLE_TRIGGER_SCORE) {
+		world.destroyerSummonedBeforeSwap += 1;
+	}
 }
 
 /**
@@ -664,23 +710,30 @@ function stepCollisions(world: WorldState, events: EngineEvent[], scratch: StepS
 					world.nextBossScore = bossScoreForAppearance(world.bossCount);
 				} else if (enemy.kind === EnemyKind.Ghost) {
 					// Ghosts acumulam no HUD; a cada 3 mortes invoca um Destroyer.
-					world.ghostKillCount++;
-					if (world.ghostKillCount >= 3) {
-						world.ghostKillCount = 0;
-						world.pendingDestroyerSpawnTicks = TICK_RATE;
-						events.push({
-							kind: EngineEventKind.DestroyerPreparing,
-							x: enemy.x,
-							y: enemy.y,
-							count: 3
-						});
+					const canPrepareDestroyer =
+						world.score >= BLACK_HOLE_TRIGGER_SCORE ||
+						world.destroyerSummonedBeforeSwap < MAX_DESTROYER_BEFORE_SCENE_SWAP;
+					if (canPrepareDestroyer) {
+						world.ghostKillCount++;
+						if (world.ghostKillCount >= 3) {
+							world.ghostKillCount = 0;
+							world.pendingDestroyerSpawnTicks = TICK_RATE;
+							events.push({
+								kind: EngineEventKind.DestroyerPreparing,
+								x: enemy.x,
+								y: enemy.y,
+								count: 3
+							});
+						} else {
+							events.push({
+								kind: EngineEventKind.GhostAccumulated,
+								count: world.ghostKillCount,
+								x: enemy.x,
+								y: enemy.y
+							});
+						}
 					} else {
-						events.push({
-							kind: EngineEventKind.GhostAccumulated,
-							count: world.ghostKillCount,
-							x: enemy.x,
-							y: enemy.y
-						});
+						world.ghostKillCount = 0;
 					}
 				} else if (enemy.kind !== EnemyKind.Kamikaze && enemy.kind !== EnemyKind.Destroyer) {
 					trySpawnPowerUp(world, enemy);
@@ -911,10 +964,14 @@ function stepEnemySpawn(world: WorldState): void {
 		ASTEROID_PROB_MAX,
 		ASTEROID_PROB_BASE + mCommon * ASTEROID_PROB_M_SCALE
 	);
-	const specialChance = Math.min(
-		GHOST_PROB_MAX,
-		GHOST_PROB_BASE + mCommon * GHOST_PROB_M_SCALE
-	);
+	const canSpawnSpecialBeforeSwap =
+		world.score >= BLACK_HOLE_TRIGGER_SCORE ||
+		world.specialEnemiesSpawnedBeforeSwap < MAX_SPECIAL_ENEMIES_BEFORE_SCENE_SWAP;
+	const specialChanceRaw =
+		(GHOST_PROB_BASE + mCommon * GHOST_PROB_M_SCALE) * SPECIAL_ENEMY_SPAWN_CHANCE_MULT;
+	const specialChance = canSpawnSpecialBeforeSwap
+		? Math.min(GHOST_PROB_MAX, SPECIAL_ENEMY_MAX_SPAWN_CHANCE, specialChanceRaw)
+		: 0;
 	const goldenChance = Math.min(
 		GOLDEN_ASTEROID_PROB_MAX,
 		GOLDEN_ASTEROID_PROB_BASE + mCommon * GOLDEN_ASTEROID_PROB_M_SCALE
@@ -928,6 +985,10 @@ function stepEnemySpawn(world: WorldState): void {
 		kind = EnemyKind.Ghost;
 	} else if (roll < goldenChance + specialChance + asteroidChance) {
 		kind = EnemyKind.Asteroid;
+	}
+
+	if (kind === EnemyKind.Ghost && world.score < BLACK_HOLE_TRIGGER_SCORE) {
+		world.specialEnemiesSpawnedBeforeSwap += 1;
 	}
 
 	const speedPxS    = ENEMY_SPEED_BASE + mCommon * ENEMY_SPEED_M_SCALE;
@@ -1359,6 +1420,21 @@ function buildFrame(world: WorldState, scratch: StepScratch): EngineFrame {
 	const events = scratch.events;
 
 	frame.tick = world.tick;
+	frame.backgroundTheme = world.backgroundTheme;
+	frame.blackHole =
+		world.blackHolePhase === 'triggered'
+			? {
+				active: true,
+				progress: Math.min(1, world.blackHoleTicks / BLACK_HOLE_DURATION_TICKS),
+				complete: false
+			}
+			: world.blackHolePhase === 'swap'
+				? {
+					active: false,
+					progress: 1,
+					complete: true
+				}
+				: undefined;
 	frame.score = world.score;
 	frame.nextBossScore = world.nextBossScore;
 	frame.ghostKillCount = world.ghostKillCount;
@@ -1519,6 +1595,19 @@ export function step(world: WorldState, buttons: number): EngineFrame {
 		return buildFrame(world, scratch);
 	}
 
+	if (world.blackHolePhase === 'triggered') {
+		stepBlackHoleTransition(world);
+		world.tick++;
+		return buildFrame(world, scratch);
+	}
+
+	if (world.blackHolePhase === 'swap') {
+		const frame = buildFrame(world, scratch);
+		world.blackHolePhase = 'done';
+		world.tick++;
+		return frame;
+	}
+
 	stepPlayerMovement(world, buttons);
 	if (world.player.spinShotUntilTick > world.tick) {
 		world.player.spinAngle += SPIN_SHOT_ANGULAR_SPEED;
@@ -1535,13 +1624,22 @@ export function step(world: WorldState, buttons: number): EngineFrame {
 		stepRailgun(world, events);
 		stepBossTrigger(world, events);
 		stepPassiveScore(world);
+		if (startBlackHoleTransition(world)) {
+			world.tick++;
+			return buildFrame(world, scratch);
+		}
 		stepCleanupOffscreen(world);
 
 		if (world.pendingDestroyerSpawnTicks > 0) {
 			world.pendingDestroyerSpawnTicks -= 1;
 			if (world.pendingDestroyerSpawnTicks <= 0) {
 				world.pendingDestroyerSpawnTicks = 0;
-				spawnDestroyer(world, events, WORLD_H * 0.5);
+				if (
+					world.score >= BLACK_HOLE_TRIGGER_SCORE ||
+					world.destroyerSummonedBeforeSwap < MAX_DESTROYER_BEFORE_SCENE_SWAP
+				) {
+					spawnDestroyer(world, events, WORLD_H * 0.5);
+				}
 			}
 		}
 	}

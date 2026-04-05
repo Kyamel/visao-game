@@ -51,6 +51,10 @@ export function createInitialWorld(seed: string): WorldState {
 		kamikazeWarning: null,
 		railguns: [],
 
+		backgroundTheme: 'normal',
+		blackHolePhase: 'idle',
+		blackHoleTicks: 0,
+
 		score: 0,
 		nextBossScore: bossScoreForAppearance(0),
 
@@ -58,6 +62,8 @@ export function createInitialWorld(seed: string): WorldState {
 
 		ghostKillCount: 0,
 		pendingDestroyerSpawnTicks: 0,
+		specialEnemiesSpawnedBeforeSwap: 0,
+		destroyerSummonedBeforeSwap: 0,
 
 		playerKills: {},
 		kamikazeBossKills: 0,
@@ -90,11 +96,17 @@ export function snapshotWorld(world: WorldState): WorldState {
 		kamikazeWarning: world.kamikazeWarning ? { ...world.kamikazeWarning } : null,
 		railguns: world.railguns.map((r) => ({ ...r })),
 
+		backgroundTheme: world.backgroundTheme,
+		blackHolePhase: world.blackHolePhase,
+		blackHoleTicks: world.blackHoleTicks,
+
 		score: world.score,
 		nextBossScore: world.nextBossScore,
 		nextSpawnTick: world.nextSpawnTick,
 		ghostKillCount: world.ghostKillCount,
 		pendingDestroyerSpawnTicks: world.pendingDestroyerSpawnTicks,
+		specialEnemiesSpawnedBeforeSwap: world.specialEnemiesSpawnedBeforeSwap,
+		destroyerSummonedBeforeSwap: world.destroyerSummonedBeforeSwap,
 		playerKills: { ...world.playerKills },
 		kamikazeBossKills: world.kamikazeBossKills,
 		endReason: world.endReason

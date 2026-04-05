@@ -2,29 +2,34 @@ import type Phaser from 'phaser';
 import type { EngineFrame } from '$lib/engine/types';
 import { EnemyKind } from '$lib/engine/types';
 import { BaseEnemyRenderer } from './BaseEnemyRenderer';
+import { TextureKey } from '../../enums';
 
 type EnemyFrame = EngineFrame['enemies'][number];
-
-const RED_TINT = 0xff4444;
 
 export class DestroyerRenderer extends BaseEnemyRenderer {
   protected kind = EnemyKind.Destroyer;
   protected depth = 9;
-  protected scale = 1.5;
+  protected scale = 2.6;
 
   protected getTexture(_: EnemyFrame, tick: number): string {
-    const frameIndex = Math.floor(tick / 10) % 4;
-    return `fighter_${frameIndex}`;
+    const frameIndex = Math.floor(tick / 4) % 10;
+    const frames: TextureKey[] = [
+      TextureKey.GhostSpecial1,
+      TextureKey.GhostSpecial2,
+      TextureKey.GhostSpecial3,
+      TextureKey.GhostSpecial4,
+      TextureKey.GhostSpecial5,
+      TextureKey.GhostSpecial6,
+      TextureKey.GhostSpecial7,
+      TextureKey.GhostSpecial8,
+      TextureKey.GhostSpecial9,
+      TextureKey.GhostSpecial10
+    ];
+    return frames[frameIndex];
   }
 
   protected applyTransforms(img: Phaser.GameObjects.Image, enemy: EnemyFrame, tick: number) {
     img.setScale(this.scale);
-    if (enemy.warning) {
-      // Blink branco no aviso de fast bullet (não usado pelo Destroyer, mas por segurança)
-      const blinkOn = Math.floor(tick / 4) % 2 === 0;
-      img.setTint(blinkOn ? 0xff8888 : RED_TINT);
-    } else {
-      img.setTint(RED_TINT);
-    }
+    img.clearTint();
   }
 }

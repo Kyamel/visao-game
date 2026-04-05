@@ -1,0 +1,125 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="1280" viewBox="0 0 720 1280" fill="none">
+  <defs>
+    <linearGradient id="bgLoop" x1="360" y1="0" x2="360" y2="1280" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#1b0410"/>
+      <stop offset="0.38" stop-color="#2a0614"/>
+      <stop offset="0.72" stop-color="#3b0818"/>
+      <stop offset="1" stop-color="#1b0410"/>
+    </linearGradient>
+
+    <radialGradient id="glowRed" cx="50%" cy="50%" r="50%">
+      <stop offset="0" stop-color="#ff6d5b" stop-opacity="0.28"/>
+      <stop offset="0.42" stop-color="#ff4f62" stop-opacity="0.16"/>
+      <stop offset="1" stop-color="#ff4f62" stop-opacity="0"/>
+    </radialGradient>
+
+    <radialGradient id="glowPurple" cx="50%" cy="50%" r="50%">
+      <stop offset="0" stop-color="#8f54ff" stop-opacity="0.24"/>
+      <stop offset="0.5" stop-color="#8f54ff" stop-opacity="0.1"/>
+      <stop offset="1" stop-color="#8f54ff" stop-opacity="0"/>
+    </radialGradient>
+
+    <radialGradient id="glowRose" cx="50%" cy="50%" r="50%">
+      <stop offset="0" stop-color="#ff9ba2" stop-opacity="0.2"/>
+      <stop offset="1" stop-color="#ff9ba2" stop-opacity="0"/>
+    </radialGradient>
+
+    <pattern id="starsFine" width="180" height="160" patternUnits="userSpaceOnUse">
+      <circle cx="18" cy="22" r="1.2" fill="#fff8f8" fill-opacity="0.88"/>
+      <circle cx="42" cy="80" r="0.8" fill="#ffd5d8" fill-opacity="0.7"/>
+      <circle cx="78" cy="36" r="1" fill="#ffffff" fill-opacity="0.72"/>
+      <circle cx="110" cy="106" r="0.9" fill="#ffe6e0" fill-opacity="0.72"/>
+      <circle cx="150" cy="56" r="1.1" fill="#fff7d8" fill-opacity="0.72"/>
+      <path d="M58 130L61 135L58 140L55 135Z" fill="#ffffff" fill-opacity="0.56"/>
+      <path d="M132 18L135 23L132 28L129 23Z" fill="#ffe9ef" fill-opacity="0.5"/>
+      <circle cx="170" cy="144" r="0.7" fill="#fff8f8" fill-opacity="0.62"/>
+      <circle cx="5" cy="150" r="0.8" fill="#fffbf0" fill-opacity="0.62"/>
+    </pattern>
+
+    <pattern id="starsMed" width="320" height="280" patternUnits="userSpaceOnUse">
+      <path d="M38 58L45 70L38 82L31 70Z" fill="#fff7f6" fill-opacity="0.5"/>
+      <path d="M164 92L171 104L164 116L157 104Z" fill="#ffdfe2" fill-opacity="0.44"/>
+      <path d="M238 34L244 44L238 54L232 44Z" fill="#fff2da" fill-opacity="0.42"/>
+      <path d="M274 172L280 182L274 192L268 182Z" fill="#f7efff" fill-opacity="0.4"/>
+      <polygon points="70,198 76,194 82,198 82,205 76,209 70,205" fill="#fff4f0" fill-opacity="0.36"/>
+      <polygon points="204,220 210,216 216,220 216,227 210,231 204,227" fill="#f4e9ff" fill-opacity="0.34"/>
+      <circle cx="115" cy="246" r="1" fill="#ffffff" fill-opacity="0.84"/>
+      <circle cx="292" cy="252" r="0.85" fill="#ffe7ea" fill-opacity="0.7"/>
+    </pattern>
+
+    <pattern id="dust" width="240" height="240" patternUnits="userSpaceOnUse">
+      <circle cx="12" cy="22" r="1.4" fill="#ffd2d6" fill-opacity="0.34"/>
+      <circle cx="54" cy="66" r="0.9" fill="#ffffff" fill-opacity="0.24"/>
+      <circle cx="82" cy="118" r="1.1" fill="#ffb0b8" fill-opacity="0.32"/>
+      <circle cx="126" cy="40" r="0.8" fill="#ffffff" fill-opacity="0.2"/>
+      <circle cx="164" cy="154" r="1.3" fill="#ffc8d1" fill-opacity="0.28"/>
+      <circle cx="208" cy="90" r="0.7" fill="#fff8f8" fill-opacity="0.24"/>
+      <circle cx="228" cy="210" r="1" fill="#ffd1da" fill-opacity="0.28"/>
+    </pattern>
+
+    <pattern id="nebulaField" width="720" height="320" patternUnits="userSpaceOnUse">
+      <g opacity="0.98">
+        <g transform="translate(90 80)">
+          <circle cx="0" cy="0" r="84" fill="url(#glowRed)"/>
+          <circle cx="16" cy="-8" r="52" fill="url(#glowRose)"/>
+          <polygon points="-118,-10 -42,-74 28,-50 -10,22" fill="#4a1020" fill-opacity="0.42"/>
+          <polygon points="-40,-74 30,-96 82,-34 18,-12" fill="#7d1b2b" fill-opacity="0.52"/>
+          <polygon points="18,-12 82,-34 128,12 72,44" fill="#a33540" fill-opacity="0.46"/>
+          <polygon points="-94,26 -12,18 34,64 -40,92" fill="#401629" fill-opacity="0.44"/>
+          <polygon points="-8,18 70,44 44,104 -26,78" fill="#d14a4b" fill-opacity="0.28"/>
+          <polygon points="42,96 70,44 132,82 90,126" fill="#5b2a7a" fill-opacity="0.34"/>
+        </g>
+
+        <g transform="translate(612 96)">
+          <circle cx="0" cy="0" r="92" fill="url(#glowPurple)"/>
+          <circle cx="-10" cy="8" r="58" fill="url(#glowRed)"/>
+          <polygon points="-108,-20 -44,-76 22,-50 -12,20" fill="#3a1324" fill-opacity="0.42"/>
+          <polygon points="-38,-76 32,-102 86,-36 18,-10" fill="#8b1f33" fill-opacity="0.52"/>
+          <polygon points="16,-10 84,-36 126,20 68,48" fill="#b43c4e" fill-opacity="0.42"/>
+          <polygon points="-92,24 -8,16 44,70 -38,98" fill="#3d1736" fill-opacity="0.42"/>
+          <polygon points="-2,18 66,46 40,106 -24,82" fill="#ff6a63" fill-opacity="0.24"/>
+          <polygon points="40,94 66,46 128,84 86,128" fill="#6b347c" fill-opacity="0.34"/>
+        </g>
+
+        <g transform="translate(214 250)">
+          <circle cx="0" cy="0" r="72" fill="url(#glowRose)"/>
+          <circle cx="10" cy="-6" r="44" fill="url(#glowPurple)"/>
+          <polygon points="-94,-8 -28,-62 30,-42 -6,16" fill="#53151f" fill-opacity="0.4"/>
+          <polygon points="-30,-64 28,-84 74,-28 18,-12" fill="#af3a3a" fill-opacity="0.5"/>
+          <polygon points="18,-12 74,-28 108,10 60,36" fill="#ff7c66" fill-opacity="0.34"/>
+          <polygon points="-74,22 -10,14 28,54 -30,78" fill="#4b1830" fill-opacity="0.42"/>
+          <polygon points="-4,16 60,36 34,88 -18,68" fill="#7d2c6f" fill-opacity="0.34"/>
+        </g>
+
+        <g transform="translate(520 238)">
+          <circle cx="0" cy="0" r="82" fill="url(#glowRed)"/>
+          <circle cx="-6" cy="6" r="44" fill="url(#glowPurple)"/>
+          <polygon points="-110,-16 -40,-72 26,-46 -8,20" fill="#461321" fill-opacity="0.42"/>
+          <polygon points="-34,-74 30,-98 84,-34 18,-10" fill="#8a2034" fill-opacity="0.5"/>
+          <polygon points="16,-10 82,-34 128,16 72,42" fill="#cf4650" fill-opacity="0.42"/>
+          <polygon points="-90,28 -10,16 36,68 -36,94" fill="#3d1736" fill-opacity="0.4"/>
+          <polygon points="0,16 66,42 40,98 -22,74" fill="#ff8a63" fill-opacity="0.22"/>
+        </g>
+      </g>
+    </pattern>
+
+    <radialGradient id="vignette" cx="50%" cy="50%" r="50%">
+      <stop offset="0.58" stop-color="#000000" stop-opacity="0"/>
+      <stop offset="1" stop-color="#000000" stop-opacity="0.36"/>
+    </radialGradient>
+  </defs>
+
+  <rect width="720" height="1280" fill="url(#bgLoop)"/>
+  <rect width="720" height="1280" fill="url(#nebulaField)" opacity="0.92"/>
+  <rect width="720" height="1280" fill="url(#starsFine)" opacity="0.92"/>
+  <rect width="720" height="1280" fill="url(#starsMed)" opacity="0.9"/>
+  <rect width="720" height="1280" fill="url(#dust)" opacity="0.75"/>
+
+  <circle cx="120" cy="120" r="34" fill="url(#glowRed)" opacity="0.9"/>
+  <circle cx="600" cy="220" r="42" fill="url(#glowPurple)" opacity="0.82"/>
+  <circle cx="180" cy="600" r="30" fill="url(#glowRose)" opacity="0.78"/>
+  <circle cx="560" cy="920" r="46" fill="url(#glowRed)" opacity="0.8"/>
+  <circle cx="330" cy="1140" r="28" fill="url(#glowPurple)" opacity="0.72"/>
+
+  <rect width="720" height="1280" fill="url(#vignette)"/>
+</svg>

@@ -78,9 +78,12 @@ export const BOSS_MOVE_X_MAX = WORLD_W - BOSS_R - 40;
 export const BOSS_MOVE_X_SPEED = 60 * FEEL_SCALE;
 export const BOSS_WANDER_SEG_TICKS = Math.round(TICK_RATE * 1.6);
 
-export const GHOST_PROB_BASE = 0.03;
-export const GHOST_PROB_M_SCALE = 0.01;
-export const GHOST_PROB_MAX = 0.3;
+export const GHOST_PROB_BASE = 0.33;
+export const GHOST_PROB_M_SCALE = 0.31;
+export const GHOST_PROB_MAX = 0.33;
+// export const GHOST_PROB_BASE = 0.03;
+// export const GHOST_PROB_M_SCALE = 0.01;
+// export const GHOST_PROB_MAX = 0.3;
 export const GHOST_R = 14;
 export const GHOST_ORBIT_RADIUS = 120;
 export const GHOST_ORBIT_SPEED = 0.06;

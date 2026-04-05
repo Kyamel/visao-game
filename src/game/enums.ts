@@ -14,6 +14,16 @@ export enum TextureKey {
   Ghost1 = 'ghost_1',
   Ghost2 = 'ghost_2',
   Ghost3 = 'ghost_3',
+  GhostSpecial1 = 'ghost_special_1',
+  GhostSpecial2 = 'ghost_special_2',
+  GhostSpecial3 = 'ghost_special_3',
+  GhostSpecial4 = 'ghost_special_4',
+  GhostSpecial5 = 'ghost_special_5',
+  GhostSpecial6 = 'ghost_special_6',
+  GhostSpecial7 = 'ghost_special_7',
+  GhostSpecial8 = 'ghost_special_8',
+  GhostSpecial9 = 'ghost_special_9',
+  GhostSpecial10 = 'ghost_special_10',
 
   Asteroid = 'asteroid',
   Asteroid0 = 'asteroid_0',
@@ -40,6 +50,7 @@ export enum TextureKey {
   EnemyBulletFast = 'enemyBulletFast',
 
   Starfield = 'starfield',
+  SkyPatternBoss = 'sky_pattern_boss',
   Joystick = 'joystick',
 
   PowerupShield = 'powerupShield',
@@ -51,6 +62,7 @@ export enum TextureKey {
 
 export enum AudioKey {
   Bgm = 'bgm',
+  BossBgm = 'bossBgm',
   Shoot = 'shoot',
   Explosion = 'explosion',
   Hit = 'hit',

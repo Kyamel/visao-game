@@ -6,8 +6,8 @@ import { FEEL_SCALE, TICK_RATE, WORLD_W } from '../constants';
 
 const scaleMs = (v: number) => Math.max(1, Math.round(v / FEEL_SCALE));
 
-export const DESTROYER_R = 20;
-export const DESTROYER_HP = 3;
+export const DESTROYER_R = 220;
+export const DESTROYER_HP = 32;
 export const DESTROYER_POINTS = 1500;
 
 /** Velocidade dos 5 tiros do Destroyer em px/s */
@@ -35,3 +35,13 @@ export const DESTROYER_WANDER_SEG_TICKS = Math.round(TICK_RATE * 0.9);
 
 /** Pontos de bônus por ghost acumulado no HUD ao fim da partida */
 export const GHOST_BONUS_POINTS = 10_000;
+/** Multiplicador da chance de spawn de inimigos especiais (ghost). */
+export const SPECIAL_ENEMY_SPAWN_CHANCE_MULT = 1;
+/** Teto absoluto de chance de spawn de inimigo especial (10%). */
+export const SPECIAL_ENEMY_MAX_SPAWN_CHANCE = 0.10;
+/** Máximo de especiais que podem nascer antes da troca de cenário. */
+export const MAX_SPECIAL_ENEMIES_BEFORE_SCENE_SWAP = 2;
+/** Máximo de invocações de Destroyer antes da troca de cenário. */
+export const MAX_DESTROYER_BEFORE_SCENE_SWAP = 1;
+export const BLACK_HOLE_TRIGGER_SCORE = 40000;
+export const BLACK_HOLE_DURATION_TICKS = Math.round(TICK_RATE * 1.35);

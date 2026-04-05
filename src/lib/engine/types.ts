@@ -74,6 +74,12 @@ export type GameOverReason = EndReason.Death | EndReason.Timeout;
 
 export type EngineFrame = {
 	tick: number;
+	backgroundTheme?: 'normal' | 'boss';
+	blackHole?: {
+		active: boolean;
+		progress: number;
+		complete: boolean;
+	};
 	player: {
 		x: number;
 		y: number;

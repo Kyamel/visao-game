@@ -27,6 +27,16 @@ export class BootScene extends Phaser.Scene {
     this.load.svg(TextureKey.Ghost1, assetUrl('sprites/animations/ghost/ghost_1.svg'));
     this.load.svg(TextureKey.Ghost2, assetUrl('sprites/animations/ghost/ghost_2.svg'));
     this.load.svg(TextureKey.Ghost3, assetUrl('sprites/animations/ghost/ghost_3.svg'));
+    this.load.svg(TextureKey.GhostSpecial1, assetUrl('sprites/animations/ghost_special/1.svg'));
+    this.load.svg(TextureKey.GhostSpecial2, assetUrl('sprites/animations/ghost_special/2.svg'));
+    this.load.svg(TextureKey.GhostSpecial3, assetUrl('sprites/animations/ghost_special/3.svg'));
+    this.load.svg(TextureKey.GhostSpecial4, assetUrl('sprites/animations/ghost_special/4.svg'));
+    this.load.svg(TextureKey.GhostSpecial5, assetUrl('sprites/animations/ghost_special/5.svg'));
+    this.load.svg(TextureKey.GhostSpecial6, assetUrl('sprites/animations/ghost_special/6.svg'));
+    this.load.svg(TextureKey.GhostSpecial7, assetUrl('sprites/animations/ghost_special/7.svg'));
+    this.load.svg(TextureKey.GhostSpecial8, assetUrl('sprites/animations/ghost_special/8.svg'));
+    this.load.svg(TextureKey.GhostSpecial9, assetUrl('sprites/animations/ghost_special/9.svg'));
+    this.load.svg(TextureKey.GhostSpecial10, assetUrl('sprites/animations/ghost_special/10.svg'));
 
     
     this.load.svg(TextureKey.Asteroid0, assetUrl('sprites/animations/asteroid/asteroid_0.svg'));
@@ -49,6 +59,7 @@ export class BootScene extends Phaser.Scene {
     this.load.svg(TextureKey.EnemyBulletFast, assetUrl('sprites/enemy-bullet-fast.svg'));
 
     this.load.svg(TextureKey.Starfield, assetUrl('sprites/starfield.svg'));
+    this.load.svg(TextureKey.SkyPatternBoss, assetUrl('sprites/sky-pattern-boss.svg'));
     this.load.svg(TextureKey.Joystick, assetUrl('sprites/joystick.svg'));
 
     this.load.svg(TextureKey.PowerupShield, assetUrl('sprites/powerup-shield.svg'));
@@ -61,6 +72,7 @@ export class BootScene extends Phaser.Scene {
 
     // this.load.audio('bgm', assetUrl('audio/bgm_loop.wav'))
     this.load.audio(AudioKey.Bgm, assetUrl('audio/bg_synthwave_city_loop.mp3'));
+    this.load.audio(AudioKey.BossBgm, assetUrl('audio/chop_suey.mp3'));
     this.load.audio(AudioKey.Shoot, assetUrl('audio/shoot.wav'));
     this.load.audio(AudioKey.Explosion, assetUrl('audio/explosion.wav'));
     this.load.audio(AudioKey.Hit, assetUrl('audio/hit.wav'));

@@ -85,6 +85,7 @@ export class GameScene extends Phaser.Scene {
   private kamikazeChargeSound?: Phaser.Sound.WebAudioSound | Phaser.Sound.HTML5AudioSound | Phaser.Sound.NoAudioSound;
   private kamikazeChargeTween?: Phaser.Tweens.Tween;
   private ghostSonarNextPingAt = 0;
+  private bossBgmStarted = false;
 
   // Visibility handler (armazenado para poder remover no shutdown)
   private onVisibilityChange = () => {
@@ -231,6 +232,8 @@ export class GameScene extends Phaser.Scene {
       this.debugRunInvalid = false;
       this.registry.set('__debugRun', false);
       this.session.setDebugInvincible(false);
+      this.bossBgmStarted = false;
+      this.stopBossMusic();
 
       this.isWaitingForRun = false;
       this.isGameOver = false;
@@ -304,10 +307,12 @@ export class GameScene extends Phaser.Scene {
     this.worldScene?.setPaused(this.isPaused);
     if (this.isPaused) this.tickAccumulator = 0;
 
-    const bgm = this.sound.get('bgm');
+    const bgm = this.sound.get(AudioKey.Bgm);
+    const bossBgm = this.sound.get(AudioKey.BossBgm);
 
     if (this.isPaused) {
       if (bgm?.isPlaying) bgm.pause();
+      if (bossBgm?.isPlaying) bossBgm.pause();
       this.scene.launch('pause', {
         getFlags: () => ({
           showCollisionDebug: this.showCollisionDebug,
@@ -347,7 +352,8 @@ export class GameScene extends Phaser.Scene {
       });
       this.scene.bringToTop('pause');
     } else {
-      if (bgm && !bgm.isPlaying) bgm.resume();
+      if (bgm && bgm.isPaused) bgm.resume();
+      if (bossBgm && bossBgm.isPaused) bossBgm.resume();
       if (this.scene.isActive('pause')) {
         this.scene.stop('pause');
       }
@@ -384,6 +390,7 @@ export class GameScene extends Phaser.Scene {
   // Rendering
   private renderFrame(frame: EngineFrame) {
     this.worldScene?.setFrame(frame);
+    this.updateMusicForFrame(frame);
     this.updateGhostSonar(frame);
 
     // HUD
@@ -499,6 +506,9 @@ export class GameScene extends Phaser.Scene {
         if (ev.enemyKind === EnemyKind.Asteroid) {
           this.sound.play(AudioKey.MeteorHit, { volume: 0.2 * this.sfxVolume });
         }
+        if (ev.enemyKind === EnemyKind.Destroyer) {
+          this.worldScene?.spawnEnemyDamagePopup(1, ev.x, ev.y);
+        }
         break;
 
       case EngineEventKind.EnemyDestroyed: {
@@ -567,7 +577,8 @@ export class GameScene extends Phaser.Scene {
   // Fim de jogo
 
   private doGameOver(frame: EngineFrame) {
-    this.sound.get('bgm')?.stop();
+    this.sound.get(AudioKey.Bgm)?.stop();
+    this.sound.get(AudioKey.BossBgm)?.stop();
     this.stopKamikazeCharge();
     this.joystickScene?.reset();
     if (this.scene.isActive('pause')) this.scene.stop('pause');
@@ -711,6 +722,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   private playMusic() {
+    this.stopBossMusic();
     if (!this.sound.get('bgm')) {
       this.sound.add('bgm', { loop: true, volume: this.musicVolume });
     }
@@ -721,12 +733,63 @@ export class GameScene extends Phaser.Scene {
     if (bgm && !bgm.isPlaying) bgm.play();
   }
 
+  private updateMusicForFrame(frame: EngineFrame) {
+    const bgm = this.sound.get<
+      Phaser.Sound.HTML5AudioSound | Phaser.Sound.WebAudioSound | Phaser.Sound.NoAudioSound
+    >(AudioKey.Bgm);
+    const bossBgm = this.sound.get<
+      Phaser.Sound.HTML5AudioSound | Phaser.Sound.WebAudioSound | Phaser.Sound.NoAudioSound
+    >(AudioKey.BossBgm);
+
+    if (frame.blackHole?.active) {
+      const nextVolume = this.musicVolume * (1 - Math.min(1, Math.max(0, frame.blackHole.progress)));
+      if (bgm) {
+        bgm.volume = nextVolume;
+        if (!bgm.isPlaying) bgm.play();
+      }
+      if (bossBgm?.isPlaying) bossBgm.volume = 0;
+      this.bossBgmStarted = false;
+      return;
+    }
+
+    if (frame.blackHole?.complete || frame.backgroundTheme === 'boss') {
+      if (bgm?.isPlaying) bgm.stop();
+      if (!bossBgm) {
+        this.sound.add(AudioKey.BossBgm, { loop: true, volume: this.musicVolume });
+      }
+      const currentBossBgm = this.sound.get<
+        Phaser.Sound.HTML5AudioSound | Phaser.Sound.WebAudioSound | Phaser.Sound.NoAudioSound
+      >(AudioKey.BossBgm);
+      if (currentBossBgm) {
+        currentBossBgm.volume = this.musicVolume;
+        if (!currentBossBgm.isPlaying) currentBossBgm.play();
+      }
+      this.bossBgmStarted = true;
+      return;
+    }
+
+    if (bgm) bgm.volume = this.musicVolume;
+    if (bossBgm?.isPlaying) bossBgm.stop();
+    this.bossBgmStarted = false;
+  }
+
+  private stopBossMusic() {
+    const bossBgm = this.sound.get<
+      Phaser.Sound.HTML5AudioSound | Phaser.Sound.WebAudioSound | Phaser.Sound.NoAudioSound
+    >(AudioKey.BossBgm);
+    if (bossBgm?.isPlaying) bossBgm.stop();
+  }
+
   private setMusicVolume(value: number) {
     this.musicVolume = clamp01(value);
     const bgm = this.sound.get<
       Phaser.Sound.HTML5AudioSound | Phaser.Sound.WebAudioSound | Phaser.Sound.NoAudioSound
     >('bgm');
     if (bgm) bgm.volume = this.musicVolume;
+    const bossBgm = this.sound.get<
+      Phaser.Sound.HTML5AudioSound | Phaser.Sound.WebAudioSound | Phaser.Sound.NoAudioSound
+    >(AudioKey.BossBgm);
+    if (bossBgm) bossBgm.volume = this.musicVolume;
     writePersistedNumber(LS_MUSIC_VOL_KEY, this.musicVolume);
   }
 

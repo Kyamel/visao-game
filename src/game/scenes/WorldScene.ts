@@ -29,6 +29,8 @@ const MAX_FRAME_DELTA_MS = 250;
 
 export class WorldScene extends Phaser.Scene {
   private stars?: Phaser.GameObjects.TileSprite;
+  private blackHoleGraphics?: Phaser.GameObjects.Graphics;
+  private currentBackgroundTheme: 'normal' | 'boss' = 'normal';
   private paused = false;
   private ready = false;
   private pendingFrame?: EngineFrame;
@@ -63,6 +65,8 @@ export class WorldScene extends Phaser.Scene {
     this.stars = this.add
       .tileSprite(GAME_WIDTH / 2, GAME_HEIGHT / 2, GAME_WIDTH, GAME_HEIGHT, TextureKey.Starfield)
       .setDepth(0);
+    this.currentBackgroundTheme = 'normal';
+    this.blackHoleGraphics = this.add.graphics().setDepth(29);
 
     this.playerRenderer = new PlayerRenderer(this);
     this.fighterRenderer = new FighterRenderer();
@@ -160,6 +164,7 @@ export class WorldScene extends Phaser.Scene {
     this.powerUpRenderer.sync(this, frame.powerUps);
     this.renderRailguns(frame);
     this.renderKamikazeWarning(frame);
+    this.renderBlackHole(frame);
 
     if (this.showCollisionDebug) {
       this.renderCollisionDebug(frame);
@@ -194,6 +199,34 @@ export class WorldScene extends Phaser.Scene {
       ease: 'Power2',
       onComplete: () => circle.destroy()
     });
+  }
+
+  private renderBlackHole(frame: EngineFrame) {
+    if (!this.stars) return;
+
+    const theme = frame.backgroundTheme ?? 'normal';
+    if (theme !== this.currentBackgroundTheme) {
+      this.currentBackgroundTheme = theme;
+      this.stars.setTexture(
+        theme === 'boss' ? TextureKey.SkyPatternBoss : TextureKey.Starfield
+      );
+    }
+
+    if (!this.blackHoleGraphics) {
+      this.blackHoleGraphics = this.add.graphics().setDepth(29);
+    }
+
+    const g = this.blackHoleGraphics;
+    g.clear();
+
+    const blackHole = frame.blackHole;
+    if (!blackHole) return;
+
+    const maxRadius = Math.hypot(GAME_WIDTH, GAME_HEIGHT) / 2;
+    const radius = Math.max(0, maxRadius * blackHole.progress);
+
+    g.fillStyle(0x000000, 1);
+    g.fillCircle(GAME_WIDTH / 2, GAME_HEIGHT / 2, radius);
   }
 
   private renderKamikazeWarning(frame: EngineFrame) {
@@ -297,6 +330,29 @@ export class WorldScene extends Phaser.Scene {
       alpha: 0,
       duration: 650,
       ease: 'Power1',
+      onComplete: () => label.destroy()
+    });
+  }
+
+  public spawnEnemyDamagePopup(damage: number, x: number, y: number) {
+    const label = this.add
+      .text(x, y - uiPx(18), `-${Math.max(1, Math.round(damage))}`, {
+        fontFamily: 'Aquire',
+        fontSize: uiFont(16),
+        color: '#ff8b8b',
+        stroke: '#250808',
+        strokeThickness: 3,
+        fontStyle: 'bold'
+      })
+      .setOrigin(0.5)
+      .setDepth(21);
+
+    this.tweens.add({
+      targets: label,
+      y: y - uiPx(44),
+      alpha: 0,
+      duration: 420,
+      ease: 'Cubic.easeOut',
       onComplete: () => label.destroy()
     });
   }

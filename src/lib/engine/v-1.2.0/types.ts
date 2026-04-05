@@ -124,6 +124,10 @@ export type WorldState = {
 	kamikazeWarning: KamikazeWarning | null;
 	railguns: RailgunState[];
 
+	backgroundTheme: 'normal' | 'boss';
+	blackHolePhase: 'idle' | 'triggered' | 'swap' | 'done';
+	blackHoleTicks: number;
+
 	score: number;         // float; exibir como Math.floor(score)
 	nextBossScore: number; // próximo threshold para spawnar boss
 
@@ -132,6 +136,10 @@ export type WorldState = {
 	/** Ghosts mortos rumo ao próximo Destroyer (0–2). Reseta ao invocar. */
 	ghostKillCount: number;
 	pendingDestroyerSpawnTicks: number;
+	/** Quantos inimigos especiais (ghost) já nasceram antes da troca de cenário. */
+	specialEnemiesSpawnedBeforeSwap: number;
+	/** Quantos Destroyers já foram invocados antes da troca de cenário. */
+	destroyerSummonedBeforeSwap: number;
 
 	/** Kills diretas do jogador por tipo de inimigo (bala → hp <= 0). */
 	playerKills: Partial<Record<EnemyKind, number>>;
