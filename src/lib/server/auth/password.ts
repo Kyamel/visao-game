@@ -1,4 +1,5 @@
-const PBKDF2_ITERATIONS = 310_000;
+// Cloudflare Workers limita PBKDF2 a no máximo 100.000 iterações
+const PBKDF2_ITERATIONS = 100_000;
 const PBKDF2_HASH = 'SHA-256';
 const KEY_LENGTH = 32;
 
