@@ -69,7 +69,7 @@
   .hero::after {
     content: '';
     position: absolute;
-    inset: -100px 0;
+    inset: -100px 0 -700px;
     background-image:
       radial-gradient(white 1px, transparent 1px),
       radial-gradient(white 1px, transparent 1px),
@@ -182,11 +182,11 @@
 
   @keyframes moveStars {
     from {
-      transform: translateY(300px);
+      transform: translateY(100px);
     }
 
     to {
-      transform: translateY(-300px);
+      transform: translateY(-500px);
     }
   }
 
