@@ -1,4 +1,4 @@
-import type { Db } from '$lib/server/db/client';
+import type { DbExecutor } from '$lib/server/db/client';
 import { emailVerificationTokens } from '$lib/server/db/schema';
 import type { InferSelectModel } from 'drizzle-orm';
 import { and, eq, gt, isNull } from 'drizzle-orm';
@@ -6,14 +6,14 @@ import { and, eq, gt, isNull } from 'drizzle-orm';
 export type EmailVerificationToken = InferSelectModel<typeof emailVerificationTokens>;
 
 export const EmailVerificationRepository = {
-	async invalidateByEmailId(db: Db, accountEmailId: string): Promise<void> {
+	async invalidateByEmailId(db: DbExecutor, accountEmailId: string): Promise<void> {
 		await db
 			.update(emailVerificationTokens)
 			.set({ used_at: new Date().toISOString() })
 			.where(and(eq(emailVerificationTokens.account_email_id, accountEmailId), isNull(emailVerificationTokens.used_at)));
 	},
 
-	async create(db: Db, data: { accountEmailId: string; tokenHash: string; expiresAt: string }): Promise<EmailVerificationToken> {
+	async create(db: DbExecutor, data: { accountEmailId: string; tokenHash: string; expiresAt: string }): Promise<EmailVerificationToken> {
 		const rows = await db
 			.insert(emailVerificationTokens)
 			.values({
@@ -25,7 +25,7 @@ export const EmailVerificationRepository = {
 		return rows[0];
 	},
 
-	async findUsableByTokenHash(db: Db, tokenHash: string): Promise<EmailVerificationToken | null> {
+	async findUsableByTokenHash(db: DbExecutor, tokenHash: string): Promise<EmailVerificationToken | null> {
 		const rows = await db
 			.select()
 			.from(emailVerificationTokens)
@@ -40,7 +40,7 @@ export const EmailVerificationRepository = {
 		return rows[0] ?? null;
 	},
 
-	async consume(db: Db, id: string): Promise<void> {
+	async consume(db: DbExecutor, id: string): Promise<void> {
 		await db
 			.update(emailVerificationTokens)
 			.set({ used_at: new Date().toISOString() })

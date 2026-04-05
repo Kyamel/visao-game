@@ -1,4 +1,4 @@
-import type { Db } from '$lib/server/db/client';
+import type { DbExecutor } from '$lib/server/db/client';
 import { KnownLoginDeviceRepository } from '$lib/server/repositories/known-login-device-repository';
 
 function toBase64Url(buffer: ArrayBuffer): string {
@@ -41,7 +41,7 @@ export function describeDevice(userAgent?: string): string {
 }
 
 export async function rememberLoginDevice(
-	db: Db,
+	db: DbExecutor,
 	input: { accountId: string; ipHash?: string; userAgent?: string }
 ): Promise<{ deviceLabel: string; isNew: boolean; shouldAlert: boolean }> {
 	const deviceHash = await hashDeviceFingerprint(input.userAgent);

@@ -1,4 +1,4 @@
-import type { Db } from '$lib/server/db/client';
+import type { DbExecutor } from '$lib/server/db/client';
 import { passwordResetTokens } from '$lib/server/db/schema';
 import type { InferSelectModel } from 'drizzle-orm';
 import { and, eq, gt, isNull } from 'drizzle-orm';
@@ -6,7 +6,7 @@ import { and, eq, gt, isNull } from 'drizzle-orm';
 export type PasswordResetToken = InferSelectModel<typeof passwordResetTokens>;
 
 export const PasswordResetTokenRepository = {
-	async invalidateByEmailId(db: Db, accountEmailId: string): Promise<void> {
+	async invalidateByEmailId(db: DbExecutor, accountEmailId: string): Promise<void> {
 		await db
 			.update(passwordResetTokens)
 			.set({ used_at: new Date().toISOString() })
@@ -14,7 +14,7 @@ export const PasswordResetTokenRepository = {
 	},
 
 	async create(
-		db: Db,
+		db: DbExecutor,
 		data: { accountEmailId: string; tokenHash: string; expiresAt: string }
 	): Promise<PasswordResetToken> {
 		const rows = await db
@@ -28,7 +28,7 @@ export const PasswordResetTokenRepository = {
 		return rows[0];
 	},
 
-	async findUsableByTokenHash(db: Db, tokenHash: string): Promise<PasswordResetToken | null> {
+	async findUsableByTokenHash(db: DbExecutor, tokenHash: string): Promise<PasswordResetToken | null> {
 		const rows = await db
 			.select()
 			.from(passwordResetTokens)
@@ -43,7 +43,7 @@ export const PasswordResetTokenRepository = {
 		return rows[0] ?? null;
 	},
 
-	async consume(db: Db, id: string): Promise<void> {
+	async consume(db: DbExecutor, id: string): Promise<void> {
 		await db
 			.update(passwordResetTokens)
 			.set({ used_at: new Date().toISOString() })

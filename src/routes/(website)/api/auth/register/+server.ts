@@ -27,6 +27,10 @@ const registerSchema = z.object({
 
 export async function POST({ request, locals, cookies, getClientAddress, platform, url }) {
 	try {
+		const apiKey = platform?.env.RESEND_API_KEY;
+		const from = platform?.env.RESEND_FROM_EMAIL;
+		if (!apiKey || !from) throw error(500, 'Servico de email nao configurado.');
+
 		const body = registerSchema.parse(await request.json());
 		const usernameLower = normalizeUsername(body.username);
 		const emailNormalized = normalizeEmail(body.email);
@@ -39,46 +43,61 @@ export async function POST({ request, locals, cookies, getClientAddress, platfor
 		if (existingUsername) throw error(409, 'Nome de jogador indisponivel.');
 		if (existingEmail) throw error(409, 'Email ja cadastrado.');
 
-		const player = await PlayerRepository.create(locals.db, {
-			username: body.username,
-			course: body.course
-		});
-		await PlayerRepository.createCredential(locals.db, player.id, await hashPassword(body.password));
-		const primaryEmail = await PlayerRepository.createPrimaryEmail(locals.db, player.id, body.email);
-
 		const sessionToken = generateOpaqueToken();
+		const sessionTokenHash = await hashOpaqueToken(sessionToken);
 		const sessionExpiry = createSessionExpiryDate();
 		const ipHash = await hashIp(getClientAddress());
 		const userAgent = request.headers.get('user-agent') ?? undefined;
-		await AuthSessionRepository.create(locals.db, {
-			accountId: player.id,
-			tokenHash: await hashOpaqueToken(sessionToken),
-			expiresAt: sessionExpiry.toISOString(),
-			ipHash,
-			userAgent
-		});
-		writeAuthSessionCookie(cookies, sessionToken, sessionExpiry);
-		await rememberLoginDevice(locals.db, {
-			accountId: player.id,
-			ipHash,
-			userAgent
+		const verificationToken = generateOpaqueToken();
+		const verificationTokenHash = await hashOpaqueToken(verificationToken);
+		const passwordHash = await hashPassword(body.password);
+		const verificationExpiry = new Date(Date.now() + 1000 * 60 * 30).toISOString();
+
+		const { player, primaryEmail } = await locals.db.transaction(async (tx) => {
+			const player = await PlayerRepository.create(tx, {
+				username: body.username,
+				course: body.course
+			});
+			await PlayerRepository.createCredential(tx, player.id, passwordHash);
+			const primaryEmail = await PlayerRepository.createPrimaryEmail(tx, player.id, body.email);
+			await AuthSessionRepository.create(tx, {
+				accountId: player.id,
+				tokenHash: sessionTokenHash,
+				expiresAt: sessionExpiry.toISOString(),
+				ipHash,
+				userAgent
+			});
+			await rememberLoginDevice(tx, {
+				accountId: player.id,
+				ipHash,
+				userAgent
+			});
+			await EmailVerificationRepository.invalidateByEmailId(tx, primaryEmail.id);
+			await EmailVerificationRepository.create(tx, {
+				accountEmailId: primaryEmail.id,
+				tokenHash: verificationTokenHash,
+				expiresAt: verificationExpiry
+			});
+
+			return { player, primaryEmail };
 		});
 
-		const verificationToken = generateOpaqueToken();
-		await EmailVerificationRepository.invalidateByEmailId(locals.db, primaryEmail.id);
-		await EmailVerificationRepository.create(locals.db, {
-			accountEmailId: primaryEmail.id,
-			tokenHash: await hashOpaqueToken(verificationToken),
-			expiresAt: new Date(Date.now() + 1000 * 60 * 30).toISOString()
-		});
-		await sendVerificationEmail({
-			apiKey: platform?.env.RESEND_API_KEY,
-			from: platform?.env.RESEND_FROM_EMAIL,
+		writeAuthSessionCookie(cookies, sessionToken, sessionExpiry);
+
+		let verificationEmailSent = true;
+		try {
+			await sendVerificationEmail({
+			apiKey,
+			from,
 			baseUrl: platform?.env.APP_BASE_URL ?? url.origin,
 			to: primaryEmail.email,
 			username: player.username,
 			token: verificationToken
-		});
+			});
+		} catch (emailErr) {
+			verificationEmailSent = false;
+			console.error('[auth:register:verification-email]', emailErr);
+		}
 
 		return json({
 			authenticated: true,
@@ -89,7 +108,8 @@ export async function POST({ request, locals, cookies, getClientAddress, platfor
 				email: primaryEmail.email,
 				emailVerified: false,
 				institutional: false
-			}
+			},
+			verificationEmailSent
 		});
 	} catch (err) {
 		if (err instanceof z.ZodError) throw error(400, 'Dados invalidos.');

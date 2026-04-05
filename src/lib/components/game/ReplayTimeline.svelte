@@ -219,17 +219,6 @@
     transform: scale(1.3);
   }
 
-  .time {
-    flex-shrink: 0;
-    font-size: 12px;
-    font-weight: 600;
-    color: rgba(221, 236, 200, 0.85);
-    font-variant-numeric: tabular-nums;
-    white-space: nowrap;
-    min-width: 72px;
-    text-align: right;
-  }
-
   .tooltip {
     position: absolute;
     bottom: 12px;

@@ -1,4 +1,4 @@
-import type { Db } from '$lib/server/db/client';
+import type { DbExecutor } from '$lib/server/db/client';
 import { accounts, accountCredentials, accountEmails } from '$lib/server/db/schema';
 import type { InferSelectModel } from 'drizzle-orm';
 import { and, eq, inArray } from 'drizzle-orm';
@@ -16,17 +16,17 @@ export function normalizeEmail(email: string): string {
 }
 
 export const PlayerRepository = {
-	async findById(db: Db, id: string): Promise<Player | null> {
+	async findById(db: DbExecutor, id: string): Promise<Player | null> {
 		const rows = await db.select().from(accounts).where(eq(accounts.id, id)).limit(1);
 		return rows[0] ?? null;
 	},
 
-	async findByIds(db: Db, ids: string[]): Promise<Player[]> {
+	async findByIds(db: DbExecutor, ids: string[]): Promise<Player[]> {
 		if (ids.length === 0) return [];
 		return db.select().from(accounts).where(inArray(accounts.id, ids));
 	},
 
-	async findByUsernameLower(db: Db, usernameLower: string): Promise<Player | null> {
+	async findByUsernameLower(db: DbExecutor, usernameLower: string): Promise<Player | null> {
 		const rows = await db
 			.select()
 			.from(accounts)
@@ -35,7 +35,7 @@ export const PlayerRepository = {
 		return rows[0] ?? null;
 	},
 
-	async create(db: Db, data: { username: string; course: string }): Promise<Player> {
+	async create(db: DbExecutor, data: { username: string; course: string }): Promise<Player> {
 		const rows = await db
 			.insert(accounts)
 			.values({
@@ -47,7 +47,7 @@ export const PlayerRepository = {
 		return rows[0];
 	},
 
-	async updateProfile(db: Db, id: string, data: { username: string; course: string }): Promise<Player | null> {
+	async updateProfile(db: DbExecutor, id: string, data: { username: string; course: string }): Promise<Player | null> {
 		const rows = await db
 			.update(accounts)
 			.set({
@@ -61,7 +61,7 @@ export const PlayerRepository = {
 		return rows[0] ?? null;
 	},
 
-	async createCredential(db: Db, accountId: string, passwordHash: string): Promise<PlayerCredential> {
+	async createCredential(db: DbExecutor, accountId: string, passwordHash: string): Promise<PlayerCredential> {
 		const rows = await db
 			.insert(accountCredentials)
 			.values({
@@ -72,7 +72,7 @@ export const PlayerRepository = {
 		return rows[0];
 	},
 
-	async findCredentialByAccountId(db: Db, accountId: string): Promise<PlayerCredential | null> {
+	async findCredentialByAccountId(db: DbExecutor, accountId: string): Promise<PlayerCredential | null> {
 		const rows = await db
 			.select()
 			.from(accountCredentials)
@@ -82,7 +82,7 @@ export const PlayerRepository = {
 	},
 
 	async updateCredentialPassword(
-		db: Db,
+		db: DbExecutor,
 		accountId: string,
 		passwordHash: string
 	): Promise<PlayerCredential | null> {
@@ -97,7 +97,7 @@ export const PlayerRepository = {
 		return rows[0] ?? null;
 	},
 
-	async createPrimaryEmail(db: Db, accountId: string, email: string): Promise<PlayerEmail> {
+	async createPrimaryEmail(db: DbExecutor, accountId: string, email: string): Promise<PlayerEmail> {
 		const now = new Date().toISOString();
 		const rows = await db
 			.insert(accountEmails)
@@ -113,7 +113,7 @@ export const PlayerRepository = {
 		return rows[0];
 	},
 
-	async findPrimaryEmailByAccountId(db: Db, accountId: string): Promise<PlayerEmail | null> {
+	async findPrimaryEmailByAccountId(db: DbExecutor, accountId: string): Promise<PlayerEmail | null> {
 		const rows = await db
 			.select()
 			.from(accountEmails)
@@ -122,7 +122,7 @@ export const PlayerRepository = {
 		return rows[0] ?? null;
 	},
 
-	async findEmailByNormalized(db: Db, normalizedEmail: string): Promise<PlayerEmail | null> {
+	async findEmailByNormalized(db: DbExecutor, normalizedEmail: string): Promise<PlayerEmail | null> {
 		const rows = await db
 			.select()
 			.from(accountEmails)
@@ -131,12 +131,12 @@ export const PlayerRepository = {
 		return rows[0] ?? null;
 	},
 
-	async findEmailById(db: Db, emailId: string): Promise<PlayerEmail | null> {
+	async findEmailById(db: DbExecutor, emailId: string): Promise<PlayerEmail | null> {
 		const rows = await db.select().from(accountEmails).where(eq(accountEmails.id, emailId)).limit(1);
 		return rows[0] ?? null;
 	},
 
-	async markEmailVerified(db: Db, emailId: string): Promise<PlayerEmail | null> {
+	async markEmailVerified(db: DbExecutor, emailId: string): Promise<PlayerEmail | null> {
 		const now = new Date().toISOString();
 		const rows = await db
 			.update(accountEmails)
@@ -150,7 +150,7 @@ export const PlayerRepository = {
 		return rows[0] ?? null;
 	},
 
-	async findByLogin(db: Db, login: string): Promise<{ player: Player; email: PlayerEmail | null } | null> {
+	async findByLogin(db: DbExecutor, login: string): Promise<{ player: Player; email: PlayerEmail | null } | null> {
 		const normalized = normalizeEmail(login);
 
 		const byUsername = await this.findByUsernameLower(db, normalized);

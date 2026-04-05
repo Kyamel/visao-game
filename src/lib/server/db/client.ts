@@ -3,6 +3,8 @@ import { drizzle, type DrizzleD1Database } from 'drizzle-orm/d1';
 import * as schema from './schema';
 
 export type Db = DrizzleD1Database<typeof schema>;
+export type DbTx = Parameters<Parameters<Db['transaction']>[0]>[0];
+export type DbExecutor = Db | DbTx;
 
 let devDbPromise: Promise<Db> | undefined;
 

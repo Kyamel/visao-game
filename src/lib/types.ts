@@ -39,6 +39,7 @@ export interface AuthPlayer {
 export interface AuthSessionResponse {
 	authenticated: boolean;
 	player: AuthPlayer | null;
+	verificationEmailSent?: boolean;
 }
 
 export interface PlayerProfile {

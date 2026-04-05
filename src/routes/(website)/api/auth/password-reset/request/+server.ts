@@ -17,23 +17,30 @@ export async function POST({ request, locals, platform, url }) {
 		if (!identity?.email) {
 			return json({ sent: true });
 		}
+		const emailRecord = identity.email;
 
 		const resetToken = generateOpaqueToken();
-		await PasswordResetTokenRepository.invalidateByEmailId(locals.db, identity.email.id);
-		await PasswordResetTokenRepository.create(locals.db, {
-			accountEmailId: identity.email.id,
-			tokenHash: await hashOpaqueToken(resetToken),
-			expiresAt: new Date(Date.now() + 1000 * 60 * 30).toISOString()
+		await locals.db.transaction(async (tx) => {
+			await PasswordResetTokenRepository.invalidateByEmailId(tx, emailRecord.id);
+			await PasswordResetTokenRepository.create(tx, {
+				accountEmailId: emailRecord.id,
+				tokenHash: await hashOpaqueToken(resetToken),
+				expiresAt: new Date(Date.now() + 1000 * 60 * 30).toISOString()
+			});
 		});
 
-		await sendPasswordResetEmail({
-			apiKey: platform?.env.RESEND_API_KEY,
-			from: platform?.env.RESEND_FROM_EMAIL,
-			baseUrl: platform?.env.APP_BASE_URL ?? url.origin,
-			to: identity.email.email,
-			username: identity.player.username,
-			token: resetToken
-		});
+		try {
+			await sendPasswordResetEmail({
+				apiKey: platform?.env.RESEND_API_KEY,
+				from: platform?.env.RESEND_FROM_EMAIL,
+				baseUrl: platform?.env.APP_BASE_URL ?? url.origin,
+				to: emailRecord.email,
+				username: identity.player.username,
+				token: resetToken
+			});
+		} catch (emailErr) {
+			console.error('[auth:password-reset-email]', emailErr);
+		}
 
 		return json({ sent: true });
 	} catch (err) {

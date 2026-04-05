@@ -1,4 +1,4 @@
-import type { Db } from '$lib/server/db/client';
+import type { DbExecutor } from '$lib/server/db/client';
 import { knownLoginDevices } from '$lib/server/db/schema';
 import type { InferSelectModel } from 'drizzle-orm';
 import { count, eq, and } from 'drizzle-orm';
@@ -7,7 +7,7 @@ export type KnownLoginDevice = InferSelectModel<typeof knownLoginDevices>;
 
 export const KnownLoginDeviceRepository = {
 	async findByAccountAndHash(
-		db: Db,
+		db: DbExecutor,
 		accountId: string,
 		deviceHash: string
 	): Promise<KnownLoginDevice | null> {
@@ -19,7 +19,7 @@ export const KnownLoginDeviceRepository = {
 		return rows[0] ?? null;
 	},
 
-	async countByAccountId(db: Db, accountId: string): Promise<number> {
+	async countByAccountId(db: DbExecutor, accountId: string): Promise<number> {
 		const rows = await db
 			.select({ value: count() })
 			.from(knownLoginDevices)
@@ -28,7 +28,7 @@ export const KnownLoginDeviceRepository = {
 	},
 
 	async create(
-		db: Db,
+		db: DbExecutor,
 		data: {
 			accountId: string;
 			deviceHash: string;
@@ -51,7 +51,7 @@ export const KnownLoginDeviceRepository = {
 	},
 
 	async touch(
-		db: Db,
+		db: DbExecutor,
 		id: string,
 		data: { deviceLabel: string; userAgent?: string; ipHash?: string }
 	): Promise<KnownLoginDevice | null> {

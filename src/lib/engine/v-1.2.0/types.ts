@@ -140,5 +140,3 @@ export type WorldState = {
 
 	endReason: EngineEndReason;
 };
-
-export type { KillStats };

@@ -15,8 +15,10 @@ export async function GET({ url, locals }) {
 		const emailRecord = await PlayerRepository.findEmailById(locals.db, tokenRecord.account_email_id);
 		if (!emailRecord) throw redirect(302, '/verify?verified=false');
 
-		await PlayerRepository.markEmailVerified(locals.db, emailRecord.id);
-		await EmailVerificationRepository.consume(locals.db, tokenRecord.id);
+		await locals.db.transaction(async (tx) => {
+			await PlayerRepository.markEmailVerified(tx, emailRecord.id);
+			await EmailVerificationRepository.consume(tx, tokenRecord.id);
+		});
 
 		throw redirect(302, '/verify?verified=true');
 	} catch (err) {

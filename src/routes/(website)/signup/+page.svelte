@@ -72,7 +72,9 @@
       const session = (await response.json()) as AuthSessionResponse;
       authPlayer = session.player;
       persistPlayer(session.player);
-      message = 'Conta criada. Verifique seu email para ativá-la por completo.';
+      message = session.verificationEmailSent === false
+        ? 'Conta criada, mas não foi possível enviar o email de verificação agora. Você pode pedir um novo link na página de verificação.'
+        : 'Conta criada. Verifique seu email para ativá-la por completo.';
       await finalizePendingRun();
     } catch (err) {
       errorMsg = err instanceof Error ? err.message : 'Falha ao criar conta.';

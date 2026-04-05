@@ -45,7 +45,12 @@
         throw new Error(await readErrorMessage(response, `Erro ${response.status}`));
       }
 
-      message = 'Link de verificação enviado.';
+      const result = (await response.json()) as { sent: boolean; alreadyVerified?: boolean };
+      message = result.sent
+        ? 'Link de verificação enviado.'
+        : result.alreadyVerified
+          ? 'Seu email já está verificado.'
+          : 'Não foi possível enviar o link agora. Tente novamente em instantes.';
     } catch (err) {
       errorMsg = err instanceof Error ? err.message : 'Falha ao reenviar verificação.';
     }

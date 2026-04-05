@@ -1,4 +1,4 @@
-import type { Db } from '$lib/server/db/client';
+import type { DbExecutor } from '$lib/server/db/client';
 import { authSessions } from '$lib/server/db/schema';
 import type { InferSelectModel } from 'drizzle-orm';
 import { and, eq, gt } from 'drizzle-orm';
@@ -7,7 +7,7 @@ export type AuthSession = InferSelectModel<typeof authSessions>;
 
 export const AuthSessionRepository = {
 	async create(
-		db: Db,
+		db: DbExecutor,
 		data: {
 			accountId: string;
 			tokenHash: string;
@@ -29,7 +29,7 @@ export const AuthSessionRepository = {
 		return rows[0];
 	},
 
-	async findActiveByTokenHash(db: Db, tokenHash: string): Promise<AuthSession | null> {
+	async findActiveByTokenHash(db: DbExecutor, tokenHash: string): Promise<AuthSession | null> {
 		const rows = await db
 			.select()
 			.from(authSessions)
@@ -38,18 +38,18 @@ export const AuthSessionRepository = {
 		return rows[0] ?? null;
 	},
 
-	async touch(db: Db, id: string): Promise<void> {
+	async touch(db: DbExecutor, id: string): Promise<void> {
 		await db
 			.update(authSessions)
 			.set({ last_seen_at: new Date().toISOString() })
 			.where(eq(authSessions.id, id));
 	},
 
-	async deleteByTokenHash(db: Db, tokenHash: string): Promise<void> {
+	async deleteByTokenHash(db: DbExecutor, tokenHash: string): Promise<void> {
 		await db.delete(authSessions).where(eq(authSessions.token_hash, tokenHash));
 	},
 
-	async deleteByAccountId(db: Db, accountId: string): Promise<void> {
+	async deleteByAccountId(db: DbExecutor, accountId: string): Promise<void> {
 		await db.delete(authSessions).where(eq(authSessions.account_id, accountId));
 	}
 };

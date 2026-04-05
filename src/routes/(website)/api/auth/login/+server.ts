@@ -34,21 +34,25 @@ export async function POST({ request, locals, cookies, getClientAddress, platfor
 		const ipHash = await hashIp(getClientAddress());
 		const userAgent = request.headers.get('user-agent') ?? undefined;
 		const sessionToken = generateOpaqueToken();
+		const sessionTokenHash = await hashOpaqueToken(sessionToken);
 		const sessionExpiry = createSessionExpiryDate();
-		await AuthSessionRepository.create(locals.db, {
-			accountId: identity.player.id,
-			tokenHash: await hashOpaqueToken(sessionToken),
-			expiresAt: sessionExpiry.toISOString(),
-			ipHash,
-			userAgent
+
+		const rememberedDevice = await locals.db.transaction(async (tx) => {
+			await AuthSessionRepository.create(tx, {
+				accountId: identity.player.id,
+				tokenHash: sessionTokenHash,
+				expiresAt: sessionExpiry.toISOString(),
+				ipHash,
+				userAgent
+			});
+
+			return rememberLoginDevice(tx, {
+				accountId: identity.player.id,
+				ipHash,
+				userAgent
+			});
 		});
 		writeAuthSessionCookie(cookies, sessionToken, sessionExpiry);
-
-		const rememberedDevice = await rememberLoginDevice(locals.db, {
-			accountId: identity.player.id,
-			ipHash,
-			userAgent
-		});
 
 		if (rememberedDevice.shouldAlert && identity.email?.email) {
 			void sendNewDeviceLoginEmail({

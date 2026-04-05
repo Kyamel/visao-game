@@ -27,15 +27,20 @@ export async function POST({ request, locals }) {
 		const emailRecord = await PlayerRepository.findEmailById(locals.db, tokenRecord.account_email_id);
 		if (!emailRecord) throw error(400, 'Conta sem email principal.');
 
-		const updatedCredential = await PlayerRepository.updateCredentialPassword(
-			locals.db,
-			emailRecord.account_id,
-			await hashPassword(body.password)
-		);
-		if (!updatedCredential) throw error(400, 'Conta sem senha cadastrada.');
+		const passwordHash = await hashPassword(body.password);
+		const updatedCredential = await locals.db.transaction(async (tx) => {
+			const updatedCredential = await PlayerRepository.updateCredentialPassword(
+				tx,
+				emailRecord.account_id,
+				passwordHash
+			);
+			if (!updatedCredential) return null;
 
-		await PasswordResetTokenRepository.consume(locals.db, tokenRecord.id);
-		await AuthSessionRepository.deleteByAccountId(locals.db, emailRecord.account_id);
+			await PasswordResetTokenRepository.consume(tx, tokenRecord.id);
+			await AuthSessionRepository.deleteByAccountId(tx, emailRecord.account_id);
+			return updatedCredential;
+		});
+		if (!updatedCredential) throw error(400, 'Conta sem senha cadastrada.');
 
 		return json({ reset: true });
 	} catch (err) {

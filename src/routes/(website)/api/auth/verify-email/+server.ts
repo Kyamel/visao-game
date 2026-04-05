@@ -9,6 +9,9 @@ import { EmailVerificationRepository } from '$lib/server/repositories/email-veri
 
 export async function POST({ locals, platform, url }) {
 	if (!locals.player) throw error(401, 'Login necessario.');
+	const apiKey = platform?.env.RESEND_API_KEY;
+	const from = platform?.env.RESEND_FROM_EMAIL;
+	if (!apiKey || !from) throw error(500, 'Servico de email nao configurado.');
 
 	const primaryEmail = await PlayerRepository.findPrimaryEmailByAccountId(locals.db, locals.player.id);
 	if (!primaryEmail) throw error(400, 'Conta sem email principal.');
@@ -17,21 +20,29 @@ export async function POST({ locals, platform, url }) {
 	}
 
 	const verificationToken = generateOpaqueToken();
-	await EmailVerificationRepository.invalidateByEmailId(locals.db, primaryEmail.id);
-	await EmailVerificationRepository.create(locals.db, {
-		accountEmailId: primaryEmail.id,
-		tokenHash: await hashOpaqueToken(verificationToken),
-		expiresAt: new Date(Date.now() + 1000 * 60 * 30).toISOString()
+	await locals.db.transaction(async (tx) => {
+		await EmailVerificationRepository.invalidateByEmailId(tx, primaryEmail.id);
+		await EmailVerificationRepository.create(tx, {
+			accountEmailId: primaryEmail.id,
+			tokenHash: await hashOpaqueToken(verificationToken),
+			expiresAt: new Date(Date.now() + 1000 * 60 * 30).toISOString()
+		});
 	});
 
-	await sendVerificationEmail({
-		apiKey: platform?.env.RESEND_API_KEY,
-		from: platform?.env.RESEND_FROM_EMAIL,
-		baseUrl: platform?.env.APP_BASE_URL ?? url.origin,
-		to: primaryEmail.email,
-		username: locals.player.username,
-		token: verificationToken
-	});
+	let verificationEmailSent = true;
+	try {
+		await sendVerificationEmail({
+			apiKey,
+			from,
+			baseUrl: platform?.env.APP_BASE_URL ?? url.origin,
+			to: primaryEmail.email,
+			username: locals.player.username,
+			token: verificationToken
+		});
+	} catch (emailErr) {
+		verificationEmailSent = false;
+		console.error('[auth:verify-email]', emailErr);
+	}
 
-	return json({ sent: true });
+	return json({ sent: verificationEmailSent, alreadyVerified: false });
 }
