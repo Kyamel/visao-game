@@ -1,5 +1,7 @@
 <script lang="ts">
   import Container from './Container.svelte';
+
+  const appVersion = '1.0.7';
 </script>
 
 <footer class="footer">
@@ -52,7 +54,10 @@
   </Container>
 
   <div class="footer__bar">
-    © {new Date().getFullYear()} Feito com 💚 por Visão Tecnologia e Sistemas
+    <div class="footer__bar-content">
+      <span>© {new Date().getFullYear()} Feito com 💚 por Visão Tecnologia e Sistemas</span>
+      <span class="footer__version">v{appVersion}</span>
+    </div>
   </div>
 </footer>
 
@@ -154,5 +159,20 @@
     text-align: center;
     font-size: var(--text-xs);
     color: var(--color-on-dark-muted);
+  }
+
+  .footer__bar-content {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+
+  .footer__version {
+    opacity: 0.7;
+    font-size: var(--text-xs);
+    letter-spacing: 0.05em;
+    font-family: monospace;
   }
 </style>
