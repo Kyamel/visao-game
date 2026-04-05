@@ -152,13 +152,14 @@ export async function submitRunService(
 			reason: 'unsupported_engine_version',
 			totalMs: performance.now() - startedAt
 		});
-		return { success: false, validated: false };
+		return { success: false, validated: false, reason: 'unsupported_engine_version' };
 	}
 
 	const sanity = checkScoreSanity({
 		score: clientSummary.score,
 		durationMs: clientSummary.durationMs,
-		startedAt: run.started_at
+		startedAt: run.started_at,
+		engineVersion: run.engine_version
 	});
 	if (!sanity.ok) {
 		logRunValidation({
@@ -170,7 +171,7 @@ export async function submitRunService(
 			reason: sanity.reason,
 			totalMs: performance.now() - startedAt
 		});
-		return { success: false, validated: false };
+		return { success: false, validated: false, reason: sanity.reason };
 	}
 
 	const config = JSON.parse(run.config_json) as EngineConfig;
@@ -189,7 +190,7 @@ export async function submitRunService(
 			validationMs,
 			totalMs: performance.now() - startedAt
 		});
-		return { success: false, validated: false };
+		return { success: false, validated: false, reason: validation.reason };
 	}
 
 	const claimMatch = compareClaimToSimulation(
@@ -209,7 +210,7 @@ export async function submitRunService(
 			validationMs,
 			totalMs: performance.now() - startedAt
 		});
-		return { success: false, validated: false };
+		return { success: false, validated: false, reason: claimMatch.reason };
 	}
 
 	const identity =
@@ -260,7 +261,7 @@ export async function submitRunService(
 		if (existingRun?.status === 'validated' && existingRun.final_state_hash === validation.result.hash) {
 			return buildSubmitResponse(db, existingRun);
 		}
-		return { success: false, validated: false };
+		return { success: false, validated: false, reason: 'run_already_finalized' };
 	}
 
 	logRunValidation({

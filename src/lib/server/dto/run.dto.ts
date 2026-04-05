@@ -12,7 +12,7 @@ export type CreateRunResponse = {
 };
 
 export type SubmitRunResponse =
-	| { success: false; validated: false }
+	| { success: false; validated: false; reason: string }
 	| {
 			success: true;
 			validated: true;

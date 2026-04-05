@@ -59,6 +59,7 @@ export interface SubmitRunPayload {
 export interface SubmitRunResponse {
   success: boolean;
   validated: boolean;
+  reason?: string;
   result?: {
     runId: string;
     score: number;

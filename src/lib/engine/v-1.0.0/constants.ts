@@ -150,4 +150,4 @@ export const ENEMY_OFFSCREEN_X = 80;
 export const BULLET_OFFSCREEN = 60;
 export const POWERUP_OFFSCREEN_Y = WORLD_H + 60;
 
-export const MAX_TICKS = TICK_RATE * 60 * 30;
+export const MAX_TICKS = TICK_RATE * 60 * 120;
