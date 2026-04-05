@@ -17,14 +17,21 @@
   let showTooltip = $state(false);
   let hoverPercent = $state(0);
 
+  function handleKey(e: KeyboardEvent) {
+    if (e.key === 'ArrowLeft') { e.preventDefault(); handle.skipSeconds(-10); }
+    else if (e.key === 'ArrowRight') { e.preventDefault(); handle.skipSeconds(10); }
+  }
+
   onMount(() => {
     unsubscribe = handle.onTickUpdate((tick) => {
       if (!isDragging) currentTick = tick;
     });
+    window.addEventListener('keydown', handleKey);
   });
 
   onDestroy(() => {
     unsubscribe?.();
+    window.removeEventListener('keydown', handleKey);
   });
 
   function formatTime(ticks: number): string {
