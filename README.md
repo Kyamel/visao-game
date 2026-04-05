@@ -52,7 +52,7 @@ You can preview the production build with `npm run preview`.
 
 // @ts-ignore - Cloudflare Request type mismatch
 
-## Deplpoy
+## Deploy
 ```sh
 npm run build
 npx wrangler d1 migrations apply visao-game-db --remote
