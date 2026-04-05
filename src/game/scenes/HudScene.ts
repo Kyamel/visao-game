@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { GAME_WIDTH } from '../config';
+import { TextureKey } from '../enums';
 import { uiFont, uiPx } from '../ui';
 
 type HudSceneMode = 'game' | 'offline' | 'replay';
@@ -17,6 +18,7 @@ export type HudState = {
   tickRate: number;
   status: string;
   boss?: { hp: number; maxHp: number } | null;
+  ghostCount?: number;
 };
 
 function formatHudTime(tick: number, tickRate: number) {
@@ -53,6 +55,8 @@ export class HudScene extends Phaser.Scene {
   private lastHudLives = -1;
   private lastHudStatus = '';
   private lastHudTimeBucket = -1;
+  private lastGhostCount = -1;
+  private ghostIcons: Phaser.GameObjects.Image[] = [];
   private fpsAccumulator = 0;
   private lastFpsValue = -1;
   private pendingState?: HudState;
@@ -176,6 +180,19 @@ export class HudScene extends Phaser.Scene {
       .setVisible(this.showFps);
     this.positionFpsText();
 
+    // Dois slots de ícone de ghost (ficam visíveis conforme acumulam)
+    const ghostIconY = uiPx(54);
+    const ghostSpacing = uiPx(22);
+    for (let i = 0; i < 2; i++) {
+      const icon = this.add
+        .image(GAME_WIDTH / 2 + (i - 0.5) * ghostSpacing, ghostIconY, TextureKey.Ghost0)
+        .setScale(0.55)
+        .setDepth(22)
+        .setAlpha(0.22)
+        .setTint(0xaaddff);
+      this.ghostIcons.push(icon);
+    }
+
     this.ready = true;
 
     if (this.pendingState) {
@@ -219,6 +236,17 @@ export class HudScene extends Phaser.Scene {
     if (state.status !== this.lastHudStatus) {
       this.lastHudStatus = state.status;
       this.hudStatus.setText(state.status);
+    }
+
+    const ghostCount = Phaser.Math.Clamp(state.ghostCount ?? 0, 0, this.ghostIcons.length);
+    if (ghostCount !== this.lastGhostCount) {
+      this.lastGhostCount = ghostCount;
+    }
+
+    for (let i = 0; i < this.ghostIcons.length; i++) {
+      const active = i < ghostCount;
+      this.ghostIcons[i].setAlpha(active ? 1 : 0.22);
+      this.ghostIcons[i].setTint(active ? 0xffffff : 0xaaddff);
     }
 
     if (this.bossBarFrame && this.bossBarFill) {

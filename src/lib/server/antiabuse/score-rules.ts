@@ -1,4 +1,5 @@
 const MAX_POINTS_PER_SECOND = 500;
+const MAX_GHOST_BONUS = 20_000; // até 2 ghosts acumulados × 10k (nunca chega a 3 pois spawna Destroyer)
 const MAX_DURATION_SECONDS = 1800; // 30 min
 const MAX_RUN_AGE_SECONDS = 7200; // 2 h
 
@@ -13,7 +14,7 @@ export type ScoreCheckResult = { ok: true } | { ok: false; reason: string };
 export function checkScoreSanity(input: ScoreCheckInput): ScoreCheckResult {
 	const durationSeconds = Math.floor(input.durationMs / 1000);
 
-	if (input.score > durationSeconds * MAX_POINTS_PER_SECOND) {
+	if (input.score > durationSeconds * MAX_POINTS_PER_SECOND + MAX_GHOST_BONUS) {
 		return { ok: false, reason: 'score_too_high' };
 	}
 

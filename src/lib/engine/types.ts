@@ -37,7 +37,8 @@ export enum EnemyKind {
 	GoldenAsteroid = 'golden_asteroid',
 	Kamikaze = 'kamikaze',
 	Ghost = 'ghost',
-	Boss = 'boss'
+	Boss = 'boss',
+	Destroyer = 'destroyer'
 }
 
 export enum PowerUpKind {
@@ -115,6 +116,8 @@ export type EngineFrame = {
 	kamikazeWarning: KamikazeWarning | null;
 	events: EngineEvent[];
 	endReason: EngineEndReason;
+	/** Ghosts acumulados no HUD (0–2). Ausente em engines antigas. */
+	ghostKillCount?: number;
 };
 
 /**
@@ -138,7 +141,9 @@ export enum EngineEventKind {
 	KamikazeSpawned = 'kamikaze_spawned',
 	RailgunCharge = 'railgun_charge',
 	RailgunFire = 'railgun_fire',
-	GameOver = 'game_over'
+	GameOver = 'game_over',
+	GhostAccumulated = 'ghost_accumulated',
+	DestroyerSummoned = 'destroyer_summoned'
 }
 
 /**
@@ -159,7 +164,9 @@ export type EngineEvent =
 	| { kind: EngineEventKind.KamikazeSpawned }
 	| { kind: EngineEventKind.RailgunCharge }
 	| { kind: EngineEventKind.RailgunFire }
-	| { kind: EngineEventKind.GameOver; reason: GameOverReason };
+	| { kind: EngineEventKind.GameOver; reason: GameOverReason; ghostBonus?: number }
+	| { kind: EngineEventKind.GhostAccumulated; count: number; x: number; y: number }
+	| { kind: EngineEventKind.DestroyerSummoned; x: number; y: number };
 
 export type EngineConfig = {
 	tickRate: number;

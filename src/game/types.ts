@@ -30,6 +30,7 @@ export interface GameOverData {
   endReason: RunEndReason;
   invalidRun?: boolean;
   invalidReason?: string;
+  ghostBonus?: number;
 }
 
 export interface GameHostCallbacks {

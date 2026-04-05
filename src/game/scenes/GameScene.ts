@@ -402,7 +402,8 @@ export class GameScene extends Phaser.Scene {
       tick: frame.tick,
       tickRate,
       status,
-      boss: boss ? { hp: boss.hp, maxHp: boss.maxHp } : null
+      boss: boss ? { hp: boss.hp, maxHp: boss.maxHp } : null,
+      ghostCount: frame.ghostKillCount ?? 0
     });
 
   }
@@ -547,6 +548,15 @@ export class GameScene extends Phaser.Scene {
           volume: 0.75 * this.sfxVolume
         });
         break;
+
+      case EngineEventKind.GhostAccumulated:
+        // HUD ghost icons update via renderFrame — no extra visual needed
+        break;
+
+      case EngineEventKind.DestroyerSummoned:
+        this.sound.play(AudioKey.BossIntro, { volume: 0.36 * this.sfxVolume });
+        this.cameras.main.shake(150, 0.012);
+        break;
     }
   }
 
@@ -571,6 +581,9 @@ export class GameScene extends Phaser.Scene {
       : EndReason.Finished;
     const isOffline = this.registry.get('__offline') === true;
 
+    const gameOverEv = frame.events.find((e) => e.kind === EngineEventKind.GameOver);
+    const ghostBonus = gameOverEv && 'ghostBonus' in gameOverEv ? gameOverEv.ghostBonus : undefined;
+
     const data: GameOverData = {
       score: Math.floor(frame.score),
       duration: Math.max(1, Math.floor(this.session.getTick() / tickRate)),
@@ -580,7 +593,8 @@ export class GameScene extends Phaser.Scene {
       finalTick: this.session.getTick(),
       endReason,
       invalidRun: this.debugRunInvalid,
-      invalidReason: this.debugRunInvalid ? 'Modo debugger ativo' : undefined
+      invalidReason: this.debugRunInvalid ? 'Modo debugger ativo' : undefined,
+      ghostBonus
     };
 
     if (isOffline && !this.debugRunInvalid) {

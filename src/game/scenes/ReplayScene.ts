@@ -225,7 +225,8 @@ export class ReplayScene extends Phaser.Scene {
       tick: frame.tick,
       tickRate,
       status,
-      boss: boss ? { hp: boss.hp, maxHp: boss.maxHp } : null
+      boss: boss ? { hp: boss.hp, maxHp: boss.maxHp } : null,
+      ghostCount: frame.ghostKillCount ?? 0
     });
 
   }
@@ -570,6 +571,14 @@ export class ReplayScene extends Phaser.Scene {
         this.sound.play(AudioKey.RailgunFire, {
           volume: 0.75 * this.sfxVolume
         });
+        break;
+
+      case EngineEventKind.GhostAccumulated:
+        break;
+
+      case EngineEventKind.DestroyerSummoned:
+        this.sound.play(AudioKey.BossIntro, { volume: 0.36 * this.sfxVolume });
+        this.cameras.main.shake(150, 0.012);
         break;
     }
   }

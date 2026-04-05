@@ -13,6 +13,10 @@
 
   let unsubscribe: (() => void) | null = null;
 
+  let hoverTick = $state(0);
+  let showTooltip = $state(false);
+  let hoverPercent = $state(0);
+
   onMount(() => {
     unsubscribe = handle.onTickUpdate((tick) => {
       if (!isDragging) currentTick = tick;
@@ -54,6 +58,14 @@
   function skipForward() {
     handle.skipSeconds(10);
   }
+
+  function onMouseMove(e: MouseEvent) {
+    const rect = (e.currentTarget as HTMLInputElement).getBoundingClientRect();
+    const percent = (e.clientX - rect.left) / rect.width;
+
+    hoverPercent = Math.max(0, Math.min(1, percent));
+    hoverTick = Math.floor(hoverPercent * finalTick);
+  }
 </script>
 
 <div class="timeline">
@@ -74,8 +86,21 @@
       oninput={onInput}
       onpointerdown={onPointerDown}
       onpointerup={onPointerUp}
+      onmousemove={onMouseMove}
+      onmouseenter={() => showTooltip = true}
+      onmouseleave={() => showTooltip = false}
     />
     <div class="progress-fill" style="width: {finalTick > 0 ? (currentTick / finalTick) * 100 : 0}%"></div>
+
+    {#if showTooltip}
+      <div
+        class="tooltip"
+        style="left: {hoverPercent * 100}%"
+      >
+        {formatTime(hoverTick)}
+      </div>
+    {/if}
+
   </div>
 
   <button class="skip-btn" type="button" onclick={skipForward} title="Avançar 10 segundos">
@@ -84,8 +109,6 @@
       <text x="12" y="14.5" text-anchor="middle" font-size="6" font-weight="bold" fill="currentColor" font-family="sans-serif">10</text>
     </svg>
   </button>
-
-  <span class="time">{formatTime(currentTick)} / {formatTime(finalTick)}</span>
 </div>
 
 <style>
@@ -199,4 +222,18 @@
     min-width: 72px;
     text-align: right;
   }
+
+  .tooltip {
+    position: absolute;
+    bottom: 12px;
+    transform: translateX(-50%);
+    background: rgba(0, 0, 0, 0.85);
+    color: #ddecc8;
+    font-size: 11px;
+    padding: 2px 6px;
+    border-radius: 4px;
+    white-space: nowrap;
+    pointer-events: none;
+  }
+  
 </style>

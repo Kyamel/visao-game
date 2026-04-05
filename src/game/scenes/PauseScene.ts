@@ -342,7 +342,7 @@ export class PauseScene extends Phaser.Scene {
     if (debugInvincible || debugRunInvalid) {
       return 'Debugger ativo: run inválida. Score não vai pro leaderboard.';
     }
-    return 'Feature de debugger: ativa invencível e invalida a run.';
+    return 'Feature de debugger: ativa invencibilidade e invalida a run.';
   }
 
   private getMusicVolume() {
