@@ -19,6 +19,7 @@
   let copied = $state(false);
   let copyTimer: ReturnType<typeof setTimeout>;
   let triggerEl = $state<HTMLButtonElement | null>(null);
+  let dropdownEl = $state<HTMLDivElement | null>(null);
   let dropdownStyle = $state('');
 
   const replayUrl = $derived(`${typeof window !== 'undefined' ? window.location.origin : ''}/replay/${runId}`);
@@ -26,12 +27,22 @@
 
   function toggle() {
     if (!open && triggerEl) {
-      const r = triggerEl.getBoundingClientRect();
-      if (direction === 'down') {
-        dropdownStyle = `top:${r.bottom + 8}px;left:${r.left}px`;
-      } else {
-        dropdownStyle = `bottom:${window.innerHeight - r.top + 8}px;left:${r.left}px`;
-      }
+      open = true;
+      requestAnimationFrame(() => {
+        if (!triggerEl || !dropdownEl) return;
+        const r = triggerEl.getBoundingClientRect();
+        const d = dropdownEl.getBoundingClientRect();
+        const spacing = 8;
+        const maxLeft = Math.max(spacing, window.innerWidth - d.width - spacing);
+        const left = Math.min(Math.max(r.left, spacing), maxLeft);
+
+        if (direction === 'down') {
+          dropdownStyle = `top:${r.bottom + spacing}px;left:${left}px;right:auto`;
+        } else {
+          dropdownStyle = `bottom:${window.innerHeight - r.top + spacing}px;left:${left}px;right:auto`;
+        }
+      });
+      return;
     }
     open = !open;
   }
@@ -87,7 +98,7 @@
 
   {#if open}
     <div class="backdrop" onclick={close} aria-hidden="true"></div>
-    <div class="dropdown" style={dropdownStyle} role="menu">
+    <div bind:this={dropdownEl} class="dropdown" style={dropdownStyle} role="menu">
       <button class="item" type="button" role="menuitem" onclick={copyLink}>
         <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <rect x="9" y="9" width="13" height="13" rx="2" ry="2"/>
