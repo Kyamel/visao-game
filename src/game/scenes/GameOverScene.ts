@@ -1,9 +1,10 @@
 import Phaser from 'phaser';
 import { GAME_WIDTH, GAME_HEIGHT } from '../config';
 import type { GameOverData } from '../types';
+import { AudioKey, TextureKey } from '../enums';
 import { updateLocalBestScore } from '../stores/localBest';
 import { uiFont, uiPx } from '../ui';
-import { formatScore, formatDate } from '$lib/client/format';
+import { formatScore } from '$lib/client/format';
 
 export class GameOverScene extends Phaser.Scene {
   constructor() {
@@ -45,14 +46,79 @@ export class GameOverScene extends Phaser.Scene {
       })
       .setDepth(11);
 
-    this.add
-      .text(panelX + uiPx(22), panelY + uiPx(58), formatScore(score), {
+    const ghostBonus = data.ghostBonus ?? 0;
+    const ghostBonusCount = data.ghostBonusCount ?? Math.floor(ghostBonus / 10000);
+    const baseScore = Math.max(0, score - ghostBonus);
+    const scoreLabel = this.add
+      .text(panelX + uiPx(22), panelY + uiPx(58), formatScore(baseScore), {
         fontFamily: 'Aquire',
         fontSize: uiFont(48),
         fontStyle: 'bold',
         color: '#b8de6b'
       })
       .setDepth(11);
+
+    if (ghostBonusCount > 0) {
+      for (let i = 0; i < ghostBonusCount; i++) {
+        const ghost = this.add
+          .image(
+            cx + (i - (ghostBonusCount - 1) / 2) * uiPx(30),
+            panelY + uiPx(132),
+            TextureKey.Ghost0
+          )
+          .setScale(0.85)
+          .setDepth(11);
+        this.tweens.addCounter({
+          from: 0,
+          to: 1,
+          duration: 600,
+          loop: -1,
+          ease: 'Linear',
+          onUpdate: (tween) => {
+            const frameIndex = Math.floor((tween.getValue() ?? 0) * 4) % 4;
+            ghost.setTexture(`ghost_${frameIndex}`);
+          }
+        });
+      }
+
+      const popupY = panelY + uiPx(108);
+      for (let i = 0; i < ghostBonusCount; i++) {
+        const popup = this.add
+          .text(
+            cx + (i - (ghostBonusCount - 1) / 2) * uiPx(30),
+            popupY,
+            '+10K',
+            {
+              fontFamily: 'Aquire',
+              fontSize: uiFont(16),
+              fontStyle: 'bold',
+              color: '#b8de6b'
+            }
+          )
+          .setOrigin(0.5)
+          .setDepth(12);
+        this.tweens.add({
+          targets: popup,
+          y: popupY - uiPx(24),
+          alpha: 0,
+          duration: 900,
+          ease: 'Cubic.easeOut',
+          onComplete: () => popup.destroy()
+        });
+      }
+
+      this.sound.play(AudioKey.Pickup, { volume: 0.3 });
+      this.tweens.addCounter({
+        from: baseScore,
+        to: score,
+        duration: 800,
+        delay: 400,
+        ease: 'Cubic.easeOut',
+        onUpdate: (tween) => {
+          scoreLabel.setText(formatScore(Math.round(tween.getValue() ?? baseScore)));
+        }
+      });
+    }
 
     this.add
       .text(panelX + uiPx(22), panelY + uiPx(116), `PONTOS · ${duration}s`, {

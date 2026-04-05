@@ -74,6 +74,7 @@ export class BootScene extends Phaser.Scene {
     this.load.audio(AudioKey.KamikazeSiren, assetUrl('audio/kamikaze_siren.wav'));
     this.load.audio(AudioKey.KamikazeFlyby, assetUrl('audio/kamikaze_flyby.wav'));
     this.load.audio(AudioKey.KamikazeExplode, assetUrl('audio/kamikaze_explode.wav'));
+    this.load.audio(AudioKey.DestroyerSummon, assetUrl('audio/destroyer_spawn.wav'));
     this.load.audio(AudioKey.RailgunCharge, assetUrl('audio/railgun_charge.wav'));
     this.load.audio(AudioKey.RailgunFire, assetUrl('audio/railgun_fire.wav'));
 
@@ -105,7 +106,7 @@ export class BootScene extends Phaser.Scene {
     const title = this.add
       .text(cx, cy - 36, 'Carregando...', {
         fontFamily: 'Aquire',
-        fontSize: '18px',
+        fontSize: '24px',
         fontStyle: 'bold',
         color: '#ddecc8'
       })
@@ -119,7 +120,7 @@ export class BootScene extends Phaser.Scene {
     const percent = this.add
       .text(cx, cy + 22, '0%', {
         fontFamily: 'Aquire',
-        fontSize: '12px',
+        fontSize: '24px',
         color: '#cfe7b8'
       })
       .setOrigin(0.5);

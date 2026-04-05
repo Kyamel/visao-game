@@ -573,11 +573,16 @@ export class ReplayScene extends Phaser.Scene {
         });
         break;
 
+      case EngineEventKind.DestroyerPreparing:
+        this.hudScene?.animateGhostsToCenter(ev.x, ev.y);
+        break;
+
       case EngineEventKind.GhostAccumulated:
+        this.hudScene?.animateGhostCollected(ev.x, ev.y, ev.count - 1);
         break;
 
       case EngineEventKind.DestroyerSummoned:
-        this.sound.play(AudioKey.BossIntro, { volume: 0.36 * this.sfxVolume });
+        this.sound.play(AudioKey.DestroyerSummon, { volume: 0.36 * this.sfxVolume });
         this.cameras.main.shake(150, 0.012);
         break;
     }

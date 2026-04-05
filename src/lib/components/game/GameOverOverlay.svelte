@@ -141,7 +141,7 @@
     <p class="meta">Pontos · {data.duration}s</p>
 
     {#if isPersonalBest}
-      <div class="badge">Novo recorde local</div>
+      <div class="badge">🌟 Novo recorde local</div>
     {/if}
 
     <hr />

@@ -549,12 +549,16 @@ export class GameScene extends Phaser.Scene {
         });
         break;
 
+      case EngineEventKind.DestroyerPreparing:
+        this.hudScene?.animateGhostsToCenter(ev.x, ev.y);
+        break;
+
       case EngineEventKind.GhostAccumulated:
-        // HUD ghost icons update via renderFrame — no extra visual needed
+        this.hudScene?.animateGhostCollected(ev.x, ev.y, ev.count - 1);
         break;
 
       case EngineEventKind.DestroyerSummoned:
-        this.sound.play(AudioKey.BossIntro, { volume: 0.36 * this.sfxVolume });
+        this.sound.play(AudioKey.DestroyerSummon, { volume: 0.36 * this.sfxVolume });
         this.cameras.main.shake(150, 0.012);
         break;
     }
@@ -583,6 +587,7 @@ export class GameScene extends Phaser.Scene {
 
     const gameOverEv = frame.events.find((e) => e.kind === EngineEventKind.GameOver);
     const ghostBonus = gameOverEv && 'ghostBonus' in gameOverEv ? gameOverEv.ghostBonus : undefined;
+    const ghostBonusCount = ghostBonus ? Math.round(ghostBonus / 10000) : undefined;
 
     const data: GameOverData = {
       score: Math.floor(frame.score),
@@ -594,7 +599,8 @@ export class GameScene extends Phaser.Scene {
       endReason,
       invalidRun: this.debugRunInvalid,
       invalidReason: this.debugRunInvalid ? 'Modo debugger ativo' : undefined,
-      ghostBonus
+      ghostBonus,
+      ghostBonusCount
     };
 
     if (isOffline && !this.debugRunInvalid) {

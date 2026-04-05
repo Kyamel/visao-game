@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { GAME_WIDTH } from '../config';
+import { GAME_HEIGHT, GAME_WIDTH } from '../config';
 import { TextureKey } from '../enums';
 import { uiFont, uiPx } from '../ui';
 
@@ -56,6 +56,7 @@ export class HudScene extends Phaser.Scene {
   private lastHudStatus = '';
   private lastHudTimeBucket = -1;
   private lastGhostCount = -1;
+  private ghostFlyers: Phaser.GameObjects.Image[] = [];
   private ghostIcons: Phaser.GameObjects.Image[] = [];
   private fpsAccumulator = 0;
   private lastFpsValue = -1;
@@ -204,6 +205,103 @@ export class HudScene extends Phaser.Scene {
       this.setPaused(this.pendingPaused);
       this.pendingPaused = null;
     }
+  }
+
+  private getGhostSlotPosition(slot: number) {
+    const x = GAME_WIDTH / 2 + (slot - 0.5) * uiPx(22);
+    const y = uiPx(54);
+    return { x, y };
+  }
+
+  private createGhostFlyer(startX: number, startY: number) {
+    const flyer = this.add
+      .image(startX, startY, TextureKey.Ghost0)
+      .setScale(0.45)
+      .setDepth(25)
+      .setAlpha(1);
+    this.ghostFlyers.push(flyer);
+    return flyer;
+  }
+
+  private animateGhostSprite(sprite: Phaser.GameObjects.Image, duration: number) {
+    const frameAnim = this.tweens.addCounter({
+      from: 0,
+      to: 1,
+      duration,
+      loop: -1,
+      ease: 'Linear',
+      onUpdate: (tween) => {
+        const t = tween.getValue() ?? 0;
+        const frameIndex = Math.floor(t * 4) % 4;
+        sprite.setTexture(`ghost_${frameIndex}`);
+      }
+    });
+    sprite.on('destroy', () => frameAnim.stop());
+  }
+
+  public animateGhostCollected(fromX: number, fromY: number, slotIndex: number) {
+    const target = this.getGhostSlotPosition(slotIndex);
+    const flyer = this.createGhostFlyer(fromX, fromY);
+    this.animateGhostSprite(flyer, 500);
+    this.tweens.add({
+      targets: flyer,
+      x: target.x,
+      y: target.y,
+      scale: 0.35,
+      duration: 1000,
+      ease: 'Cubic.easeInOut',
+      onComplete: () => {
+        flyer.destroy();
+      }
+    });
+  }
+
+  public animateGhostsToCenter(fromX: number, fromY: number) {
+    const centerX = GAME_WIDTH / 2;
+    const centerY = GAME_HEIGHT / 2 - uiPx(24);
+    const activeIcons = this.ghostIcons.filter((_, index) => index < 2);
+    activeIcons.forEach((icon) => {
+      if (icon.visible) {
+        const flyer = this.createGhostFlyer(icon.x, icon.y);
+        this.animateGhostSprite(flyer, 500);
+        icon.setAlpha(0.22).setTint(0xaaddff);
+        this.tweens.add({
+          targets: flyer,
+          x: centerX,
+          y: centerY,
+          scale: 0.35,
+          duration: 1000,
+          ease: 'Cubic.easeInOut',
+          onComplete: () => flyer.destroy()
+        });
+      }
+    });
+
+    const thirdFlyer = this.createGhostFlyer(fromX, fromY);
+    this.animateGhostSprite(thirdFlyer, 500);
+    this.tweens.add({
+      targets: thirdFlyer,
+      x: centerX,
+      y: centerY,
+      scale: 0.35,
+      duration: 1000,
+      ease: 'Cubic.easeInOut',
+      onComplete: () => {
+        thirdFlyer.destroy();
+        const ring = this.add
+          .circle(centerX, centerY, uiPx(22), 0xffffff, 0)
+          .setStrokeStyle(2, 0x8db34b, 1)
+          .setDepth(24);
+        this.tweens.add({
+          targets: ring,
+          radius: uiPx(60),
+          alpha: 0,
+          duration: 420,
+          ease: 'Cubic.easeOut',
+          onComplete: () => ring.destroy()
+        });
+      }
+    });
   }
 
   update(_time: number, delta: number) {

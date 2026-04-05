@@ -57,6 +57,7 @@ export function createInitialWorld(seed: string): WorldState {
 		nextSpawnTick: firstSpawnTick,
 
 		ghostKillCount: 0,
+		pendingDestroyerSpawnTicks: 0,
 
 		endReason: EndReason.Running
 	};
@@ -90,6 +91,7 @@ export function snapshotWorld(world: WorldState): WorldState {
 		nextBossScore: world.nextBossScore,
 		nextSpawnTick: world.nextSpawnTick,
 		ghostKillCount: world.ghostKillCount,
+		pendingDestroyerSpawnTicks: world.pendingDestroyerSpawnTicks,
 		endReason: world.endReason
 	};
 }

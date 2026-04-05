@@ -247,7 +247,7 @@ export class PauseScene extends Phaser.Scene {
       debugNote = this.add
         .text(cx, debugBtn.btnLabel.y + uiPx(24), this.getDebugNote(), {
           fontFamily: 'Aquire',
-          fontSize: uiFont(11),
+          fontSize: uiFont(14),
           color: '#ff9944',
           align: 'center',
           wordWrap: { width: uiPx(240) }

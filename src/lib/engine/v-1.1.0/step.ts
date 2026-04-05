@@ -600,8 +600,8 @@ function releaseOrbitBullets(world: WorldState, asteroidId: number): void {
 	}
 }
 
-/** Spawna um Destroyer no centro superior da tela. */
-function spawnDestroyer(world: WorldState, events: EngineEvent[]): void {
+/** Spawna um Destroyer em um ponto fixo da tela. */
+function spawnDestroyer(world: WorldState, events: EngineEvent[], spawnY = DESTROYER_SPAWN_Y): void {
 	const elapsedSec = world.tick / TICK_RATE;
 	const fireCdMs = Math.max(
 		DESTROYER_FIRE_CD_MS_MIN,
@@ -613,7 +613,7 @@ function spawnDestroyer(world: WorldState, events: EngineEvent[]): void {
 		id: world.nextId++,
 		kind: EnemyKind.Destroyer,
 		x: WORLD_W * 0.5,
-		y: DESTROYER_SPAWN_Y,
+		y: spawnY,
 		vx: 0,
 		vy: DESTROYER_SPAWN_VY,
 		hp: DESTROYER_HP,
@@ -622,7 +622,7 @@ function spawnDestroyer(world: WorldState, events: EngineEvent[]): void {
 		fireCdTicks,
 		lastShotTick: world.tick
 	});
-	events.push({ kind: EngineEventKind.DestroyerSummoned, x: WORLD_W * 0.5, y: DESTROYER_SPAWN_Y });
+	events.push({ kind: EngineEventKind.DestroyerSummoned, x: WORLD_W * 0.5, y: spawnY });
 }
 
 /**
@@ -664,7 +664,13 @@ function stepCollisions(world: WorldState, events: EngineEvent[], scratch: StepS
 					world.ghostKillCount++;
 					if (world.ghostKillCount >= 3) {
 						world.ghostKillCount = 0;
-						spawnDestroyer(world, events);
+						world.pendingDestroyerSpawnTicks = TICK_RATE;
+						events.push({
+							kind: EngineEventKind.DestroyerPreparing,
+							x: enemy.x,
+							y: enemy.y,
+							count: 3
+						});
 					} else {
 						events.push({
 							kind: EngineEventKind.GhostAccumulated,
@@ -1525,6 +1531,14 @@ export function step(world: WorldState, buttons: number): EngineFrame {
 		stepBossTrigger(world, events);
 		stepPassiveScore(world);
 		stepCleanupOffscreen(world);
+
+		if (world.pendingDestroyerSpawnTicks > 0) {
+			world.pendingDestroyerSpawnTicks -= 1;
+			if (world.pendingDestroyerSpawnTicks <= 0) {
+				world.pendingDestroyerSpawnTicks = 0;
+				spawnDestroyer(world, events, WORLD_H * 0.5);
+			}
+		}
 	}
 
 	// Incrementa tick ao final — tick representa o estado APÓS este step

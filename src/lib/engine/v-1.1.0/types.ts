@@ -129,6 +129,7 @@ export type WorldState = {
 
 	/** Ghosts mortos rumo ao próximo Destroyer (0–2). Reseta ao invocar. */
 	ghostKillCount: number;
+	pendingDestroyerSpawnTicks: number;
 
 	endReason: EngineEndReason;
 };

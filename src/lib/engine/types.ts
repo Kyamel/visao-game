@@ -143,6 +143,7 @@ export enum EngineEventKind {
 	RailgunFire = 'railgun_fire',
 	GameOver = 'game_over',
 	GhostAccumulated = 'ghost_accumulated',
+	DestroyerPreparing = 'destroyer_preparing',
 	DestroyerSummoned = 'destroyer_summoned'
 }
 
@@ -166,6 +167,7 @@ export type EngineEvent =
 	| { kind: EngineEventKind.RailgunFire }
 	| { kind: EngineEventKind.GameOver; reason: GameOverReason; ghostBonus?: number }
 	| { kind: EngineEventKind.GhostAccumulated; count: number; x: number; y: number }
+	| { kind: EngineEventKind.DestroyerPreparing; x: number; y: number; count: number }
 	| { kind: EngineEventKind.DestroyerSummoned; x: number; y: number };
 
 export type EngineConfig = {
