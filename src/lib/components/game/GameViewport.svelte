@@ -109,6 +109,16 @@
     box-shadow: var(--shadow-game);
   }
 
+  @media (max-width: 768px) {
+    .viewport {
+      --viewport-side-gutter: 0px;
+      width: 100vw;
+      max-width: 100vw;
+      max-height: 100dvh;
+      border-radius: 0;
+    }
+  }
+
   .viewport--hidden {
     display: none;
   }
@@ -124,6 +134,15 @@
     display: flex;
     align-items: center;
     justify-content: center;
+  }
+
+  @media (max-width: 768px) {
+    .viewport--fullscreen {
+      width: 100vw;
+      height: 100dvh;
+      max-width: 100vw;
+      max-height: 100dvh;
+    }
   }
 
   .viewport-stage {
