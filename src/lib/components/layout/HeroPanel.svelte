@@ -182,11 +182,11 @@
 
   @keyframes moveStars {
     from {
-      transform: translateY(10px);
+      transform: translateY(300px);
     }
 
     to {
-      transform: translateY(-100px);
+      transform: translateY(-300px);
     }
   }
 
