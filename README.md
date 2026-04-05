@@ -68,6 +68,8 @@ npm run engine:use abre um prompt interativo
 ```
 
 ## Delete Deploy DB
+
+```sh
 npx wrangler d1 execute visao-game-db --remote --command "
   DELETE FROM run_input_chunks;
   DELETE FROM runs;
@@ -81,3 +83,4 @@ npx wrangler d1 execute visao-game-db --remote --command "
   DELETE FROM account_credentials;
   DELETE FROM accounts;
 "
+```
