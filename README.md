@@ -66,3 +66,18 @@ npm run engine:list
 npm run engine:use -- 1.0.0
 npm run engine:use abre um prompt interativo
 ```
+
+## Delete Deploy DB
+npx wrangler d1 execute visao-game-db --remote --command "
+  DELETE FROM run_input_chunks;
+  DELETE FROM runs;
+  DELETE FROM account_kill_stats;
+  DELETE FROM account_follows;
+  DELETE FROM known_login_devices;
+  DELETE FROM auth_sessions;
+  DELETE FROM email_verification_tokens;
+  DELETE FROM password_reset_tokens;
+  DELETE FROM account_emails;
+  DELETE FROM account_credentials;
+  DELETE FROM accounts;
+"
