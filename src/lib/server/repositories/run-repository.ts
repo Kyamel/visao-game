@@ -31,6 +31,7 @@ export type SubmitRunData = {
 	final_tick: number;
 	final_state_hash?: string;
 	input_count: number;
+	kill_stats_json?: string | null;
 };
 
 export const RunRepository = {
@@ -63,7 +64,8 @@ export const RunRepository = {
 				end_reason: data.end_reason,
 				final_tick: data.final_tick,
 				final_state_hash: data.final_state_hash,
-				input_count: data.input_count
+				input_count: data.input_count,
+				kill_stats_json: data.kill_stats_json ?? null
 			})
 			.where(and(eq(runs.id, id), isNull(runs.submitted_at)))
 			.returning();

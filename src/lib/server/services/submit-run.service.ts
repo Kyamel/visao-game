@@ -12,6 +12,7 @@ import type { SubmitRunResponse } from '../dto/run.dto';
 import type { EngineDefinition } from '$lib/engine/registry';
 import type { EngineConfig } from '$lib/engine/types';
 import type { CurrentPlayer } from '../auth/current-player';
+import { AccountKillStatsRepository } from '../repositories/account-kill-stats-repository';
 
 const MAX_SUBMITS_PER_MINUTE = 20;
 
@@ -233,6 +234,7 @@ export async function submitRunService(
 	}
 
 	await RunRepository.saveInputChunk(db, runId, inputs);
+	const killStats = validation.result.killStats ?? null;
 	const finalizedRun = await RunRepository.finalizeValidatedIfPending(db, runId, {
 		account_id: identity.accountId,
 		identity_kind: identity.identityKind,
@@ -245,8 +247,13 @@ export async function submitRunService(
 		end_reason: validation.result.reason,
 		final_tick: validation.result.finalTick,
 		final_state_hash: validation.result.hash,
-		input_count: inputs.length
+		input_count: inputs.length,
+		kill_stats_json: killStats ? JSON.stringify(killStats) : null
 	});
+
+	if (finalizedRun && identity.accountId && killStats) {
+		await AccountKillStatsRepository.accumulate(db, identity.accountId, killStats);
+	}
 
 	if (!finalizedRun) {
 		const existingRun = await RunRepository.findById(db, runId);

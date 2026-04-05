@@ -179,7 +179,8 @@ export const runs = sqliteTable(
 		validation_error: text('validation_error'),
 		input_count: integer('input_count').notNull().default(0),
 		created_ip_hash: text('created_ip_hash'),
-		user_agent: text('user_agent')
+		user_agent: text('user_agent'),
+		kill_stats_json: text('kill_stats_json')
 	},
 	(table) => ({
 		accountIdIndex: index('runs_account_id_index').on(table.account_id),
@@ -250,3 +251,22 @@ export const accountFollows = sqliteTable(
 		)
 	})
 );
+
+/**
+ * Estatísticas acumuladas de kills por conta — base para conquistas.
+ * Uma linha por account_id, atualizada (upsert) a cada run validada >= v1.2.0.
+ */
+export const accountKillStats = sqliteTable('account_kill_stats', {
+	account_id: text('account_id')
+		.primaryKey()
+		.references(() => accounts.id),
+	fighter_kills: integer('fighter_kills').notNull().default(0),
+	asteroid_kills: integer('asteroid_kills').notNull().default(0),
+	golden_asteroid_kills: integer('golden_asteroid_kills').notNull().default(0),
+	kamikaze_kills: integer('kamikaze_kills').notNull().default(0),
+	ghost_kills: integer('ghost_kills').notNull().default(0),
+	boss_kills: integer('boss_kills').notNull().default(0),
+	destroyer_kills: integer('destroyer_kills').notNull().default(0),
+	kamikaze_boss_kills: integer('kamikaze_boss_kills').notNull().default(0),
+	updated_at: text('updated_at').notNull().$defaultFn(nowIso)
+});

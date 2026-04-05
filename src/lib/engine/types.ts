@@ -191,9 +191,18 @@ export type RunContext = {
 	config: EngineConfig;
 };
 
+export type KillStats = {
+	/** Kills diretas do jogador (bala → morte), por tipo de inimigo. */
+	playerKills: Partial<Record<EnemyKind, number>>;
+	/** Vezes que um kamikaze deu o golpe final no boss. */
+	kamikazeBossKills: number;
+};
+
 export type SimulationResult = {
 	finalTick: number;
 	score: number;
 	reason: SimulationReason;
 	hash: string;
+	/** Presente apenas em engines >= 1.2.0. */
+	killStats?: KillStats;
 };

@@ -20,7 +20,7 @@
   let dropdownStyle = $state('');
 
   const replayUrl = $derived(`${typeof window !== 'undefined' ? window.location.origin : ''}/replay/${runId}`);
-  const shareText = $derived(`Fiz ${formatScore(score)} pts no Visão Game!`);
+  const shareText = $derived(`Fiz ${formatScore(score)} pts no Visão Game Challenge!`);
 
   function toggle() {
     if (!open && triggerEl) {
