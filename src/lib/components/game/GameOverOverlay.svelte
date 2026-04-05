@@ -46,7 +46,9 @@
   let saveError = $state('');
   let isSaving = $state(false);
   let submitResult = $state<SubmitRunResponse['result'] | null>(null);
-  const isInvalidRun = $derived(data.invalidRun === true);
+  let showShareModal = $state(false);
+
+  let isInvalidRun = $derived(data.invalidRun === true);
 
   function ghostBonusCount(): number {
     return data.ghostBonusCount ?? Math.floor((data.ghostBonus ?? 0) / 10000);
@@ -142,6 +144,19 @@
     localStorage.setItem('vj_last_player', JSON.stringify({ name: playerName.trim() }));
     savePendingAuthRun(data);
     location.assign(path);
+  }
+
+  function copyToClipboard(text: string) {
+    navigator.clipboard.writeText(text).catch(() => {
+      const textArea = document.createElement('textarea');
+      textArea.value = text;
+      document.body.appendChild(textArea);
+      textArea.select();
+      document.execCommand('copy');
+      document.body.removeChild(textArea);
+    });
+
+    alert('Link copiado para a área de transferência!');
   }
 </script>
 
@@ -260,6 +275,9 @@
         {/if}
 
         <div class="actions">
+          <Button onclick={() => showShareModal = true} size="xl" disabled={!submitResult}>
+            <span>📤 Compartilhar Replay</span>
+          </Button>
           <Button href="/leaderboard" size="xl">Ver leaderboard</Button>
           {#if submitResult.playerId}
             <Button href="/me" variant="secondary">Minha conta</Button>
@@ -269,6 +287,30 @@
     {/if}
 
     <button class="restart-button" onclick={onrestart}>Jogar de novo</button>
+  </div>
+</div>
+
+<div class="share-modal-overlay" class:visible={showShareModal} onclick={() => showShareModal = false} onkeydown={(e) => { if (e.key === 'Escape') showShareModal = false; }} role="button" aria-label="Fechar modal de compartilhamento" tabindex="0">
+  <div class="share-modal-content" onclick={(e) => e.stopPropagation()} onkeydown={(e) => e.stopPropagation()} role="dialog" aria-labelledby="share-title" tabindex="0">
+    <h3 id="share-title">Compartilhar Replay</h3>
+    <div class="share-options">
+      <button class="share-option" onclick={() => { copyToClipboard(`${window.location.origin}/replay/${data.runId}`); showShareModal = false; }}>
+        📋 Copiar Link
+      </button>
+      <button class="share-option" onclick={() => { window.open(`https://wa.me/?text=${encodeURIComponent(`Confira meu score de ${formatScore(data.score)} no Visão Game! ${window.location.origin}/replay/${data.runId}`)}`, '_blank'); showShareModal = false; }}>
+        💬 WhatsApp
+      </button>
+      <button class="share-option" onclick={() => { window.open(`https://twitter.com/intent/tweet?text=${encodeURIComponent(`Confira meu score de ${formatScore(data.score)} no Visão Game!`)}&url=${encodeURIComponent(`${window.location.origin}/replay/${data.runId}`)}`, '_blank'); showShareModal = false; }}>
+        🐦 Twitter
+      </button>
+      <button class="share-option" onclick={() => { window.open(`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(`${window.location.origin}/replay/${data.runId}`)}`, '_blank'); showShareModal = false; }}>
+        📘 Facebook
+      </button>
+      <button class="share-option" onclick={() => { window.open(`https://www.linkedin.com/sharing/share-offscreen/?url=${encodeURIComponent(`${window.location.origin}/replay/${data.runId}`)}`, '_blank'); showShareModal = false; }}>
+        💼 LinkedIn
+      </button>
+    </div>
+    <button class="close-modal" onclick={() => showShareModal = false}>Fechar</button>
   </div>
 </div>
 
@@ -506,5 +548,72 @@
       min-height: 46px;
       font-size: 0.9rem;
     }
+  }
+
+  .share-modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.5);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s;
+  }
+
+  .share-modal-overlay.visible {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  .share-modal-content {
+    background: #0b1524;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 16px;
+    padding: 20px;
+    max-width: 400px;
+    width: 90%;
+    color: #f4efe5;
+  }
+
+  .share-modal-content h3 {
+    margin: 0 0 16px 0;
+    font-size: 1.2rem;
+  }
+
+  .share-options {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+
+  .share-option {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 12px;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.04);
+    color: inherit;
+    font-size: 0.9rem;
+    cursor: pointer;
+    transition: background 0.2s;
+  }
+
+  .share-option:hover {
+    background: rgba(255, 255, 255, 0.08);
+  }
+
+  .close-modal {
+    width: 100%;
+    padding: 10px;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.04);
+    color: inherit;
+    cursor: pointer;
   }
 </style>

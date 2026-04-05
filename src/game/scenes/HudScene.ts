@@ -75,6 +75,20 @@ export class HudScene extends Phaser.Scene {
   }
 
   create() {
+    this.ready = false;
+    this.lastHudScore = -1;
+    this.lastHudLives = -1;
+    this.lastHudStatus = '';
+    this.lastHudTimeBucket = -1;
+    this.lastGhostCount = -1;
+    this.isGhostAnimating = false;
+    this.pendingState = undefined;
+    this.pendingPaused = null;
+    this.ghostFlyers.forEach((flyer) => flyer.destroy());
+    this.ghostFlyers = [];
+    this.ghostIcons.forEach((icon) => icon.destroy());
+    this.ghostIcons = [];
+
     const sidePad = uiPx(24);
     const topY = uiPx(24);
     const secondRowY = uiPx(54);
@@ -118,7 +132,7 @@ export class HudScene extends Phaser.Scene {
     this.hudStatus = this.add
       .text(GAME_WIDTH - sidePad, secondRowY - uiPx(2), 'Buffs: —', {
         fontFamily: 'Aquire',
-        fontSize: uiFont(14),
+        fontSize: uiFont(12),
         color: '#b5d0a0'
       })
       .setOrigin(1, 0)
@@ -188,9 +202,9 @@ export class HudScene extends Phaser.Scene {
     for (let i = 0; i < 2; i++) {
       const icon = this.add
         .image(GAME_WIDTH / 2 + (i - 0.5) * ghostSpacing, ghostIconY, TextureKey.Ghost0)
-        .setScale(0.55)
+        .setScale(0.5)
         .setDepth(22)
-        .setAlpha(0.22)
+        .setVisible(false)
         .setTint(0xaaddff);
       this.ghostIcons.push(icon);
     }
@@ -256,7 +270,10 @@ export class HudScene extends Phaser.Scene {
         flyer.destroy();
         // Preenche o ícone só após a animação terminar
         if (slotIndex < this.ghostIcons.length) {
-          this.ghostIcons[slotIndex].setAlpha(1).setTint(0xffffff);
+          this.ghostIcons[slotIndex]
+            .setVisible(true)
+            .setAlpha(1)
+            .setTint(0xffffff);
         }
         this.isGhostAnimating = false;
       }
@@ -355,8 +372,10 @@ export class HudScene extends Phaser.Scene {
     for (let i = 0; i < this.ghostIcons.length; i++) {
       if (!this.isGhostAnimating) {
         const active = i < ghostCount;
-        this.ghostIcons[i].setAlpha(active ? 1 : 0.22);
-        this.ghostIcons[i].setTint(active ? 0xffffff : 0xaaddff);
+        this.ghostIcons[i].setVisible(active);
+        if (active) {
+          this.ghostIcons[i].setAlpha(1).setTint(0xffffff);
+        }
       }
     }
 
