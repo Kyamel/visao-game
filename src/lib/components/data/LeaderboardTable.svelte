@@ -83,7 +83,14 @@ import { formatScore, formatDate } from '$lib/client/format';
                 <td><strong>{formatScore(row.score)}</strong></td>
                 <td class="muted sm">{row.leaderboardVersion}</td>
                 <td><a href={resolve(`/replay/${row.runId}`)} class="replay-link" title="Ver replay">▶</a></td>
-                <td><ShareButton runId={row.runId} score={row.score} iconOnly /></td>
+                <td>
+                  <ShareButton
+                    runId={row.runId}
+                    score={row.score}
+                    iconOnly
+                    shareText={`${row.playerName} fez ${formatScore(row.score)} pts no Visão Game Challenge!`}
+                  />
+                </td>
               </tr>
             {/each}
           </tbody>

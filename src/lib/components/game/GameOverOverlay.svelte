@@ -146,6 +146,14 @@
     location.assign(path);
   }
 
+  let shareText = $derived(
+    authPlayer?.username
+      ? `${authPlayer.username} fez ${formatScore(data.score)} pts no Visão Game Challenge!`
+      : playerName.trim()
+        ? `${playerName.trim()} fez ${formatScore(data.score)} pts no Visão Game Challenge!`
+        : `Fiz ${formatScore(data.score)} pts no Visão Game Challenge!`
+  );
+
 </script>
 
 <div class="overlay">
@@ -154,9 +162,12 @@
     <div class="score-row">
       <div class="score">{formatScore(data.score)}</div>
       {#if submitResult}
-        <ShareButton runId={data.runId} score={data.score} iconOnly direction="down" />
+        <ShareButton runId={data.runId} score={data.score} iconOnly direction="down" shareText={shareText} />
       {/if}
     </div>
+    {#if submitResult}
+      <div class="share-copy">{shareText}</div>
+    {/if}
     <p class="meta">Pontos · {data.duration}s</p>
 
     {#if ghostBonusCount() > 0}

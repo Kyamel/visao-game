@@ -15,6 +15,7 @@
   let replayData = $state<ReplayData | null>(null);
 
   const runId = $derived(page.params.runId);
+  const imageUrl = $derived(`${page.url.origin}/assets/visao/logo.png`);
 
   function bindGameCanvas(node: HTMLDivElement) {
     container = node;
@@ -56,13 +57,13 @@
   <title>{replayData ? `Replay - Score: ${replayData.score.toLocaleString('pt-BR')}` : 'Replay | Visão Júnior Challenge'}</title>
   <meta property="og:title" content={replayData ? `Replay do Visão Game - Score: ${replayData.score.toLocaleString('pt-BR')}` : 'Replay | Visão Júnior Challenge'} />
   <meta property="og:description" content="Veja este replay incrível do Visão Game!" />
-  <meta property="og:image" content="/assets/visao/logo.png" />
+  <meta property="og:image" content={imageUrl} />
   <meta property="og:url" content={page.url.href} />
   <meta property="og:type" content="website" />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content={replayData ? `Replay do Visão Game - Score: ${replayData.score.toLocaleString('pt-BR')}` : 'Replay | Visão Júnior Challenge'} />
   <meta name="twitter:description" content="Veja este replay incrível do Visão Game!" />
-  <meta name="twitter:image" content="/assets/visao/logo.png" />
+  <meta name="twitter:image" content={imageUrl} />
 </svelte:head>
 
 <div class="play-root">

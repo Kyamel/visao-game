@@ -6,11 +6,13 @@
     score,
     iconOnly = false,
     direction = 'up'
+    , shareText
   }: {
     runId: string;
     score: number;
     iconOnly?: boolean;
     direction?: 'up' | 'down';
+    shareText?: string;
   } = $props();
 
   let open = $state(false);
@@ -20,7 +22,7 @@
   let dropdownStyle = $state('');
 
   const replayUrl = $derived(`${typeof window !== 'undefined' ? window.location.origin : ''}/replay/${runId}`);
-  const shareText = $derived(`Fiz ${formatScore(score)} pts no Visão Game Challenge!`);
+  const computedShareText = $derived(shareText ?? `Fiz ${formatScore(score)} pts no Visão Game Challenge!`);
 
   function toggle() {
     if (!open && triggerEl) {
@@ -45,12 +47,12 @@
   }
 
   function openWhatsApp() {
-    window.open(`https://wa.me/?text=${encodeURIComponent(`${shareText} ${replayUrl}`)}`, '_blank');
+    window.open(`https://wa.me/?text=${encodeURIComponent(`${computedShareText} ${replayUrl}`)}`, '_blank');
     close();
   }
 
   function openTwitter() {
-    window.open(`https://twitter.com/intent/tweet?text=${encodeURIComponent(shareText)}&url=${encodeURIComponent(replayUrl)}`, '_blank');
+    window.open(`https://twitter.com/intent/tweet?text=${encodeURIComponent(computedShareText)}&url=${encodeURIComponent(replayUrl)}`, '_blank');
     close();
   }
 
