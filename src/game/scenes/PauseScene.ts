@@ -212,7 +212,7 @@ export class PauseScene extends Phaser.Scene {
 
     const musicSlider = makeSlider(
       sliderStartY,
-      'Musica',
+      'Música',
       () => this.getMusicVolume(),
       (value) => {
         this.sceneData.onSetMusicVolume?.(value);
@@ -324,7 +324,7 @@ export class PauseScene extends Phaser.Scene {
 
   private getHitboxLabel() {
     const { showCollisionDebug } = this.getFlags();
-    return showCollisionDebug ? 'Colisoes: ON' : 'Colisoes: OFF';
+    return showCollisionDebug ? 'Colisões: ON' : 'Colisões: OFF';
   }
 
   private getFpsLabel() {

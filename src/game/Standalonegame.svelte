@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onMount, onDestroy, tick } from 'svelte';
   import GameViewport from '$lib/components/game/GameViewport.svelte';
+  import ReplayTimeline from '$lib/components/game/ReplayTimeline.svelte';
   import StandaloneGameOver from '$lib/components/game/StandaloneGameOver.svelte';
   import type { GameHandle, ReplayHandle } from './runtime/types';
   import { updateLocalBestScore } from './stores/localBest';
@@ -26,7 +27,7 @@ import { formatScore } from '$lib/client/format';
 
   let container = $state<HTMLDivElement | null>(null);
   let gameHandle: GameHandle | null = null;
-  let replayHandle: ReplayHandle | null = null;
+  let replayHandle = $state<ReplayHandle | null>(null);
   let gameOverData = $state<GameOverData | null>(null);
   let gameOverIsPersonalBest = $state(false);
   let replayPanelOpen = $state(false);
@@ -147,8 +148,18 @@ import { formatScore } from '$lib/client/format';
     <div data-game-canvas {@attach bindContainer}></div>
     {#snippet overlay()}
       <div class="toolbar">
-        <button class="toolbar-btn" type="button" onclick={openReplayPanel}>Histórico</button>
+        <button class="toolbar-btn" type="button" onclick={openReplayPanel} aria-label="Histórico de replays" title="Histórico">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
+            <path d="M3 3v5h5"/>
+            <path d="M12 7v5l4 2"/>
+          </svg>
+        </button>
       </div>
+
+      {#if replayHandle}
+        <ReplayTimeline handle={replayHandle} />
+      {/if}
 
       {#if replayPanelOpen}
         <div
@@ -233,26 +244,33 @@ import { formatScore } from '$lib/client/format';
 
   .toolbar {
     position: absolute;
-    bottom: 12px;
-    left: 12px;
+    right: max(8px, env(safe-area-inset-right));
+    bottom: calc(max(8px, env(safe-area-inset-bottom)) + 44px);
     z-index: 20;
   }
 
   .toolbar-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    padding: 8px;
     border: none;
-    border-radius: 10px;
-    background: rgba(0, 0, 0, 0.55);
-    color: #fff;
+    border-radius: 6px;
+    background: rgba(0, 0, 0, 0.45);
+    color: white;
     cursor: pointer;
-    font-size: 13px;
-    font-weight: 700;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    padding: 8px 12px;
+    transition: background 0.15s;
   }
 
   .toolbar-btn:hover {
-    background: rgba(0, 0, 0, 0.72);
+    background: rgba(0, 0, 0, 0.7);
+  }
+
+  .toolbar-btn svg {
+    width: 100%;
+    height: 100%;
   }
 
   /* Replay panel */

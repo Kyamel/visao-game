@@ -4,11 +4,12 @@
   import Button from '$lib/components/ui/Button.svelte';
   import GameViewport from '$lib/components/game/GameViewport.svelte';
   import LoadingSpinner from '$lib/components/ui/LoadingSpinner.svelte';
+  import ReplayTimeline from '$lib/components/game/ReplayTimeline.svelte';
   import type { ReplayHandle } from '../../../../game/runtime/types';
   import type { ReplayData } from '../../../../game/types';
 
   let container = $state<HTMLDivElement | null>(null);
-  let handle: ReplayHandle | null = null;
+  let handle = $state<ReplayHandle | null>(null);
   let loading = $state(true);
   let errorMsg = $state('');
   let replayData = $state<ReplayData | null>(null);
@@ -74,6 +75,11 @@
 
   <GameViewport id="replay-wrapper" hidden={loading || !!errorMsg}>
     <div data-game-canvas {@attach bindGameCanvas}></div>
+    {#snippet overlay()}
+      {#if handle}
+        <ReplayTimeline {handle} />
+      {/if}
+    {/snippet}
   </GameViewport>
 </div>
 
