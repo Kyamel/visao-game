@@ -54,6 +54,16 @@
     close();
   }
 
+  function openFacebook() {
+    window.open(`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(replayUrl)}`, '_blank');
+    close();
+  }
+
+  function openLinkedIn() {
+    window.open(`https://www.linkedin.com/sharing/share-offscreen/?url=${encodeURIComponent(replayUrl)}`, '_blank');
+    close();
+  }
+
   function onKeydown(e: KeyboardEvent) {
     if (e.key === 'Escape') close();
   }

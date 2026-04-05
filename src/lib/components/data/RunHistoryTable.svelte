@@ -1,12 +1,14 @@
 <script lang="ts">
   import Pagination from '../ui/Pagination.svelte';
   import StatusChip from '../ui/StatusChip.svelte';
+  import ShareButton from '../ui/ShareButton.svelte';
   import type { PaginatedRuns } from '$lib/types';
 import { formatScore, formatDate } from '$lib/client/format';
 
-  let { runs, page, loading, error, onPageChange }: {
+  let { runs, page, perPage = 50, loading, error, onPageChange }: {
     runs: PaginatedRuns | null;
     page: number;
+    perPage?: number;
     loading: boolean;
     error: string;
     onPageChange: (p: number) => void;
@@ -28,7 +30,7 @@ import { formatScore, formatDate } from '$lib/client/format';
     });
   }
 
-  const totalPages = $derived(runs ? Math.ceil(runs.total / 20) : 1);
+  const totalPages = $derived(runs ? Math.ceil(runs.total / perPage) : 1);
 </script>
 
 {#if loading}
@@ -50,12 +52,13 @@ import { formatScore, formatDate } from '$lib/client/format';
           <th>Versão</th>
           <th>Data</th>
           <th></th>
+          <th></th>
         </tr>
       </thead>
       <tbody>
         {#each runs.runs as run, i (run.id)}
           <tr>
-            <td class="muted">{(page - 1) * 20 + i + 1}</td>
+            <td class="muted">{(page - 1) * perPage + i + 1}</td>
             <td><strong>{formatScore(run.score)}</strong></td>
             <td class="muted">{fmtDuration(run.durationSecs)}</td>
             <td>
@@ -66,9 +69,8 @@ import { formatScore, formatDate } from '$lib/client/format';
             <td class="muted sm">{run.endReason}</td>
             <td class="muted sm">{run.leaderboardVersion}</td>
             <td class="muted sm">{fmtDate(run.finishedAt)}</td>
-            <td>
-              <a href="/replay/{run.id}" class="replay-link" title="Ver replay">▶</a>
-            </td>
+            <td><a href="/replay/{run.id}" class="replay-link" title="Ver replay">▶</a></td>
+            <td><ShareButton runId={run.id} score={run.score} iconOnly /></td>
           </tr>
         {/each}
       </tbody>

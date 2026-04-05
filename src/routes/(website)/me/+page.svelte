@@ -50,7 +50,7 @@ import { formatScore, formatDate } from '$lib/client/format';
     runsLoading = true;
     runsError = '';
     try {
-      const res = await fetch(`/api/player/${playerId}/runs?page=${page}`);
+      const res = await fetch(`/api/player/${playerId}/runs?page=${page}&perPage=50`);
       if (!res.ok) throw new Error(`Erro ${res.status}`);
       runs = await res.json() as PaginatedRuns;
     } catch (err) {
@@ -136,6 +136,7 @@ import { formatScore, formatDate } from '$lib/client/format';
       <RunHistoryTable
         {runs}
         page={runsPage}
+        perPage={50}
         loading={runsLoading}
         error={runsError}
         onPageChange={(p) => {

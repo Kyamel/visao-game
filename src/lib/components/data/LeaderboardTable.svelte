@@ -3,6 +3,7 @@
   import Panel from '../ui/Panel.svelte';
   import Pagination from '../ui/Pagination.svelte';
   import StatusChip from '../ui/StatusChip.svelte';
+  import ShareButton from '../ui/ShareButton.svelte';
   import type { TableRow } from '$lib/types';
 import { formatScore, formatDate } from '$lib/client/format';
 
@@ -57,6 +58,7 @@ import { formatScore, formatDate } from '$lib/client/format';
               <th>Pontuação</th>
               <th>Versão</th>
               <th></th>
+              <th></th>
             </tr>
           </thead>
           <tbody>
@@ -80,9 +82,8 @@ import { formatScore, formatDate } from '$lib/client/format';
                 </td>
                 <td><strong>{formatScore(row.score)}</strong></td>
                 <td class="muted sm">{row.leaderboardVersion}</td>
-                <td>
-                  <a href={resolve(`/replay/${row.runId}`)} class="replay-link" title="Ver replay">▶</a>
-                </td>
+                <td><a href={resolve(`/replay/${row.runId}`)} class="replay-link" title="Ver replay">▶</a></td>
+                <td><ShareButton runId={row.runId} score={row.score} iconOnly /></td>
               </tr>
             {/each}
           </tbody>
