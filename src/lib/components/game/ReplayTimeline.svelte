@@ -4,10 +4,10 @@
 
   let { handle }: { handle: ReplayHandle } = $props();
 
-  const finalTick = handle.getFinalTick();
-  const tickRate = handle.getTickRate();
+  const finalTick = $derived(handle.getFinalTick());
+  const tickRate = $derived(handle.getTickRate());
 
-  let currentTick = $state(handle.getCurrentTick());
+  let currentTick = $state(0);
   let isDragging = $state(false);
   let wasPausedBeforeDrag = false;
 
