@@ -22,7 +22,8 @@ The short version:
 Root contract and version selection:
 
 - `types.ts`: public engine protocol shared across versions
-- `constants.ts`: current canonical constants surface
+- `current-constants.ts`: generated proxy to the currently shipped version constants
+- `constants.ts`: current canonical constants surface for generic app imports
 - `session.ts`: public `EngineSession` interface
 - `replay.ts`: public `ReplaySession` interface
 - `definition.ts`: `EngineDefinition` contract every version must implement
@@ -39,7 +40,7 @@ Version implementation:
 - `v-1.0.0/step.ts`: authoritative per-tick simulation logic
 - `v-1.0.0/world.ts`: world creation and snapshots
 - `v-1.0.0/types.ts`: version-local world internals and reexports of the public contract
-- `v-1.0.0/constants.ts`: reexports canonical constants for this version
+- `v-1.0.0/constants.ts`: full constants surface for the historical base version
 - `v-1.0.0/rng.ts`: deterministic RNG
 - `v-1.0.0/dificultSystem.ts`: difficulty scaling helpers
 
@@ -50,6 +51,7 @@ Version implementation:
 The rest of the app should depend on the root files:
 
 - `$lib/engine/types`
+- `$lib/engine/constants`
 - `$lib/engine/session`
 - `$lib/engine/replay`
 - `$lib/engine/definition`
@@ -57,6 +59,13 @@ The rest of the app should depend on the root files:
 - `$lib/engine/loader`
 
 These are the stable boundaries between the app and versioned engine code.
+
+For constants specifically:
+
+- generic app code should import from `$lib/engine/constants`
+- version-local engine code should import from `./constants`
+- version folders should never re-export from root `constants.ts`, because that file is a deploy-time proxy and would create circular dependencies
+- if a version mostly inherits constants from an older one, re-export from that older version instead of from a root shared file
 
 ### 2. Versioned implementation
 
@@ -132,6 +141,11 @@ npm run engine:use -- 1.0.0
 ```
 
 With no version argument, `npm run engine:use` opens a small interactive prompt.
+
+The command updates both:
+
+- `current.ts` for engine selection
+- `current-constants.ts` for the generic constants surface
 
 If you want to resume a replay or validate an old run:
 

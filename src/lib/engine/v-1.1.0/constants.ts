@@ -1,8 +1,8 @@
-export * from '../constants';
+export * from '../v-1.0.0/constants';
 
 // ── Destroyer ─���────────────────────────���───────────────────���───────────────
 
-import { FEEL_SCALE, TICK_RATE, WORLD_W } from '../constants';
+import { FEEL_SCALE, TICK_RATE, WORLD_W } from '../v-1.0.0/constants';
 
 const scaleMs = (v: number) => Math.max(1, Math.round(v / FEEL_SCALE));
 

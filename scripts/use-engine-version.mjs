@@ -6,6 +6,7 @@ import readline from 'node:readline/promises';
 const projectRoot = process.cwd();
 const registryPath = path.join(projectRoot, 'src/lib/engine/registry.ts');
 const currentPath = path.join(projectRoot, 'src/lib/engine/current.ts');
+const currentConstantsPath = path.join(projectRoot, 'src/lib/engine/current-constants.ts');
 
 function parseRegisteredVersions(registrySource) {
 	const importMatches = [
@@ -48,6 +49,10 @@ function updateCurrentVersion(currentSource, nextVersion) {
 		/(CURRENT_ENGINE_VERSION\s*=\s*')([^']+)(')/,
 		`$1${nextVersion}$3`
 	);
+}
+
+function updateCurrentConstants(nextVersion) {
+	return `// Deploy-time constants surface for the currently shipped engine version.\n// This file is updated by \`npm run engine:use -- <version>\`.\n\nexport * from './v-${nextVersion}/constants';\n`;
 }
 
 function printVersions(versions, currentVersion) {
@@ -117,9 +122,14 @@ async function main() {
 	}
 
 	const nextSource = updateCurrentVersion(currentSource, nextVersion);
-	await fs.writeFile(currentPath, nextSource, 'utf8');
+	const nextConstantsSource = updateCurrentConstants(nextVersion);
+	await Promise.all([
+		fs.writeFile(currentPath, nextSource, 'utf8'),
+		fs.writeFile(currentConstantsPath, nextConstantsSource, 'utf8')
+	]);
 
 	console.log(`Updated CURRENT_ENGINE_VERSION: ${currentVersion} -> ${nextVersion}`);
+	console.log(`Updated current engine constants surface to v-${nextVersion}`);
 }
 
 main().catch((error) => {
