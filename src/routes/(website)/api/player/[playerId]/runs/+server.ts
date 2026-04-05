@@ -3,15 +3,16 @@ import { z } from 'zod';
 import { RunRepository } from '$lib/server/repositories/run-repository';
 import type { PaginatedRuns } from '$lib/server/dto/ranking.dto';
 
-const PER_PAGE = 20;
+const MAX_PER_PAGE = 100;
 
 export async function GET({ params, url, locals }) {
 	const { playerId } = params;
 	const page = Math.max(1, z.coerce.number().parse(url.searchParams.get('page') ?? '1'));
-	const offset = (page - 1) * PER_PAGE;
+	const perPage = Math.min(MAX_PER_PAGE, Math.max(1, z.coerce.number().parse(url.searchParams.get('perPage') ?? '50')));
+	const offset = (page - 1) * perPage;
 
 	const [runs, total] = await Promise.all([
-		RunRepository.findByPlayerId(locals.db, playerId, PER_PAGE, offset),
+		RunRepository.findByPlayerId(locals.db, playerId, perPage, offset),
 		RunRepository.countByPlayerId(locals.db, playerId)
 	]);
 
@@ -28,7 +29,7 @@ export async function GET({ params, url, locals }) {
 		})),
 		total,
 		page,
-		perPage: PER_PAGE
+		perPage
 	};
 
 	return json(result);

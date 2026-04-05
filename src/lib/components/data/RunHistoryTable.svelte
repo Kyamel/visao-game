@@ -30,7 +30,8 @@ import { formatScore, formatDate } from '$lib/client/format';
     });
   }
 
-  const totalPages = $derived(runs ? Math.ceil(runs.total / perPage) : 1);
+  const effectivePerPage = $derived(runs?.perPage ?? perPage);
+  const totalPages = $derived(runs ? Math.ceil(runs.total / effectivePerPage) : 1);
 </script>
 
 {#if loading}
@@ -58,7 +59,7 @@ import { formatScore, formatDate } from '$lib/client/format';
       <tbody>
         {#each runs.runs as run, i (run.id)}
           <tr>
-            <td class="muted">{(page - 1) * perPage + i + 1}</td>
+            <td class="muted">{(page - 1) * effectivePerPage + i + 1}</td>
             <td><strong>{formatScore(run.score)}</strong></td>
             <td class="muted">{fmtDuration(run.durationSecs)}</td>
             <td>
