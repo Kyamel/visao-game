@@ -92,17 +92,21 @@ export async function POST({ request, locals, cookies, getClientAddress, platfor
 		writeAuthSessionCookie(cookies, sessionToken, sessionExpiry);
 
 		if (shouldAlert && identity.email?.email) {
-			void sendNewDeviceLoginEmail({
-				apiKey: platform?.env.RESEND_API_KEY,
-				from: platform?.env.RESEND_FROM_EMAIL,
-				baseUrl: platform?.env.APP_BASE_URL ?? url.origin,
-				to: identity.email.email,
-				username: identity.player.username,
-				deviceLabel,
-				occurredAt: new Date().toISOString()
-			}).catch((emailErr) => {
-				console.error('[auth:new-device-email]', emailErr);
-			});
+			// Use waitUntil so the Worker is kept alive until the email resolves.
+			// A plain `void` promise can be killed as soon as the Response is returned.
+			platform?.ctx.waitUntil(
+				sendNewDeviceLoginEmail({
+					apiKey: platform.env.RESEND_API_KEY,
+					from: platform.env.RESEND_FROM_EMAIL,
+					baseUrl: platform.env.APP_BASE_URL ?? url.origin,
+					to: identity.email.email,
+					username: identity.player.username,
+					deviceLabel,
+					occurredAt: new Date().toISOString()
+				}).catch((emailErr) => {
+					console.error('[auth:new-device-email]', emailErr);
+				})
+			);
 		}
 
 		return json({
