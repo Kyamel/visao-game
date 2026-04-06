@@ -38,30 +38,29 @@ export async function createDb(platform?: App.Platform): Promise<Db> {
 }
 
 /**
- * Cloudflare D1 does not support Drizzle's `db.transaction()` wrapper in the Workers
- * runtime because `BEGIN` and `COMMIT` are issued as separate HTTP requests to a
- * stateless API — the transaction context is lost between calls.
+ * Executes a group of Drizzle write queries atomically via D1's `batch()` API.
  *
- * `runD1Transaction` works around this by extracting the raw D1 binding from the
- * Drizzle instance and sending all statements — including explicit BEGIN/COMMIT — in
- * a single `d1.batch()` call (one HTTP request). D1 processes the batch sequentially
- * on the same SQLite connection, so the transaction is honoured.
+ * Why not `db.transaction()`:
+ *   Drizzle's `db.transaction()` issues `BEGIN` and `COMMIT` as separate HTTP
+ *   requests to D1. D1 rejects explicit `BEGIN`/`COMMIT` SQL because it is backed
+ *   by a Durable Object, which provides its own transaction model.
  *
- * Usage: build Drizzle write queries (insert/update/delete) without awaiting them,
- * then pass them as an array. All reads and ID generation must happen before calling
+ * Why `batch()` is atomic:
+ *   D1's `batch()` sends all statements in a single request to the Durable Object.
+ *   The Durable Object runtime automatically coalesces all writes within a single
+ *   execution context into one atomic operation. Do NOT include `BEGIN`/`COMMIT`
+ *   in the batch — D1 will reject them with D1_ERROR.
+ *
+ * Usage: build Drizzle insert/update/delete queries without awaiting them, then
+ * pass the array here. All reads and ID pre-generation must happen before calling
  * this function.
  */
 export async function runD1Transaction(
 	db: Db,
-	queries: Array<{ toSQL(): { sql: string; params: unknown[] } }>
+	queries: [unknown, ...unknown[]]
 ): Promise<void> {
 	// eslint-disable-next-line @typescript-eslint/no-explicit-any
-	const d1: D1Database = (db as any).session.client;
-	const stmts = queries.map((q) => {
-		const { sql, params } = q.toSQL();
-		return d1.prepare(sql).bind(...params);
-	});
-	await d1.batch([d1.prepare('BEGIN'), ...stmts, d1.prepare('COMMIT')]);
+	await db.batch(queries as any);
 }
 
 /**
