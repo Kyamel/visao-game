@@ -1,9 +1,10 @@
 import { json, error } from '@sveltejs/kit';
 import { z } from 'zod';
+import { and, eq, isNull } from 'drizzle-orm';
 import { generateOpaqueToken, hashOpaqueToken } from '$lib/server/auth/session';
 import { sendPasswordResetEmail } from '$lib/server/email/resend';
-import { runInTransaction } from '$lib/server/db/client';
-import { PasswordResetTokenRepository } from '$lib/server/repositories/password-reset-token-repository';
+import { runD1Transaction } from '$lib/server/db/client';
+import { passwordResetTokens } from '$lib/server/db/schema';
 import { PlayerRepository } from '$lib/server/repositories/player-repository';
 
 const passwordResetRequestSchema = z.object({
@@ -21,14 +22,26 @@ export async function POST({ request, locals, platform, url }) {
 		const emailRecord = identity.email;
 
 		const resetToken = generateOpaqueToken();
-		await runInTransaction(locals.db, async (tx) => {
-			await PasswordResetTokenRepository.invalidateByEmailId(tx, emailRecord.id);
-			await PasswordResetTokenRepository.create(tx, {
-				accountEmailId: emailRecord.id,
-				tokenHash: await hashOpaqueToken(resetToken),
-				expiresAt: new Date(Date.now() + 1000 * 60 * 30).toISOString()
-			});
-		});
+		const resetTokenHash = await hashOpaqueToken(resetToken);
+		const resetExpiry = new Date(Date.now() + 1000 * 60 * 30).toISOString();
+		const now = new Date().toISOString();
+
+		await runD1Transaction(locals.db, [
+			locals.db
+				.update(passwordResetTokens)
+				.set({ used_at: now })
+				.where(
+					and(
+						eq(passwordResetTokens.account_email_id, emailRecord.id),
+						isNull(passwordResetTokens.used_at)
+					)
+				),
+			locals.db.insert(passwordResetTokens).values({
+				account_email_id: emailRecord.id,
+				token_hash: resetTokenHash,
+				expires_at: resetExpiry
+			})
+		]);
 
 		try {
 			await sendPasswordResetEmail({

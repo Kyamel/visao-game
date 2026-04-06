@@ -10,7 +10,7 @@ function normalizeUserAgent(userAgent?: string): string {
 	return normalized || 'unknown-user-agent';
 }
 
-async function hashDeviceFingerprint(userAgent?: string): Promise<string> {
+export async function hashDeviceFingerprint(userAgent?: string): Promise<string> {
 	const input = normalizeUserAgent(userAgent);
 	const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(input));
 	return toBase64Url(digest);

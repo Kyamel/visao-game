@@ -1,11 +1,12 @@
 import { json, error } from '@sveltejs/kit';
 import { z } from 'zod';
+import { eq } from 'drizzle-orm';
 import { hashPassword } from '$lib/server/auth/password';
 import { hashOpaqueToken } from '$lib/server/auth/session';
-import { runInTransaction } from '$lib/server/db/client';
+import { runD1Transaction } from '$lib/server/db/client';
+import { accountCredentials, passwordResetTokens, authSessions } from '$lib/server/db/schema';
 import { PasswordResetTokenRepository } from '$lib/server/repositories/password-reset-token-repository';
 import { PlayerRepository } from '$lib/server/repositories/player-repository';
-import { AuthSessionRepository } from '$lib/server/repositories/auth-session-repository';
 
 const passwordResetConfirmSchema = z
 	.object({
@@ -28,20 +29,24 @@ export async function POST({ request, locals }) {
 		const emailRecord = await PlayerRepository.findEmailById(locals.db, tokenRecord.account_email_id);
 		if (!emailRecord) throw error(400, 'Conta sem email principal.');
 
-		const passwordHash = await hashPassword(body.password);
-		const updatedCredential = await runInTransaction(locals.db, async (tx) => {
-			const updatedCredential = await PlayerRepository.updateCredentialPassword(
-				tx,
-				emailRecord.account_id,
-				passwordHash
-			);
-			if (!updatedCredential) return null;
+		// Pre-check so we can fail fast before the batch.
+		const existingCredential = await PlayerRepository.findCredentialByAccountId(locals.db, emailRecord.account_id);
+		if (!existingCredential) throw error(400, 'Conta sem senha cadastrada.');
 
-			await PasswordResetTokenRepository.consume(tx, tokenRecord.id);
-			await AuthSessionRepository.deleteByAccountId(tx, emailRecord.account_id);
-			return updatedCredential;
-		});
-		if (!updatedCredential) throw error(400, 'Conta sem senha cadastrada.');
+		const passwordHash = await hashPassword(body.password);
+		const now = new Date().toISOString();
+
+		await runD1Transaction(locals.db, [
+			locals.db
+				.update(accountCredentials)
+				.set({ password_hash: passwordHash, updated_at: now })
+				.where(eq(accountCredentials.account_id, emailRecord.account_id)),
+			locals.db
+				.update(passwordResetTokens)
+				.set({ used_at: now })
+				.where(eq(passwordResetTokens.id, tokenRecord.id)),
+			locals.db.delete(authSessions).where(eq(authSessions.account_id, emailRecord.account_id))
+		]);
 
 		return json({ reset: true });
 	} catch (err) {

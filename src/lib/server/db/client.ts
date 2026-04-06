@@ -38,9 +38,35 @@ export async function createDb(platform?: App.Platform): Promise<Db> {
 }
 
 /**
- * Cloudflare D1 does not reliably support Drizzle's BEGIN/COMMIT transaction wrapper
- * in the Workers runtime. Keep auth flows routed through a single helper so we can
- * reintroduce real transactions later without touching every call site again.
+ * Cloudflare D1 does not support Drizzle's `db.transaction()` wrapper in the Workers
+ * runtime because `BEGIN` and `COMMIT` are issued as separate HTTP requests to a
+ * stateless API — the transaction context is lost between calls.
+ *
+ * `runD1Transaction` works around this by extracting the raw D1 binding from the
+ * Drizzle instance and sending all statements — including explicit BEGIN/COMMIT — in
+ * a single `d1.batch()` call (one HTTP request). D1 processes the batch sequentially
+ * on the same SQLite connection, so the transaction is honoured.
+ *
+ * Usage: build Drizzle write queries (insert/update/delete) without awaiting them,
+ * then pass them as an array. All reads and ID generation must happen before calling
+ * this function.
+ */
+export async function runD1Transaction(
+	db: Db,
+	queries: Array<{ toSQL(): { sql: string; params: unknown[] } }>
+): Promise<void> {
+	// eslint-disable-next-line @typescript-eslint/no-explicit-any
+	const d1: D1Database = (db as any).session.client;
+	const stmts = queries.map((q) => {
+		const { sql, params } = q.toSQL();
+		return d1.prepare(sql).bind(...params);
+	});
+	await d1.batch([d1.prepare('BEGIN'), ...stmts, d1.prepare('COMMIT')]);
+}
+
+/**
+ * @deprecated D1 transactions via Drizzle's callback wrapper are not supported in the
+ * Workers runtime. Use `runD1Transaction` instead for atomic write groups.
  */
 export async function runInTransaction<T>(
 	db: Db,

@@ -1,5 +1,6 @@
 import { json, error } from '@sveltejs/kit';
 import { z } from 'zod';
+import { eq } from 'drizzle-orm';
 import { verifyPassword } from '$lib/server/auth/password';
 import { isUfopInstitutionalEmail } from '$lib/server/auth/institutional-email';
 import {
@@ -8,11 +9,12 @@ import {
 	hashOpaqueToken,
 	writeAuthSessionCookie
 } from '$lib/server/auth/session';
-import { rememberLoginDevice } from '$lib/server/auth/login-device';
+import { hashDeviceFingerprint, describeDevice } from '$lib/server/auth/login-device';
 import { sendNewDeviceLoginEmail } from '$lib/server/email/resend';
-import { runInTransaction } from '$lib/server/db/client';
+import { runD1Transaction } from '$lib/server/db/client';
+import { authSessions, knownLoginDevices } from '$lib/server/db/schema';
 import { PlayerRepository } from '$lib/server/repositories/player-repository';
-import { AuthSessionRepository } from '$lib/server/repositories/auth-session-repository';
+import { KnownLoginDeviceRepository } from '$lib/server/repositories/known-login-device-repository';
 import { hashIp } from '$lib/server/antiabuse/fingerprint';
 
 const loginSchema = z.object({
@@ -38,31 +40,65 @@ export async function POST({ request, locals, cookies, getClientAddress, platfor
 		const sessionTokenHash = await hashOpaqueToken(sessionToken);
 		const sessionExpiry = createSessionExpiryDate();
 
-		const rememberedDevice = await runInTransaction(locals.db, async (tx) => {
-			await AuthSessionRepository.create(tx, {
-				accountId: identity.player.id,
-				tokenHash: sessionTokenHash,
-				expiresAt: sessionExpiry.toISOString(),
-				ipHash,
-				userAgent
-			});
+		// All reads before the batch.
+		const deviceHash = await hashDeviceFingerprint(userAgent);
+		const deviceLabel = describeDevice(userAgent);
+		const existingDevice = await KnownLoginDeviceRepository.findByAccountAndHash(
+			locals.db,
+			identity.player.id,
+			deviceHash
+		);
 
-			return rememberLoginDevice(tx, {
-				accountId: identity.player.id,
-				ipHash,
-				userAgent
-			});
-		});
+		const now = new Date().toISOString();
+		let shouldAlert = false;
+
+		if (existingDevice) {
+			await runD1Transaction(locals.db, [
+				locals.db.insert(authSessions).values({
+					account_id: identity.player.id,
+					token_hash: sessionTokenHash,
+					expires_at: sessionExpiry.toISOString(),
+					ip_hash: ipHash,
+					user_agent: userAgent
+				}),
+				locals.db
+					.update(knownLoginDevices)
+					.set({ device_label: deviceLabel, user_agent: userAgent, last_ip_hash: ipHash, last_seen_at: now })
+					.where(eq(knownLoginDevices.id, existingDevice.id))
+			]);
+		} else {
+			// Count known devices before the batch to decide whether to alert.
+			const knownCount = await KnownLoginDeviceRepository.countByAccountId(locals.db, identity.player.id);
+			shouldAlert = knownCount > 0;
+
+			await runD1Transaction(locals.db, [
+				locals.db.insert(authSessions).values({
+					account_id: identity.player.id,
+					token_hash: sessionTokenHash,
+					expires_at: sessionExpiry.toISOString(),
+					ip_hash: ipHash,
+					user_agent: userAgent
+				}),
+				locals.db.insert(knownLoginDevices).values({
+					account_id: identity.player.id,
+					device_hash: deviceHash,
+					device_label: deviceLabel,
+					user_agent: userAgent,
+					last_ip_hash: ipHash
+				})
+			]);
+		}
+
 		writeAuthSessionCookie(cookies, sessionToken, sessionExpiry);
 
-		if (rememberedDevice.shouldAlert && identity.email?.email) {
+		if (shouldAlert && identity.email?.email) {
 			void sendNewDeviceLoginEmail({
 				apiKey: platform?.env.RESEND_API_KEY,
 				from: platform?.env.RESEND_FROM_EMAIL,
 				baseUrl: platform?.env.APP_BASE_URL ?? url.origin,
 				to: identity.email.email,
 				username: identity.player.username,
-				deviceLabel: rememberedDevice.deviceLabel,
+				deviceLabel,
 				occurredAt: new Date().toISOString()
 			}).catch((emailErr) => {
 				console.error('[auth:new-device-email]', emailErr);

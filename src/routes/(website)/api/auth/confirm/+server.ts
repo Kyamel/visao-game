@@ -1,6 +1,8 @@
 import { error, redirect } from '@sveltejs/kit';
+import { eq } from 'drizzle-orm';
 import { hashOpaqueToken } from '$lib/server/auth/session';
-import { runInTransaction } from '$lib/server/db/client';
+import { runD1Transaction } from '$lib/server/db/client';
+import { accountEmails, emailVerificationTokens } from '$lib/server/db/schema';
 import { EmailVerificationRepository } from '$lib/server/repositories/email-verification-repository';
 import { PlayerRepository } from '$lib/server/repositories/player-repository';
 
@@ -16,10 +18,17 @@ export async function GET({ url, locals }) {
 		const emailRecord = await PlayerRepository.findEmailById(locals.db, tokenRecord.account_email_id);
 		if (!emailRecord) throw redirect(302, '/verify?verified=false');
 
-		await runInTransaction(locals.db, async (tx) => {
-			await PlayerRepository.markEmailVerified(tx, emailRecord.id);
-			await EmailVerificationRepository.consume(tx, tokenRecord.id);
-		});
+		const now = new Date().toISOString();
+		await runD1Transaction(locals.db, [
+			locals.db
+				.update(accountEmails)
+				.set({ is_verified: true, verified_at: now, updated_at: now })
+				.where(eq(accountEmails.id, emailRecord.id)),
+			locals.db
+				.update(emailVerificationTokens)
+				.set({ used_at: now })
+				.where(eq(emailVerificationTokens.id, tokenRecord.id))
+		]);
 
 		throw redirect(302, '/verify?verified=true');
 	} catch (err) {
