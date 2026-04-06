@@ -22,6 +22,7 @@ declare global {
 		interface Locals {
 			db: Db;
 			player: import('$lib/server/auth/current-player').CurrentPlayer | null;
+			sessionId: string | null;
 		}
 
 		// interface Error {}

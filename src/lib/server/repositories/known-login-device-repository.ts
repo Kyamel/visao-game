@@ -1,7 +1,7 @@
 import type { DbExecutor } from '$lib/server/db/client';
 import { knownLoginDevices } from '$lib/server/db/schema';
 import type { InferSelectModel } from 'drizzle-orm';
-import { count, eq, and } from 'drizzle-orm';
+import { count, desc, eq, and } from 'drizzle-orm';
 
 export type KnownLoginDevice = InferSelectModel<typeof knownLoginDevices>;
 
@@ -66,5 +66,21 @@ export const KnownLoginDeviceRepository = {
 			.where(eq(knownLoginDevices.id, id))
 			.returning();
 		return rows[0] ?? null;
+	},
+
+	async listByAccountId(db: DbExecutor, accountId: string): Promise<KnownLoginDevice[]> {
+		return db
+			.select()
+			.from(knownLoginDevices)
+			.where(eq(knownLoginDevices.account_id, accountId))
+			.orderBy(desc(knownLoginDevices.last_seen_at));
+	},
+
+	async deleteByIdAndAccountId(db: DbExecutor, id: string, accountId: string): Promise<boolean> {
+		const rows = await db
+			.delete(knownLoginDevices)
+			.where(and(eq(knownLoginDevices.id, id), eq(knownLoginDevices.account_id, accountId)))
+			.returning({ id: knownLoginDevices.id });
+		return rows.length > 0;
 	}
 };

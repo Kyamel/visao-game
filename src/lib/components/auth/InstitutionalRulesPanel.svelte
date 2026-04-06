@@ -7,7 +7,6 @@
   <ul class="rules">
     <li>Contas autenticadas já podem entrar no leaderboard rankeado.</li>
     <li>O leaderboard institucional exige email <code>ufop.edu.br</code> verificado.</li>
-    <li>Subdomínios como <code>@aluno.ufop.edu.br</code> também contam como UFOP.</li>
   </ul>
 </Panel>
 

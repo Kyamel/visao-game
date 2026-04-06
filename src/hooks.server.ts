@@ -17,9 +17,11 @@ const handleDb: Handle = async ({ event, resolve }) => {
 	const currentPlayer = await resolveCurrentPlayer(event.locals.db, event.cookies);
 	if (currentPlayer) {
 		event.locals.player = currentPlayer.player;
+		event.locals.sessionId = currentPlayer.sessionId;
 		void AuthSessionRepository.touch(event.locals.db, currentPlayer.sessionId);
 	} else {
 		event.locals.player = null;
+		event.locals.sessionId = null;
 		const rawToken = readAuthSessionToken(event.cookies);
 		if (rawToken) {
 			const tokenHash = await hashOpaqueToken(rawToken);

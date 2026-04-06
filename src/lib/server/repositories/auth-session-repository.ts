@@ -1,7 +1,7 @@
 import type { DbExecutor } from '$lib/server/db/client';
 import { authSessions } from '$lib/server/db/schema';
 import type { InferSelectModel } from 'drizzle-orm';
-import { and, eq, gt } from 'drizzle-orm';
+import { and, desc, eq, gt } from 'drizzle-orm';
 
 export type AuthSession = InferSelectModel<typeof authSessions>;
 
@@ -51,6 +51,22 @@ export const AuthSessionRepository = {
 
 	async deleteByAccountId(db: DbExecutor, accountId: string): Promise<void> {
 		await db.delete(authSessions).where(eq(authSessions.account_id, accountId));
+	},
+
+	async listActiveByAccountId(db: DbExecutor, accountId: string): Promise<AuthSession[]> {
+		return db
+			.select()
+			.from(authSessions)
+			.where(and(eq(authSessions.account_id, accountId), gt(authSessions.expires_at, new Date().toISOString())))
+			.orderBy(desc(authSessions.last_seen_at));
+	},
+
+	async deleteByIdAndAccountId(db: DbExecutor, id: string, accountId: string): Promise<boolean> {
+		const rows = await db
+			.delete(authSessions)
+			.where(and(eq(authSessions.id, id), eq(authSessions.account_id, accountId)))
+			.returning({ id: authSessions.id });
+		return rows.length > 0;
 	}
 };
 

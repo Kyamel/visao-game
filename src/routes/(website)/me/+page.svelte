@@ -125,6 +125,7 @@ import { formatScore, formatDate } from '$lib/client/format';
         <Button href="/following" variant="secondary">Seguindo</Button>
         <Button href="/followed" variant="secondary">Seguidores</Button>
         <Button href={`/player/${authPlayer.id}`} variant="secondary">Perfil público</Button>
+        <Button href="/sessions" variant="secondary">Sessões e dispositivos</Button>
         {#if !profile.emailVerified}
           <Button href="/verify" variant="secondary">Verificar email</Button>
         {/if}
