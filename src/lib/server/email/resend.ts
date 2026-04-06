@@ -1,5 +1,59 @@
 import { dev } from '$app/environment';
 
+function ctaButton(href: string, label: string): string {
+	return `
+		<div style="text-align: center; margin: 32px 0;">
+			<a href="${href}" style="
+				display: inline-block;
+				background-color: #e8b400;
+				color: #000;
+				font-weight: 700;
+				font-size: 16px;
+				text-decoration: none;
+				padding: 14px 32px;
+				border-radius: 6px;
+				letter-spacing: 0.5px;
+			">${label}</a>
+		</div>
+	`;
+}
+
+function emailLayout(input: { logoUrl: string; title: string; body: string }): string {
+	return `
+		<!DOCTYPE html>
+		<html lang="pt-BR">
+		<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"></head>
+		<body style="margin: 0; padding: 0; background-color: #f4f4f5; font-family: Arial, Helvetica, sans-serif;">
+			<table width="100%" cellpadding="0" cellspacing="0" style="background-color: #f4f4f5; padding: 40px 16px;">
+				<tr><td align="center">
+					<table width="100%" style="max-width: 560px; background-color: #ffffff; border-radius: 10px; overflow: hidden; box-shadow: 0 2px 8px rgba(0,0,0,0.08);">
+						<!-- Header -->
+						<tr>
+							<td style="background-color: #0a0a14; padding: 28px 40px; text-align: center;">
+								<img src="${input.logoUrl}" alt="Visão Júnior" height="44" style="display: block; margin: 0 auto;">
+							</td>
+						</tr>
+						<!-- Body -->
+						<tr>
+							<td style="padding: 40px 40px 32px; color: #1a1a2e; font-size: 15px; line-height: 1.7;">
+								<h2 style="margin: 0 0 24px; font-size: 22px; color: #0a0a14;">${input.title}</h2>
+								${input.body}
+							</td>
+						</tr>
+						<!-- Footer -->
+						<tr>
+							<td style="background-color: #f4f4f5; padding: 20px 40px; text-align: center; border-top: 1px solid #e5e7eb;">
+								<p style="margin: 0; font-size: 12px; color: #9ca3af;">© ${new Date().getFullYear()} Visão Júnior. Todos os direitos reservados.</p>
+							</td>
+						</tr>
+					</table>
+				</td></tr>
+			</table>
+		</body>
+		</html>
+	`;
+}
+
 type SendEmailInput = {
 	apiKey?: string;
 	from?: string;
@@ -54,25 +108,28 @@ export async function sendVerificationEmail(input: {
 }): Promise<void> {
 	const confirmUrl = new URL('/api/auth/confirm', input.baseUrl);
 	confirmUrl.searchParams.set('token', input.token);
+	const logoUrl = new URL('/assets/visao/logo-texto.png', input.baseUrl).toString();
 
 	await sendEmail({
 		apiKey: input.apiKey,
 		from: input.from,
 		to: input.to,
-		subject: 'Confirme seu email no Visao Junior Challenge',
-		html: `
-			<div style="font-family: sans-serif; line-height: 1.6;">
-				<h1>Confirme seu email</h1>
-				<p>Oi, ${input.username}.</p>
-				<p>Use o link abaixo para confirmar seu email e liberar os recursos da sua conta.</p>
-				<p><a href="${confirmUrl.toString()}">${confirmUrl.toString()}</a></p>
-				<p>Se você não criou essa conta, ignore este email.</p>
-			</div>
-		`,
+		subject: 'Confirme seu email — Visão Júnior Challenge',
+		html: emailLayout({
+			logoUrl,
+			title: 'Confirme seu e-mail',
+			body: `
+				<p style="margin: 0 0 16px;">Olá, <strong>${input.username}</strong>!</p>
+				<p style="margin: 0 0 24px;">Clique no botão abaixo para confirmar seu e-mail e liberar todos os recursos da sua conta no <strong>Visão Júnior Challenge</strong>.</p>
+				${ctaButton(confirmUrl.toString(), 'Confirmar e-mail')}
+				<p style="margin: 24px 0 0; font-size: 13px; color: #888;">Se você não criou essa conta, pode ignorar este e-mail com segurança.</p>
+			`
+		}),
 		text: [
-			`Oi, ${input.username}.`,
-			'Confirme seu email no Visao Junior Challenge acessando:',
-			confirmUrl.toString()
+			`Olá, ${input.username}!`,
+			'Confirme seu e-mail no Visão Júnior Challenge acessando:',
+			confirmUrl.toString(),
+			'Se você não criou essa conta, ignore este e-mail.'
 		].join('\n')
 	});
 }
@@ -87,28 +144,29 @@ export async function sendPasswordResetEmail(input: {
 }): Promise<void> {
 	const resetUrl = new URL('/recover', input.baseUrl);
 	resetUrl.searchParams.set('token', input.token);
+	const logoUrl = new URL('/assets/visao/logo-texto.png', input.baseUrl).toString();
 
 	await sendEmail({
 		apiKey: input.apiKey,
 		from: input.from,
 		to: input.to,
-		subject: 'Redefina sua senha no Visao Junior Challenge',
-		html: `
-			<div style="font-family: sans-serif; line-height: 1.6;">
-				<h1>Redefinição de senha</h1>
-				<p>Oi, ${input.username}.</p>
-				<p>Recebemos um pedido para redefinir a senha da sua conta.</p>
-				<p>Use o link abaixo para criar uma nova senha:</p>
-				<p><a href="${resetUrl.toString()}">${resetUrl.toString()}</a></p>
-				<p>Se você não pediu essa alteração, ignore este email.</p>
-			</div>
-		`,
+		subject: 'Redefinição de senha — Visão Júnior Challenge',
+		html: emailLayout({
+			logoUrl,
+			title: 'Redefinição de senha',
+			body: `
+				<p style="margin: 0 0 16px;">Olá, <strong>${input.username}</strong>!</p>
+				<p style="margin: 0 0 24px;">Recebemos um pedido para redefinir a senha da sua conta. Clique no botão abaixo para criar uma nova senha:</p>
+				${ctaButton(resetUrl.toString(), 'Redefinir senha')}
+				<p style="margin: 24px 0 0; font-size: 13px; color: #888;">Se você não solicitou essa alteração, pode ignorar este e-mail com segurança — sua senha permanece a mesma.</p>
+			`
+		}),
 		text: [
-			`Oi, ${input.username}.`,
+			`Olá, ${input.username}!`,
 			'Recebemos um pedido para redefinir a senha da sua conta.',
 			'Acesse o link abaixo para criar uma nova senha:',
 			resetUrl.toString(),
-			'Se você não pediu essa alteração, ignore este email.'
+			'Se você não pediu essa alteração, ignore este e-mail.'
 		].join('\n')
 	});
 }
@@ -123,29 +181,30 @@ export async function sendNewDeviceLoginEmail(input: {
 	occurredAt: string;
 }): Promise<void> {
 	const accountUrl = new URL('/recover', input.baseUrl);
+	const logoUrl = new URL('/assets/visao/logo-texto.png', input.baseUrl).toString();
 
 	await sendEmail({
 		apiKey: input.apiKey,
 		from: input.from,
 		to: input.to,
-		subject: 'Novo dispositivo conectado na sua conta',
-		html: `
-			<div style="font-family: sans-serif; line-height: 1.6;">
-				<h1>Novo login detectado</h1>
-				<p>Oi, ${input.username}.</p>
-				<p>Detectamos um login em um novo dispositivo na sua conta.</p>
-				<ul>
-					<li><strong>Dispositivo:</strong> ${input.deviceLabel}</li>
-					<li><strong>Quando:</strong> ${input.occurredAt}</li>
-				</ul>
-				<p>Se foi você, não precisa fazer nada.</p>
-				<p>Se você não reconhece esse acesso, recomendamos redefinir sua senha:</p>
-				<p><a href="${accountUrl.toString()}">${accountUrl.toString()}</a></p>
-			</div>
-		`,
+		subject: 'Novo dispositivo conectado — Visão Júnior Challenge',
+		html: emailLayout({
+			logoUrl,
+			title: 'Novo login detectado',
+			body: `
+				<p style="margin: 0 0 16px;">Olá, <strong>${input.username}</strong>!</p>
+				<p style="margin: 0 0 16px;">Detectamos um acesso em um novo dispositivo na sua conta:</p>
+				<table style="width: 100%; background: #f4f4f5; border-radius: 6px; padding: 16px; margin: 0 0 24px; font-size: 14px;" cellpadding="0" cellspacing="0">
+					<tr><td style="padding: 4px 0;"><strong>Dispositivo:</strong></td><td style="padding: 4px 0;">${input.deviceLabel}</td></tr>
+					<tr><td style="padding: 4px 0;"><strong>Quando:</strong></td><td style="padding: 4px 0;">${input.occurredAt}</td></tr>
+				</table>
+				<p style="margin: 0 0 24px;">Se foi você, pode ignorar este e-mail. Caso não reconheça esse acesso, recomendamos redefinir sua senha imediatamente:</p>
+				${ctaButton(accountUrl.toString(), 'Redefinir senha')}
+			`
+		}),
 		text: [
-			`Oi, ${input.username}.`,
-			'Detectamos um login em um novo dispositivo na sua conta.',
+			`Olá, ${input.username}!`,
+			'Detectamos um acesso em um novo dispositivo na sua conta.',
 			`Dispositivo: ${input.deviceLabel}`,
 			`Quando: ${input.occurredAt}`,
 			'Se você não reconhece esse acesso, recomendamos redefinir sua senha em:',
