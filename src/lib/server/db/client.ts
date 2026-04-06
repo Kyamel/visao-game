@@ -3,8 +3,7 @@ import { drizzle, type DrizzleD1Database } from 'drizzle-orm/d1';
 import * as schema from './schema';
 
 export type Db = DrizzleD1Database<typeof schema>;
-export type DbTx = Parameters<Parameters<Db['transaction']>[0]>[0];
-export type DbExecutor = Db | DbTx;
+export type DbExecutor = Db;
 
 let devDbPromise: Promise<Db> | undefined;
 
@@ -36,4 +35,16 @@ export async function createDb(platform?: App.Platform): Promise<Db> {
 	throw new Error(
 		'D1 binding not found. Configure the "D1" binding in wrangler.jsonc and run the app with the Cloudflare platform available.'
 	);
+}
+
+/**
+ * Cloudflare D1 does not reliably support Drizzle's BEGIN/COMMIT transaction wrapper
+ * in the Workers runtime. Keep auth flows routed through a single helper so we can
+ * reintroduce real transactions later without touching every call site again.
+ */
+export async function runInTransaction<T>(
+	db: Db,
+	callback: (executor: DbExecutor) => Promise<T>
+): Promise<T> {
+	return callback(db);
 }

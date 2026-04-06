@@ -11,6 +11,7 @@ import {
 import { rememberLoginDevice } from '$lib/server/auth/login-device';
 import { hashIp } from '$lib/server/antiabuse/fingerprint';
 import { sendVerificationEmail } from '$lib/server/email/resend';
+import { runInTransaction } from '$lib/server/db/client';
 import { PlayerRepository, normalizeEmail, normalizeUsername } from '$lib/server/repositories/player-repository';
 import { AuthSessionRepository } from '$lib/server/repositories/auth-session-repository';
 import { EmailVerificationRepository } from '$lib/server/repositories/email-verification-repository';
@@ -53,7 +54,7 @@ export async function POST({ request, locals, cookies, getClientAddress, platfor
 		const passwordHash = await hashPassword(body.password);
 		const verificationExpiry = new Date(Date.now() + 1000 * 60 * 30).toISOString();
 
-		const { player, primaryEmail } = await locals.db.transaction(async (tx) => {
+		const { player, primaryEmail } = await runInTransaction(locals.db, async (tx) => {
 			const player = await PlayerRepository.create(tx, {
 				username: body.username,
 				course: body.course

@@ -10,6 +10,7 @@ import {
 } from '$lib/server/auth/session';
 import { rememberLoginDevice } from '$lib/server/auth/login-device';
 import { sendNewDeviceLoginEmail } from '$lib/server/email/resend';
+import { runInTransaction } from '$lib/server/db/client';
 import { PlayerRepository } from '$lib/server/repositories/player-repository';
 import { AuthSessionRepository } from '$lib/server/repositories/auth-session-repository';
 import { hashIp } from '$lib/server/antiabuse/fingerprint';
@@ -37,7 +38,7 @@ export async function POST({ request, locals, cookies, getClientAddress, platfor
 		const sessionTokenHash = await hashOpaqueToken(sessionToken);
 		const sessionExpiry = createSessionExpiryDate();
 
-		const rememberedDevice = await locals.db.transaction(async (tx) => {
+		const rememberedDevice = await runInTransaction(locals.db, async (tx) => {
 			await AuthSessionRepository.create(tx, {
 				accountId: identity.player.id,
 				tokenHash: sessionTokenHash,

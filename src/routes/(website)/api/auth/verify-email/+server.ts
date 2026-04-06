@@ -4,6 +4,7 @@ import {
 	hashOpaqueToken
 } from '$lib/server/auth/session';
 import { sendVerificationEmail } from '$lib/server/email/resend';
+import { runInTransaction } from '$lib/server/db/client';
 import { PlayerRepository } from '$lib/server/repositories/player-repository';
 import { EmailVerificationRepository } from '$lib/server/repositories/email-verification-repository';
 
@@ -20,7 +21,7 @@ export async function POST({ locals, platform, url }) {
 	}
 
 	const verificationToken = generateOpaqueToken();
-	await locals.db.transaction(async (tx) => {
+	await runInTransaction(locals.db, async (tx) => {
 		await EmailVerificationRepository.invalidateByEmailId(tx, primaryEmail.id);
 		await EmailVerificationRepository.create(tx, {
 			accountEmailId: primaryEmail.id,

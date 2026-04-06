@@ -2,6 +2,7 @@ import { json, error } from '@sveltejs/kit';
 import { z } from 'zod';
 import { hashPassword } from '$lib/server/auth/password';
 import { hashOpaqueToken } from '$lib/server/auth/session';
+import { runInTransaction } from '$lib/server/db/client';
 import { PasswordResetTokenRepository } from '$lib/server/repositories/password-reset-token-repository';
 import { PlayerRepository } from '$lib/server/repositories/player-repository';
 import { AuthSessionRepository } from '$lib/server/repositories/auth-session-repository';
@@ -28,7 +29,7 @@ export async function POST({ request, locals }) {
 		if (!emailRecord) throw error(400, 'Conta sem email principal.');
 
 		const passwordHash = await hashPassword(body.password);
-		const updatedCredential = await locals.db.transaction(async (tx) => {
+		const updatedCredential = await runInTransaction(locals.db, async (tx) => {
 			const updatedCredential = await PlayerRepository.updateCredentialPassword(
 				tx,
 				emailRecord.account_id,

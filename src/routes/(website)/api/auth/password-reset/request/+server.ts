@@ -2,6 +2,7 @@ import { json, error } from '@sveltejs/kit';
 import { z } from 'zod';
 import { generateOpaqueToken, hashOpaqueToken } from '$lib/server/auth/session';
 import { sendPasswordResetEmail } from '$lib/server/email/resend';
+import { runInTransaction } from '$lib/server/db/client';
 import { PasswordResetTokenRepository } from '$lib/server/repositories/password-reset-token-repository';
 import { PlayerRepository } from '$lib/server/repositories/player-repository';
 
@@ -20,7 +21,7 @@ export async function POST({ request, locals, platform, url }) {
 		const emailRecord = identity.email;
 
 		const resetToken = generateOpaqueToken();
-		await locals.db.transaction(async (tx) => {
+		await runInTransaction(locals.db, async (tx) => {
 			await PasswordResetTokenRepository.invalidateByEmailId(tx, emailRecord.id);
 			await PasswordResetTokenRepository.create(tx, {
 				accountEmailId: emailRecord.id,

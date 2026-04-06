@@ -1,5 +1,6 @@
 import { error, redirect } from '@sveltejs/kit';
 import { hashOpaqueToken } from '$lib/server/auth/session';
+import { runInTransaction } from '$lib/server/db/client';
 import { EmailVerificationRepository } from '$lib/server/repositories/email-verification-repository';
 import { PlayerRepository } from '$lib/server/repositories/player-repository';
 
@@ -15,7 +16,7 @@ export async function GET({ url, locals }) {
 		const emailRecord = await PlayerRepository.findEmailById(locals.db, tokenRecord.account_email_id);
 		if (!emailRecord) throw redirect(302, '/verify?verified=false');
 
-		await locals.db.transaction(async (tx) => {
+		await runInTransaction(locals.db, async (tx) => {
 			await PlayerRepository.markEmailVerified(tx, emailRecord.id);
 			await EmailVerificationRepository.consume(tx, tokenRecord.id);
 		});
