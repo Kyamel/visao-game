@@ -42,8 +42,8 @@ function emailLayout(input: { logoUrl: string; title: string; body: string }): s
 						</tr>
 						<!-- Footer -->
 						<tr>
-							<td style="background-color: #f4f4f5; padding: 20px 40px; text-align: center; border-top: 1px solid #e5e7eb;">
-								<p style="margin: 0; font-size: 12px; color: #9ca3af;">© ${new Date().getFullYear()} Visão Júnior. Todos os direitos reservados.</p>
+							<td style="background-color: #1a7a4a; padding: 20px 40px; text-align: center;">
+								<p style="margin: 0; font-size: 12px; color: #ffffff;">© ${new Date().getFullYear()} Visão Júnior. Todos os direitos reservados.</p>
 							</td>
 						</tr>
 					</table>
@@ -198,8 +198,9 @@ export async function sendNewDeviceLoginEmail(input: {
 					<tr><td style="padding: 4px 0;"><strong>Dispositivo:</strong></td><td style="padding: 4px 0;">${input.deviceLabel}</td></tr>
 					<tr><td style="padding: 4px 0;"><strong>Quando:</strong></td><td style="padding: 4px 0;">${input.occurredAt}</td></tr>
 				</table>
-				<p style="margin: 0 0 24px;">Se foi você, pode ignorar este e-mail. Caso não reconheça esse acesso, recomendamos redefinir sua senha imediatamente:</p>
+				<p style="margin: 0 0 24px;">Caso não reconheça esse acesso, recomendamos redefinir sua senha imediatamente:</p>
 				${ctaButton(accountUrl.toString(), 'Redefinir senha')}
+				<p style="margin: 24px 0 0; font-size: 13px; color: #888;">Se foi você quem acessou, pode ignorar este e-mail com segurança.</p>
 			`
 		}),
 		text: [
