@@ -33,7 +33,7 @@
 			"database_id": "6164afa1-0658-474d-981f-c47ff7c50d13",
 			"migrations_dir": "drizzle"
 		}
-	]
+	],
 	/**
 	 * Environment Variables
 	 * https://developers.cloudflare.com/workers/wrangler/configuration/#environment-variables
