@@ -108,7 +108,7 @@
   <SectionHeading
     eyebrow="Criar conta"
     title="Entre nos placares autenticados"
-    description="Crie sua conta com nome único, verificação por email e recuperação de senha."
+    description="Crie sua conta com nome único e verifique seu email."
   />
 
   {#if loading}
