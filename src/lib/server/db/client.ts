@@ -62,14 +62,3 @@ export async function runD1Transaction(
 	// eslint-disable-next-line @typescript-eslint/no-explicit-any
 	await db.batch(queries as any);
 }
-
-/**
- * @deprecated D1 transactions via Drizzle's callback wrapper are not supported in the
- * Workers runtime. Use `runD1Transaction` instead for atomic write groups.
- */
-export async function runInTransaction<T>(
-	db: Db,
-	callback: (executor: DbExecutor) => Promise<T>
-): Promise<T> {
-	return callback(db);
-}
