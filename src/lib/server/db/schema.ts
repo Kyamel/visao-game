@@ -148,6 +148,20 @@ export const knownLoginDevices = sqliteTable(
 	})
 );
 
+export const failedLoginAttempts = sqliteTable(
+	'failed_login_attempts',
+	{
+		id: text('id')
+			.primaryKey()
+			.$defaultFn(() => crypto.randomUUID()),
+		login_lower: text('login_lower').notNull(),
+		attempted_at: text('attempted_at').notNull().$defaultFn(nowIso)
+	},
+	(table) => ({
+		loginLowerIndex: index('failed_login_attempts_login_lower_index').on(table.login_lower)
+	})
+);
+
 export const runs = sqliteTable(
 	'runs',
 	{

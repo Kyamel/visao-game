@@ -1,6 +1,6 @@
 import { json, error } from '@sveltejs/kit';
 import { z } from 'zod';
-import { eq } from 'drizzle-orm';
+import { and, count, eq, gt } from 'drizzle-orm';
 import { verifyPassword } from '$lib/server/auth/password';
 import { isUfopInstitutionalEmail } from '$lib/server/auth/institutional-email';
 import {
@@ -12,10 +12,13 @@ import {
 import { hashDeviceFingerprint, describeDevice } from '$lib/server/auth/login-device';
 import { sendNewDeviceLoginEmail } from '$lib/server/email/resend';
 import { runD1Transaction } from '$lib/server/db/client';
-import { authSessions, knownLoginDevices } from '$lib/server/db/schema';
+import { authSessions, knownLoginDevices, failedLoginAttempts } from '$lib/server/db/schema';
 import { PlayerRepository } from '$lib/server/repositories/player-repository';
 import { KnownLoginDeviceRepository } from '$lib/server/repositories/known-login-device-repository';
 import { hashIp } from '$lib/server/antiabuse/fingerprint';
+
+const LOGIN_WINDOW_MS = 60 * 1000;
+const MAX_FAILED_ATTEMPTS = 5;
 
 const loginSchema = z.object({
 	login: z.string().trim().min(3).max(254),
@@ -25,14 +28,44 @@ const loginSchema = z.object({
 export async function POST({ request, locals, cookies, getClientAddress, platform, url }) {
 	try {
 		const body = loginSchema.parse(await request.json());
+		const loginLower = body.login.toLowerCase();
+		const windowStart = new Date(Date.now() - LOGIN_WINDOW_MS).toISOString();
+
+		const [{ value: recentFailures }] = await locals.db
+			.select({ value: count() })
+			.from(failedLoginAttempts)
+			.where(
+				and(
+					eq(failedLoginAttempts.login_lower, loginLower),
+					gt(failedLoginAttempts.attempted_at, windowStart)
+				)
+			);
+
+		if (recentFailures >= MAX_FAILED_ATTEMPTS) {
+			throw error(429, 'Muitas tentativas. Redefina sua senha ou tente novamente em 1 minuto.');
+		}
+
 		const identity = await PlayerRepository.findByLogin(locals.db, body.login);
-		if (!identity) throw error(401, 'Credenciais inválidas.');
+		if (!identity) {
+			await locals.db.insert(failedLoginAttempts).values({ login_lower: loginLower });
+			throw error(401, 'Credenciais inválidas.');
+		}
 
 		const credential = await PlayerRepository.findCredentialByAccountId(locals.db, identity.player.id);
-		if (!credential) throw error(401, 'Credenciais inválidas.');
+		if (!credential) {
+			await locals.db.insert(failedLoginAttempts).values({ login_lower: loginLower });
+			throw error(401, 'Credenciais inválidas.');
+		}
 
 		const matches = await verifyPassword(body.password, credential.password_hash);
-		if (!matches) throw error(401, 'Credenciais inválidas.');
+		if (!matches) {
+			await locals.db.insert(failedLoginAttempts).values({ login_lower: loginLower });
+			throw error(401, 'Credenciais inválidas.');
+		}
+
+		await locals.db
+			.delete(failedLoginAttempts)
+			.where(eq(failedLoginAttempts.login_lower, loginLower));
 
 		const ipHash = await hashIp(getClientAddress());
 		const userAgent = request.headers.get('user-agent') ?? undefined;

@@ -15,6 +15,7 @@
   let loading = $state(true);
   let message = $state('');
   let errorMsg = $state('');
+  let rateLimited = $state(false);
   let loginValue = $state('');
   let loginPassword = $state('');
   let pendingRunNotice = $derived(readPendingAuthRun() !== null);
@@ -59,6 +60,13 @@
           password: loginPassword
         })
       });
+
+      if (response.status === 429) {
+        rateLimited = true;
+        errorMsg = await readErrorMessage(response, 'Muitas tentativas. Tente novamente em 1 minuto.');
+        return;
+      }
+      rateLimited = false;
 
       if (!response.ok) {
         throw new Error(await readErrorMessage(response, `Erro ${response.status}`));
@@ -139,7 +147,7 @@
 
           <Button onclick={submitLogin}>Entrar</Button>
           <div class="inline-links">
-            <a href="/recover">Esqueci minha senha</a>
+            <a href="/recover" class:highlight={rateLimited}>Esqueci minha senha</a>
             <a href="/signup">Criar conta</a>
           </div>
         </div>
@@ -198,6 +206,11 @@
   }
 
   .inline-links a:hover {
+    text-decoration: underline;
+  }
+
+  .inline-links a.highlight {
+    font-weight: var(--fw-black);
     text-decoration: underline;
   }
 
