@@ -10,12 +10,14 @@
     onLogout,
     verificationAction = 'link',
     onResendVerification = undefined,
+    resendCooldownSeconds = 0,
     showRecoverLink = true
   }: {
     authPlayer: AuthPlayer;
     onLogout: () => void | Promise<void>;
     verificationAction?: VerificationAction;
     onResendVerification?: (() => void | Promise<void>) | undefined;
+    resendCooldownSeconds?: number;
     showRecoverLink?: boolean;
   } = $props();
 </script>
@@ -35,8 +37,8 @@
     {#if verificationAction === 'link'}
       <Button href="/verify" variant="secondary">Verificar email</Button>
     {:else if verificationAction === 'resend' && !authPlayer.emailVerified && onResendVerification}
-      <Button variant="secondary" onclick={() => void onResendVerification()}>
-        Reenviar verificação
+      <Button variant="secondary" onclick={() => void onResendVerification()} disabled={resendCooldownSeconds > 0}>
+        {resendCooldownSeconds > 0 ? `Aguardar ${resendCooldownSeconds}s` : 'Reenviar verificação'}
       </Button>
     {/if}
 

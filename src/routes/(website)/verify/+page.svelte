@@ -23,6 +23,19 @@
         : ''
   );
   let errorMsg = $state('');
+  let cooldownSeconds = $state(0);
+  let cooldownInterval: ReturnType<typeof setInterval> | null = null;
+
+  function startCooldown(seconds: number) {
+    cooldownSeconds = seconds;
+    cooldownInterval = setInterval(() => {
+      cooldownSeconds -= 1;
+      if (cooldownSeconds <= 0) {
+        cooldownSeconds = 0;
+        if (cooldownInterval) clearInterval(cooldownInterval);
+      }
+    }, 1000);
+  }
 
   async function loadSession() {
     loading = true;
@@ -41,6 +54,13 @@
 
     try {
       const response = await fetch('/api/auth/verify-email', { method: 'POST' });
+      if (response.status === 429) {
+        const text = await response.text();
+        const match = text.match(/(\d+)s/);
+        startCooldown(match ? parseInt(match[1]) : 60);
+        errorMsg = match ? `Aguarde ${match[1]}s antes de solicitar outro email.` : 'Aguarde antes de solicitar outro email.';
+        return;
+      }
       if (!response.ok) {
         throw new Error(await readErrorMessage(response, `Erro ${response.status}`));
       }
@@ -97,6 +117,7 @@
             onLogout={handleLogout}
             verificationAction={authPlayer.emailVerified ? 'none' : 'resend'}
             onResendVerification={resendVerification}
+            resendCooldownSeconds={cooldownSeconds}
             showRecoverLink={false}
           />
 

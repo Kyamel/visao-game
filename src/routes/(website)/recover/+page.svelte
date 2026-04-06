@@ -15,6 +15,19 @@
   let resetToken = $state(resetTokenFromUrl);
   let resetPassword = $state('');
   let resetPasswordConfirm = $state('');
+  let cooldownSeconds = $state(0);
+  let cooldownInterval: ReturnType<typeof setInterval> | null = null;
+
+  function startCooldown(seconds: number) {
+    cooldownSeconds = seconds;
+    cooldownInterval = setInterval(() => {
+      cooldownSeconds -= 1;
+      if (cooldownSeconds <= 0) {
+        cooldownSeconds = 0;
+        if (cooldownInterval) clearInterval(cooldownInterval);
+      }
+    }, 1000);
+  }
 
   async function submitPasswordResetRequest() {
     errorMsg = '';
@@ -27,6 +40,13 @@
         body: JSON.stringify({ login: forgotLogin })
       });
 
+      if (response.status === 429) {
+        const text = await response.text();
+        const match = text.match(/(\d+)s/);
+        startCooldown(match ? parseInt(match[1]) : 60);
+        errorMsg = match ? `Aguarde ${match[1]}s antes de solicitar outro email.` : 'Aguarde antes de solicitar outro email.';
+        return;
+      }
       if (!response.ok) {
         throw new Error(await readErrorMessage(response, `Erro ${response.status}`));
       }
@@ -123,7 +143,9 @@
           </label>
 
           <div class="actions">
-            <Button onclick={submitPasswordResetRequest}>Enviar link</Button>
+            <Button onclick={submitPasswordResetRequest} disabled={cooldownSeconds > 0}>
+              {cooldownSeconds > 0 ? `Aguardar ${cooldownSeconds}s` : 'Enviar link'}
+            </Button>
             <Button variant="secondary" href="/login">Voltar ao login</Button>
           </div>
         {/if}

@@ -1,10 +1,12 @@
 import { json, error } from '@sveltejs/kit';
-import { and, eq, isNull } from 'drizzle-orm';
+import { and, desc, eq, isNull } from 'drizzle-orm';
 import { generateOpaqueToken, hashOpaqueToken } from '$lib/server/auth/session';
 import { sendVerificationEmail } from '$lib/server/email/resend';
 import { runD1Transaction } from '$lib/server/db/client';
 import { emailVerificationTokens } from '$lib/server/db/schema';
 import { PlayerRepository } from '$lib/server/repositories/player-repository';
+
+const EMAIL_COOLDOWN_MS = 60 * 1000;
 
 export async function POST({ locals, platform, url }) {
 	if (!locals.player) throw error(401, 'Login necessario.');
@@ -16,6 +18,21 @@ export async function POST({ locals, platform, url }) {
 	if (!primaryEmail) throw error(400, 'Conta sem email principal.');
 	if (primaryEmail.is_verified) {
 		return json({ sent: false, alreadyVerified: true });
+	}
+
+	const [lastToken] = await locals.db
+		.select({ created_at: emailVerificationTokens.created_at })
+		.from(emailVerificationTokens)
+		.where(eq(emailVerificationTokens.account_email_id, primaryEmail.id))
+		.orderBy(desc(emailVerificationTokens.created_at))
+		.limit(1);
+
+	if (lastToken) {
+		const elapsed = Date.now() - new Date(lastToken.created_at).getTime();
+		if (elapsed < EMAIL_COOLDOWN_MS) {
+			const secondsLeft = Math.ceil((EMAIL_COOLDOWN_MS - elapsed) / 1000);
+			throw error(429, `Aguarde ${secondsLeft}s antes de solicitar outro email.`);
+		}
 	}
 
 	const verificationToken = generateOpaqueToken();
