@@ -1,7 +1,7 @@
 <script lang="ts">
   import Container from './Container.svelte';
 
-  const appVersion = '1.0.7';
+  const appVersion = __APP_VERSION__;
 </script>
 
 <footer class="footer">

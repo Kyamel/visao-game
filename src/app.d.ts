@@ -2,6 +2,8 @@
 // for information about these interfaces
 import type { Db } from '$lib/server/db';
 
+declare const __APP_VERSION__: string;
+
 declare global {
 	namespace App {
 		interface Platform {

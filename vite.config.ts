@@ -3,12 +3,19 @@ import tailwindcss from '@tailwindcss/vite';
 import { defineConfig } from 'vitest/config';
 import { playwright } from '@vitest/browser-playwright';
 import { sveltekit } from '@sveltejs/kit/vite';
+import { readFileSync } from 'fs';
+import { resolve } from 'path';
+
+const pkg = JSON.parse(readFileSync(resolve('./package.json'), 'utf-8'));
 
 export default defineConfig({
 
 	server: {
 		host: '0.0.0.0',
 		allowedHosts: ['compaq.taild281b3.ts.net']
+	},
+	define: {
+		__APP_VERSION__: JSON.stringify(pkg.version)
 	},
 	plugins: [
 		tailwindcss(),
