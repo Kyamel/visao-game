@@ -27,9 +27,4 @@ export class DestroyerRenderer extends BaseEnemyRenderer {
     ];
     return frames[frameIndex];
   }
-
-  protected applyTransforms(img: Phaser.GameObjects.Image, enemy: EnemyFrame, tick: number) {
-    img.setScale(this.scale);
-    img.clearTint();
-  }
 }
