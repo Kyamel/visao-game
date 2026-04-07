@@ -28,7 +28,7 @@ export function readPendingAuthRun(): PendingAuthRun | null {
     if (!raw) return null;
     return JSON.parse(raw) as PendingAuthRun;
   } catch (error) {
-    console.warn('Nao foi possivel ler a run pendente para vinculacao.', error);
+    console.warn('Não foi possível ler a run pendente para vinculação.', error);
     return null;
   }
 }

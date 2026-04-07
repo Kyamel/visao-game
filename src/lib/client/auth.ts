@@ -16,6 +16,6 @@ export async function logout(): Promise<void> {
 	});
 
 	if (!response.ok) {
-		throw new Error(`Falha ao encerrar sessao (${response.status})`);
+		throw new Error(`Falha ao encerrar sessão (${response.status})`);
 	}
 }
