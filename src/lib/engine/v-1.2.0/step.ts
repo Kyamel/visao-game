@@ -135,7 +135,7 @@ import {
 	SPECIAL_ENEMY_MAX_SPAWN_CHANCE,
 	MAX_SPECIAL_ENEMIES_BEFORE_SCENE_SWAP,
 	MAX_DESTROYER_BEFORE_SCENE_SWAP,
-  GHOST_R,
+	GHOST_R,
 	DESTROYER_R,
 	DESTROYER_HP,
 	DESTROYER_POINTS,
@@ -143,6 +143,9 @@ import {
 	DESTROYER_FIRE_CD_MS_BASE,
 	DESTROYER_FIRE_CD_MS_MIN,
 	DESTROYER_FIRE_CD_SEC_SCALE,
+	DESTROYER_GHOST_KILLS_REQUIRED,
+	DESTROYER_PREP_DELAY_TICKS,
+	DESTROYER_SPAWN_X,
 	DESTROYER_SPAWN_Y,
 	DESTROYER_SPAWN_VY,
 	DESTROYER_MOVE_Y_MIN,
@@ -655,7 +658,7 @@ function spawnDestroyer(world: WorldState, events: EngineEvent[], spawnY = DESTR
 	world.enemies.push({
 		id: world.nextId++,
 		kind: EnemyKind.Destroyer,
-		x: WORLD_W * 0.5,
+		x: DESTROYER_SPAWN_X,
 		y: spawnY,
 		vx: 0,
 		vy: DESTROYER_SPAWN_VY,
@@ -665,7 +668,7 @@ function spawnDestroyer(world: WorldState, events: EngineEvent[], spawnY = DESTR
 		fireCdTicks,
 		lastShotTick: world.tick
 	});
-	events.push({ kind: EngineEventKind.DestroyerSummoned, x: WORLD_W * 0.5, y: spawnY });
+	events.push({ kind: EngineEventKind.DestroyerSummoned, x: DESTROYER_SPAWN_X, y: spawnY });
 	if (world.score < BLACK_HOLE_TRIGGER_SCORE) {
 		world.destroyerSummonedBeforeSwap += 1;
 	}
@@ -715,14 +718,14 @@ function stepCollisions(world: WorldState, events: EngineEvent[], scratch: StepS
 						world.destroyerSummonedBeforeSwap < MAX_DESTROYER_BEFORE_SCENE_SWAP;
 					if (canPrepareDestroyer) {
 						world.ghostKillCount++;
-						if (world.ghostKillCount >= 3) {
+						if (world.ghostKillCount >= DESTROYER_GHOST_KILLS_REQUIRED) {
 							world.ghostKillCount = 0;
-							world.pendingDestroyerSpawnTicks = TICK_RATE;
+							world.pendingDestroyerSpawnTicks = DESTROYER_PREP_DELAY_TICKS;
 							events.push({
 								kind: EngineEventKind.DestroyerPreparing,
 								x: enemy.x,
 								y: enemy.y,
-								count: 3
+								count: DESTROYER_GHOST_KILLS_REQUIRED
 							});
 						} else {
 							events.push({
@@ -1638,7 +1641,7 @@ export function step(world: WorldState, buttons: number): EngineFrame {
 					world.score >= BLACK_HOLE_TRIGGER_SCORE ||
 					world.destroyerSummonedBeforeSwap < MAX_DESTROYER_BEFORE_SCENE_SWAP
 				) {
-					spawnDestroyer(world, events, WORLD_H * 0.5);
+					spawnDestroyer(world, events);
 				}
 			}
 		}

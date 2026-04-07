@@ -2,7 +2,7 @@ export * from '../v-1.1.0/constants';
 
 // Destroyer
 
-import { FEEL_SCALE, TICK_RATE, WORLD_W } from '../v-1.1.0/constants';
+import { FEEL_SCALE, TICK_RATE, WORLD_H, WORLD_W } from '../v-1.1.0/constants';
 
 const scaleMs = (v: number) => Math.max(1, Math.round(v / FEEL_SCALE));
 
@@ -18,8 +18,11 @@ export const DESTROYER_FIRE_CD_MS_BASE = scaleMs(1200);
 export const DESTROYER_FIRE_CD_MS_MIN  = scaleMs(500);
 export const DESTROYER_FIRE_CD_SEC_SCALE = 6 / FEEL_SCALE;
 
-export const DESTROYER_SPAWN_Y  = 100;
+export const DESTROYER_SPAWN_X  = WORLD_W * 0.5;
+export const DESTROYER_SPAWN_Y  = WORLD_H * 0.5;
 export const DESTROYER_SPAWN_VY = (20 * FEEL_SCALE) / TICK_RATE;
+export const DESTROYER_GHOST_KILLS_REQUIRED = 3;
+export const DESTROYER_PREP_DELAY_TICKS = TICK_RATE;
 
 /** Limites de movimento — terceiro superior da tela */
 export const DESTROYER_MOVE_Y_MIN = 80;
