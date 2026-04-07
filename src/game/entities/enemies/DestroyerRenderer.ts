@@ -8,7 +8,7 @@ type EnemyFrame = EngineFrame['enemies'][number];
 
 export class DestroyerRenderer extends BaseEnemyRenderer {
   protected kind = EnemyKind.Destroyer;
-  protected depth = 8;
+  protected depth = 7;
   protected scale = 2.6;
 
   protected getTexture(_: EnemyFrame, tick: number): string {
