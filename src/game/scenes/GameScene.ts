@@ -69,6 +69,18 @@ export class GameScene extends Phaser.Scene {
 
   // Input
   private cursors!: Phaser.Types.Input.Keyboard.CursorKeys;
+  private wasdKeys!: {
+    left: Phaser.Input.Keyboard.Key;
+    right: Phaser.Input.Keyboard.Key;
+    up: Phaser.Input.Keyboard.Key;
+    down: Phaser.Input.Keyboard.Key;
+  };
+  private wasdState = {
+    left: false,
+    right: false,
+    up: false,
+    down: false
+  };
 
   // Virtual joystick (mobile)
   private joystickScene?: JoystickScene;
@@ -93,6 +105,51 @@ export class GameScene extends Phaser.Scene {
       this.togglePause();
     }
   };
+  private onWasdKeyDown = (event: KeyboardEvent) => {
+    if (!this.scene.isActive()) return;
+    if (this.isEditableTarget(event.target)) return;
+
+    switch (event.code) {
+      case 'KeyA':
+        this.wasdState.left = true;
+        event.preventDefault();
+        break;
+      case 'KeyD':
+        this.wasdState.right = true;
+        event.preventDefault();
+        break;
+      case 'KeyW':
+        this.wasdState.up = true;
+        event.preventDefault();
+        break;
+      case 'KeyS':
+        this.wasdState.down = true;
+        event.preventDefault();
+        break;
+    }
+  };
+  private onWasdKeyUp = (event: KeyboardEvent) => {
+    if (this.isEditableTarget(event.target)) return;
+
+    switch (event.code) {
+      case 'KeyA':
+        this.wasdState.left = false;
+        event.preventDefault();
+        break;
+      case 'KeyD':
+        this.wasdState.right = false;
+        event.preventDefault();
+        break;
+      case 'KeyW':
+        this.wasdState.up = false;
+        event.preventDefault();
+        break;
+      case 'KeyS':
+        this.wasdState.down = false;
+        event.preventDefault();
+        break;
+    }
+  };
 
   constructor() {
     super('game');
@@ -104,6 +161,10 @@ export class GameScene extends Phaser.Scene {
     this.isPaused = false;
     this.tickAccumulator = 0;
     this.session = null;
+    this.wasdState.left = false;
+    this.wasdState.right = false;
+    this.wasdState.up = false;
+    this.wasdState.down = false;
     this.sound.mute = false;
     if (this.scene.isActive('pause')) this.scene.stop('pause');
     if (this.scene.isActive('hud')) this.scene.stop('hud');
@@ -164,6 +225,13 @@ export class GameScene extends Phaser.Scene {
 
     // Input
     this.cursors = this.input.keyboard!.createCursorKeys();
+    this.input.keyboard!.addCapture('UP,DOWN,LEFT,RIGHT,SPACE,W,A,S,D');
+    this.wasdKeys = this.input.keyboard!.addKeys({
+      left: Phaser.Input.Keyboard.KeyCodes.A,
+      right: Phaser.Input.Keyboard.KeyCodes.D,
+      up: Phaser.Input.Keyboard.KeyCodes.W,
+      down: Phaser.Input.Keyboard.KeyCodes.S
+    }) as typeof this.wasdKeys;
 
     // Pause via spacebar
     this.input.keyboard!.on('keydown-SPACE', (event: KeyboardEvent) => {
@@ -173,8 +241,13 @@ export class GameScene extends Phaser.Scene {
 
     // Auto-pause on page hide
     document.addEventListener('visibilitychange', this.onVisibilityChange);
+    window.addEventListener('keydown', this.onWasdKeyDown, { capture: true });
+    window.addEventListener('keyup', this.onWasdKeyUp, { capture: true });
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       document.removeEventListener('visibilitychange', this.onVisibilityChange);
+      window.removeEventListener('keydown', this.onWasdKeyDown, { capture: true });
+      window.removeEventListener('keyup', this.onWasdKeyUp, { capture: true });
+      this.input.keyboard?.removeCapture('UP,DOWN,LEFT,RIGHT,SPACE,W,A,S,D');
       if (this.scene.isActive('pause')) this.scene.stop('pause');
       if (this.scene.isActive('hud')) this.scene.stop('hud');
       if (this.scene.isActive('joystick')) this.scene.stop('joystick');
@@ -379,12 +452,23 @@ export class GameScene extends Phaser.Scene {
 
   private readButtons(): number {
     let b = 0;
-    if (this.cursors.left.isDown)  b |= InputBits.Left;
-    if (this.cursors.right.isDown) b |= InputBits.Right;
-    if (this.cursors.up.isDown)    b |= InputBits.Up;
-    if (this.cursors.down.isDown)  b |= InputBits.Down;
+    if (this.cursors.left.isDown || this.wasdKeys.left.isDown || this.wasdState.left)  b |= InputBits.Left;
+    if (this.cursors.right.isDown || this.wasdKeys.right.isDown || this.wasdState.right) b |= InputBits.Right;
+    if (this.cursors.up.isDown || this.wasdKeys.up.isDown || this.wasdState.up)    b |= InputBits.Up;
+    if (this.cursors.down.isDown || this.wasdKeys.down.isDown || this.wasdState.down)  b |= InputBits.Down;
     b |= this.joystickScene?.getInputBits() ?? 0;
     return b;
+  }
+
+  private isEditableTarget(target: EventTarget | null): boolean {
+    if (!(target instanceof HTMLElement)) return false;
+    const tag = target.tagName;
+    return (
+      tag === 'INPUT' ||
+      tag === 'TEXTAREA' ||
+      tag === 'SELECT' ||
+      target.isContentEditable
+    );
   }
 
   // Rendering

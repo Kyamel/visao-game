@@ -57,6 +57,19 @@ export class ReplayScene extends Phaser.Scene {
     event.preventDefault();
     this.togglePause();
   };
+  private onReplayHotkey = (event: KeyboardEvent) => {
+    if (!this.scene.isActive()) return;
+    if (this.isEditableTarget(event.target)) return;
+    if (event.repeat) return;
+
+    if (event.code === 'KeyA') {
+      event.preventDefault();
+      this.skipSeconds(-10);
+    } else if (event.code === 'KeyD') {
+      event.preventDefault();
+      this.skipSeconds(10);
+    }
+  };
 
   constructor() {
     super('replay');
@@ -141,9 +154,13 @@ export class ReplayScene extends Phaser.Scene {
     this.hudScene.setPaused(this.isPaused);
     this.worldScene?.setPaused(this.isPaused);
     this.worldScene?.setCollisionDebug(this.showCollisionDebug);
+    this.input.keyboard?.addCapture('SPACE,A,D');
     this.input.keyboard?.on('keydown-SPACE', this.onPauseKey);
+    window.addEventListener('keydown', this.onReplayHotkey, { capture: true });
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      this.input.keyboard?.removeCapture('SPACE,A,D');
       this.input.keyboard?.off('keydown-SPACE', this.onPauseKey);
+      window.removeEventListener('keydown', this.onReplayHotkey, { capture: true });
       if (this.scene.isActive('pause')) this.scene.stop('pause');
       if (this.scene.isActive('hud')) this.scene.stop('hud');
       if (this.scene.isActive('world')) this.scene.stop('world');
@@ -394,6 +411,13 @@ export class ReplayScene extends Phaser.Scene {
 
   getCurrentTick(): number {
     return this.session?.getTick() ?? 0;
+  }
+
+  private skipSeconds(seconds: number) {
+    const tickRate = this.replayData.config?.tickRate ?? TICK_RATE;
+    const current = this.getCurrentTick();
+    const target = current + Math.round(seconds * tickRate);
+    this.seekToTick(Math.max(0, Math.min(target, this.replayData.finalTick)));
   }
 
   private restartSubScenes() {
@@ -668,5 +692,16 @@ export class ReplayScene extends Phaser.Scene {
   private setSfxVolume(value: number) {
     this.sfxVolume = clamp01(value);
     writePersistedNumber(LS_SFX_VOL_KEY, this.sfxVolume);
+  }
+
+  private isEditableTarget(target: EventTarget | null): boolean {
+    if (!(target instanceof HTMLElement)) return false;
+    const tag = target.tagName;
+    return (
+      tag === 'INPUT' ||
+      tag === 'TEXTAREA' ||
+      tag === 'SELECT' ||
+      target.isContentEditable
+    );
   }
 }
