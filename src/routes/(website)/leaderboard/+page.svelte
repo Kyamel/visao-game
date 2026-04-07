@@ -160,12 +160,12 @@
       title={mode === 'arcade'
         ? version
           ? `Placares gerais (${version})`
-          : 'Placares gerais (todas as versões)'
+          : 'Placares gerais'
         : mode === 'ranked'
           ? version
             ? `Placares autenticadas (${version})`
-            : 'Placares autenticadas (todas as versões)'
-          : `${version ? `Placares UFOP verificadas (${version})` : 'Placares UFOP verificadas (todas as versões)'}${course ? ` • ${COURSE_LABELS[course as keyof typeof COURSE_LABELS] ?? course}` : ''}`}
+            : 'Placares autenticadas'
+          : `${version ? `Placares UFOP verificadas (${version})` : 'Placares UFOP verificadas'}${course ? ` • ${COURSE_LABELS[course as keyof typeof COURSE_LABELS] ?? course}` : ''}`}
     />
   {/if}
 </PageSection>
