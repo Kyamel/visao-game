@@ -2,13 +2,47 @@ import Phaser from 'phaser';
 import { GAME_HEIGHT, GAME_WIDTH } from '../config';
 import { uiFont, uiPx } from '../ui';
 
-type LinkLine = {
+type CreditItem = {
 	label: string;
-	url: string;
+	url?: string;
+};
+
+type CreditSection = {
+	title: string;
+	items: CreditItem[];
 };
 
 export class CreditsScene extends Phaser.Scene {
 	private stars: Phaser.GameObjects.Image[] = [];
+
+	private readonly sections: CreditSection[] = [
+		{
+			title: 'Músicas de Fundo',
+			items: [
+				{
+					label: 'Synthwave City\npor RoyaltyFreeTube',
+					url: 'https://www.youtube.com/watch?v=qYVkEUOJmms'
+				},
+				{
+					label: 'System of a Down - Chop Suey Instrumental | SEGA Chiptune Remix\npor Meme Music',
+					url: 'https://www.youtube.com/watch?v=NNAU_ZZiyYE'
+				}
+			]
+		},
+		{
+			title: 'Equipe Principal',
+			items: [
+				{
+					label: 'Lucas dos Anjos Camelo',
+					url: 'https://github.com/Kyamel'
+				},
+				{
+					label: 'Athus Silva Souza',
+					url: 'https://github.com/Athus27'
+				}
+			]
+		}
+	];
 
 	constructor() {
 		super('credits');
@@ -20,6 +54,10 @@ export class CreditsScene extends Phaser.Scene {
 		const panelY = uiPx(44);
 		const panelW = GAME_WIDTH - side * 2;
 		const panelH = GAME_HEIGHT - uiPx(88);
+
+		const contentLeft = panelX + uiPx(24);
+		const contentTop = panelY + uiPx(86);
+		const contentWidth = panelW - uiPx(48);
 
 		this.stars = this.createScrollingBackground('starfield');
 
@@ -34,52 +72,19 @@ export class CreditsScene extends Phaser.Scene {
 		this.add
 			.text(GAME_WIDTH / 2, panelY + uiPx(28), 'CRÉDITOS', {
 				fontFamily: 'Aquire',
-				fontSize: uiFont(24),
+				fontSize: uiFont(28),
 				color: '#ddecc8'
 			})
 			.setOrigin(0.5, 0);
 
-		const left = panelX + uiPx(24);
-		let cursorY = panelY + uiPx(86);
+		let cursorY = contentTop;
 
-		// Música
-		cursorY = this.addSection('Música de Fundo', left, cursorY, [
-			'Synthwave City por RoyaltyFreeTube'
-		]);
+		for (const section of this.sections) {
+			cursorY = this.addCreditsSection(contentLeft, cursorY, contentWidth, section);
+		}
 
-		cursorY = this.addLinkLine(left, cursorY + uiPx(4), {
-			label: 'youtube.com/@Royaltyfreetube',
-			url: 'https://www.youtube.com/watch?v=qYVkEUOJmms'
-		});
-
-		cursorY = this.addLinkLine(left, cursorY + uiPx(4), {
-			label: 'License: CC BY 1.0',
-			url: 'https://creativecommons.org/licenses/by/1.0/'
-		});
-
-		// Equipe
-		cursorY = this.addSection('Equipe principal', left, cursorY + uiPx(30), [
-			'Lucas dos Anjos Camelo'
-		]);
-
-		cursorY = this.addLinkLine(left, cursorY, {
-			label: 'github.com/Kyamel',
-			url: 'https://github.com/Kyamel'
-		});
-
-		cursorY = this.addSection('', left, cursorY + uiPx(12), [
-			'Athus Silva Souza'
-		]);
-
-		this.addLinkLine(left, cursorY, {
-			label: 'github.com/Athus27',
-			url: 'https://github.com/Athus27'
-		});
-
-		// Botão dentro do card
 		this.createBackButton(GAME_WIDTH / 2, panelY + panelH - uiPx(40));
 
-		// Teclado
 		this.input.keyboard?.on('keydown-ESC', () => this.scene.start('start'));
 		this.input.keyboard?.on('keydown-ENTER', () => this.scene.start('start'));
 		this.input.keyboard?.on('keydown-SPACE', () => this.scene.start('start'));
@@ -89,46 +94,46 @@ export class CreditsScene extends Phaser.Scene {
 		this.scrollBackground(1);
 	}
 
-	private addSection(title: string, x: number, y: number, lines: string[]): number {
-		if (title) {
-			this.add
-				.text(x, y, title.toUpperCase(), {
-					fontFamily: 'Aquire',
-					fontSize: uiFont(15),
-					color: '#8db34b'
-				})
-				.setOrigin(0, 0);
+	private addCreditsSection(x: number, y: number, width: number, section: CreditSection): number {
+		const titleToItemsGap = uiPx(28);
+		const itemGap = uiPx(14);
+		const sectionGap = uiPx(28);
 
-			y += uiPx(28);
+		this.add
+			.text(x, y, section.title.toUpperCase(), {
+				fontFamily: 'Aquire',
+				fontSize: uiFont(20),
+				color: '#8db34b'
+			})
+			.setOrigin(0, 0);
+
+		let cursorY = y + titleToItemsGap;
+
+		for (const item of section.items) {
+			const text = this.createCreditText(x, cursorY, width, item);
+			cursorY += text.height + itemGap;
 		}
 
-		let cursorY = y;
-
-		for (const line of lines) {
-			this.add
-				.text(x, cursorY, line, {
-					fontFamily: 'Arial',
-					fontSize: uiFont(16),
-					color: '#d7e4c2',
-					wordWrap: { width: GAME_WIDTH - uiPx(112) }
-				})
-				.setOrigin(0, 0);
-
-			cursorY += uiPx(26);
-		}
-
-		return cursorY;
+		return cursorY + sectionGap;
 	}
 
-	private addLinkLine(x: number, y: number, link: LinkLine): number {
+	private createCreditText(x: number, y: number, width: number, item: CreditItem): Phaser.GameObjects.Text {
+		const isLink = Boolean(item.url);
+
 		const text = this.add
-			.text(x, y, link.label, {
+			.text(x, y, item.label, {
 				fontFamily: 'Arial',
-				fontSize: uiFont(15),
-				color: '#6ecbff'
+				fontSize: uiFont(16),
+				color: isLink ? '#6ecbff' : '#d7e4c2',
+				wordWrap: { width }
 			})
-			.setOrigin(0, 0)
-			.setInteractive({ useHandCursor: true });
+			.setOrigin(0, 0);
+
+		if (!item.url) {
+			return text;
+		}
+
+		text.setInteractive({ useHandCursor: true });
 
 		text.on('pointerover', () => {
 			text.setColor('#b6e7ff');
@@ -141,10 +146,10 @@ export class CreditsScene extends Phaser.Scene {
 		});
 
 		text.on('pointerup', () => {
-			window.open(link.url, '_blank', 'noopener,noreferrer');
+			window.open(item.url!, '_blank', 'noopener,noreferrer');
 		});
 
-		return y + uiPx(24);
+		return text;
 	}
 
 	private createBackButton(x: number, y: number) {
