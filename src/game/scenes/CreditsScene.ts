@@ -33,13 +33,13 @@ export class CreditsScene extends Phaser.Scene {
 			title: 'Equipe Principal',
 			items: [
 				{
+					label: 'Athus Silva Souza',
+					url: 'https://github.com/Athus27'
+				},
+				{
 					label: 'Lucas dos Anjos Camelo',
 					url: 'https://github.com/Kyamel'
 				},
-				{
-					label: 'Athus Silva Souza',
-					url: 'https://github.com/Athus27'
-				}
 			]
 		}
 	];
@@ -123,7 +123,7 @@ export class CreditsScene extends Phaser.Scene {
 		const text = this.add
 			.text(x, y, item.label, {
 				fontFamily: 'Arial',
-				fontSize: uiFont(16),
+				fontSize: uiFont(18),
 				color: isLink ? '#6ecbff' : '#d7e4c2',
 				wordWrap: { width }
 			})
