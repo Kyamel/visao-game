@@ -71,7 +71,7 @@ export class CreditsScene extends Phaser.Scene {
 			'Athus Silva Souza'
 		]);
 
-		cursorY = this.addLinkLine(left, cursorY, {
+		this.addLinkLine(left, cursorY, {
 			label: 'github.com/Athus27',
 			url: 'https://github.com/Athus27'
 		});
