@@ -10,6 +10,7 @@ export async function createGameRunner(
     { default: Phaser },
     { BootScene },
     { StartScene },
+    { CreditsScene },
     { GameScene },
     { GameOverScene },
     { WorldScene },
@@ -21,6 +22,7 @@ export async function createGameRunner(
     import('phaser'),
     import('../scenes/BootScene'),
     import('../scenes/StartScene'),
+    import('../scenes/CreditsScene'),
     import('../scenes/GameScene'),
     import('../scenes/GameOverScene'),
     import('../scenes/WorldScene'),
@@ -40,6 +42,7 @@ export async function createGameRunner(
     scenes: [
       BootScene,
       StartScene,
+      CreditsScene,
       GameScene,
       GameOverScene,
       WorldScene,
