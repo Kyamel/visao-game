@@ -48,7 +48,7 @@ export class CreditsScene extends Phaser.Scene {
 		]);
 
 		cursorY = this.addLinkLine(left, cursorY + uiPx(4), {
-			label: 'Canal no Youtube',
+			label: 'youtube.com/@Royaltyfreetube',
 			url: 'https://www.youtube.com/watch?v=qYVkEUOJmms'
 		});
 

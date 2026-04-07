@@ -203,6 +203,7 @@ export class ReplayScene extends Phaser.Scene {
 
   private renderFrame(frame: EngineFrame, handleEvents = true) {
     this.worldScene?.setFrame(frame);
+    this.updateMusicForFrame(frame);
 
     if (handleEvents) {
       for (const ev of frame.events) {
@@ -233,6 +234,7 @@ export class ReplayScene extends Phaser.Scene {
 
   private showReplayEnd() {
     this.sound.get('bgm')?.stop();
+    this.sound.get(AudioKey.BossBgm)?.stop();
     this.stopKamikazeCharge();
     if (this.scene.isActive('pause')) this.scene.stop('pause');
     if (this.scene.isActive('hud')) this.scene.stop('hud');
@@ -374,11 +376,14 @@ export class ReplayScene extends Phaser.Scene {
     this.hudScene?.setPaused(paused);
     this.worldScene?.setPaused(paused);
     const bgm = this.sound.get('bgm');
+    const bossBgm = this.sound.get(AudioKey.BossBgm);
     if (paused) {
       if (bgm?.isPlaying) bgm.pause();
+      if (bossBgm?.isPlaying) bossBgm.pause();
       this.tickAccumulator = 0;
     } else {
-      if (bgm && !bgm.isPlaying) bgm.resume();
+      if (bossBgm?.isPaused) bossBgm.resume();
+      else if (bgm?.isPaused) bgm.resume();
       if (this.scene.isActive('pause')) this.scene.stop('pause');
     }
   }
@@ -420,8 +425,10 @@ export class ReplayScene extends Phaser.Scene {
     this.worldScene?.setPaused(this.isPaused);
 
     const bgm = this.sound.get('bgm');
+    const bossBgm = this.sound.get(AudioKey.BossBgm);
     if (this.isPaused) {
       if (bgm?.isPlaying) bgm.pause();
+      if (bossBgm?.isPlaying) bossBgm.pause();
       this.scene.launch('pause', {
         getFlags: () => ({
           showCollisionDebug: this.showCollisionDebug,
@@ -457,7 +464,8 @@ export class ReplayScene extends Phaser.Scene {
       });
       this.scene.bringToTop('pause');
     } else {
-      if (bgm && !bgm.isPlaying) bgm.resume();
+      if (bossBgm?.isPaused) bossBgm.resume();
+      else if (bgm?.isPaused) bgm.resume();
       if (this.scene.isActive('pause')) {
         this.scene.stop('pause');
       }
@@ -589,6 +597,7 @@ export class ReplayScene extends Phaser.Scene {
   }
 
   private playMusic() {
+    this.stopBossMusic();
     if (!this.sound.get('bgm')) {
       this.sound.add('bgm', { loop: true, volume: this.musicVolume });
     }
@@ -599,12 +608,60 @@ export class ReplayScene extends Phaser.Scene {
     if (bgm && !bgm.isPlaying) bgm.play();
   }
 
+  private updateMusicForFrame(frame: EngineFrame) {
+    const bgm = this.sound.get<
+      Phaser.Sound.HTML5AudioSound | Phaser.Sound.WebAudioSound | Phaser.Sound.NoAudioSound
+    >(AudioKey.Bgm);
+    const bossBgm = this.sound.get<
+      Phaser.Sound.HTML5AudioSound | Phaser.Sound.WebAudioSound | Phaser.Sound.NoAudioSound
+    >(AudioKey.BossBgm);
+
+    if (frame.blackHole?.active) {
+      const nextVolume = this.musicVolume * (1 - Math.min(1, Math.max(0, frame.blackHole.progress)));
+      if (bgm) {
+        bgm.volume = nextVolume;
+        if (!bgm.isPlaying) bgm.play();
+      }
+      if (bossBgm?.isPlaying) bossBgm.volume = 0;
+      return;
+    }
+
+    if (frame.blackHole?.complete || frame.backgroundTheme === 'boss') {
+      if (bgm?.isPlaying) bgm.stop();
+      if (!bossBgm) {
+        this.sound.add(AudioKey.BossBgm, { loop: true, volume: this.musicVolume });
+      }
+      const currentBossBgm = this.sound.get<
+        Phaser.Sound.HTML5AudioSound | Phaser.Sound.WebAudioSound | Phaser.Sound.NoAudioSound
+      >(AudioKey.BossBgm);
+      if (currentBossBgm) {
+        currentBossBgm.volume = this.musicVolume;
+        if (!currentBossBgm.isPlaying) currentBossBgm.play();
+      }
+      return;
+    }
+
+    if (bgm) bgm.volume = this.musicVolume;
+    if (bossBgm?.isPlaying) bossBgm.stop();
+  }
+
+  private stopBossMusic() {
+    const bossBgm = this.sound.get<
+      Phaser.Sound.HTML5AudioSound | Phaser.Sound.WebAudioSound | Phaser.Sound.NoAudioSound
+    >(AudioKey.BossBgm);
+    if (bossBgm?.isPlaying) bossBgm.stop();
+  }
+
   private setMusicVolume(value: number) {
     this.musicVolume = clamp01(value);
     const bgm = this.sound.get<
       Phaser.Sound.HTML5AudioSound | Phaser.Sound.WebAudioSound | Phaser.Sound.NoAudioSound
     >('bgm');
     if (bgm) bgm.volume = this.musicVolume;
+    const bossBgm = this.sound.get<
+      Phaser.Sound.HTML5AudioSound | Phaser.Sound.WebAudioSound | Phaser.Sound.NoAudioSound
+    >(AudioKey.BossBgm);
+    if (bossBgm) bossBgm.volume = this.musicVolume;
     writePersistedNumber(LS_MUSIC_VOL_KEY, this.musicVolume);
   }
 
