@@ -10,7 +10,7 @@
   import { COURSE_LABELS } from '$lib/constants';
   import { fetchAuthSession } from '$lib/client/auth';
   import type { AuthPlayer, PlayerProfile, PaginatedRuns } from '$lib/types';
-import { formatScore, formatDate } from '$lib/client/format';
+import { formatScore } from '$lib/client/format';
 
   let authPlayer = $state<AuthPlayer | null>(null);
   let profile = $state<PlayerProfile | null>(null);
@@ -89,7 +89,7 @@ import { formatScore, formatDate } from '$lib/client/format';
 <PageSection>
   <SectionHeading
     eyebrow="Minha conta"
-    title="Seu perfil autenticado"
+    title="Seu perfil"
     description="Seu nome único, seu histórico de partidas e sua posição nos placares autenticados."
   />
 
