@@ -1,7 +1,6 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import { goto } from '$app/navigation';
-  import { resolve } from '$app/paths';
   import Container from './Container.svelte';
   import { logout } from '$lib/client/auth';
   import { authState } from '$lib/client/auth-state.svelte';
@@ -127,7 +126,7 @@
   }
 
   .logo-text {
-    font-family: 'AquireBold', 'Aquire', sans-serif;
+    font-family: 'Aquire';
     font-weight: 900;
     letter-spacing: 0.08em;
     text-transform: uppercase;
