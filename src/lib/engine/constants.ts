@@ -13,4 +13,4 @@ export {
     ENGINE_VERSION,
     PLAYER_START_X,
     PLAYER_START_Y
-} from './current-constants';
+} from './v-1.0.0/constants';

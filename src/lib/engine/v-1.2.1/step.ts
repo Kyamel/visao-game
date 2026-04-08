@@ -39,10 +39,7 @@ import {
 	ENEMY_FAST_BULLET_CHANCE_M_SCALE,
 	ENEMY_FAST_BULLET_CHANCE_MAX,
 	ENEMY_FAST_BULLET_WARNING_TICKS,
-  GHOST_PROB_BASE,
-  GHOST_PROB_M_SCALE,
-  GHOST_PROB_MAX,
-  GHOST_HP,
+	GHOST_HP,
 	GHOST_POINTS,
 	GHOST_ORBIT_RADIUS,
 	GHOST_ORBIT_SPEED,
@@ -110,6 +107,17 @@ import {
 	ENEMY_SPEED_BASE,
 	ENEMY_SPEED_M_SCALE,
 	ENEMY_SPEED_MAX,
+	FIGHTER_RETURN_SCORE,
+	FIGHTER_RETURN_TRIGGER_OFFSET,
+	FIGHTER_RETURN_BEHIND_OFFSET,
+	FIGHTER_RETURN_SIDE_OFFSET,
+	FIGHTER_RETURN_EXIT_SIDE_OFFSET,
+	FIGHTER_RETURN_ASCEND_TOP_Y,
+	FIGHTER_RETURN_WAYPOINT_RADIUS,
+	FIGHTER_RETURN_TURN_BLEND,
+	FIGHTER_RETURN_MIN_SPEED,
+	FIGHTER_RETURN_MAX_SPEED,
+	FIGHTER_RETURN_OFFSCREEN_Y,
 	ENEMY_DRIFT_MAX,
 	ASTEROID_PROB_BASE,
 	ASTEROID_PROB_M_SCALE,
@@ -132,8 +140,6 @@ import {
 	BOSS_FIRE_CD_SEC_SCALE,
 	BLACK_HOLE_DURATION_TICKS,
 	BLACK_HOLE_TRIGGER_SCORE,
-	SPECIAL_ENEMY_SPAWN_CHANCE_MULT,
-	SPECIAL_ENEMY_MAX_SPAWN_CHANCE,
 	MAX_SPECIAL_ENEMIES_BEFORE_SCENE_SWAP,
 	MAX_DESTROYER_BEFORE_SCENE_SWAP,
 	GHOST_R,
@@ -160,6 +166,7 @@ import {
 import { rngFloat, rngInt, rngBool } from './rng';
 import {
 	getCommonDifficultyMultiplier,
+	getGhostSpawnChance,
 	getGlobalDifficultyMultiplier,
 	getKamikazeDifficultyMultiplier,
 	getRailgunDifficultyMultiplier,
@@ -329,6 +336,12 @@ function lineThroughWorld(
 	return { x1: a.x, y1: a.y, x2: b.x, y2: b.y };
 }
 
+function clampMagnitude(vx: number, vy: number, minSpeed: number, maxSpeed: number): number {
+	const speed = Math.hypot(vx, vy);
+	if (speed === 0) return minSpeed;
+	return clamp(speed, minSpeed, maxSpeed);
+}
+
 function enemyRadius(kind: EnemyKind): number {
 	if (kind === EnemyKind.Boss) return BOSS_R;
 	if (kind === EnemyKind.Ghost) return GHOST_R;
@@ -443,6 +456,74 @@ function stepPlayerFire(world: WorldState, events: EngineEvent[]): void {
 
 	world.player.lastShotTick = world.tick;
 	events.push({ kind: EngineEventKind.Shot, source: 'player' });
+}
+
+function stepFighterReturn(enemy: EnemyState, world: WorldState): boolean {
+	if (enemy.kind !== EnemyKind.Fighter || world.score < FIGHTER_RETURN_SCORE) {
+		return false;
+	}
+
+	if (!enemy.fighterReturning && enemy.y >= world.player.y + FIGHTER_RETURN_TRIGGER_OFFSET) {
+		enemy.fighterReturning = true;
+		enemy.fighterReturnSide = enemy.x <= world.player.x ? -1 : 1;
+		enemy.fighterReturnPhase = 'loop';
+	}
+
+	if (!enemy.fighterReturning) return false;
+
+	const side = enemy.fighterReturnSide ?? (enemy.x <= world.player.x ? -1 : 1);
+	enemy.fighterReturnSide = side;
+	const phase = enemy.fighterReturnPhase ?? 'loop';
+
+	let targetX = enemy.x;
+	let targetY = enemy.y;
+
+	if (phase === 'loop') {
+		targetX = clamp(
+			world.player.x - side * FIGHTER_RETURN_EXIT_SIDE_OFFSET,
+			FIGHTER_R,
+			WORLD_W - FIGHTER_R
+		);
+		targetY = clamp(
+			world.player.y + FIGHTER_RETURN_BEHIND_OFFSET,
+			world.player.y + 24,
+			WORLD_H - FIGHTER_R - 16
+		);
+	} else {
+		targetX = clamp(
+			world.player.x + side * FIGHTER_RETURN_SIDE_OFFSET,
+			FIGHTER_R,
+			WORLD_W - FIGHTER_R
+		);
+		targetY = FIGHTER_RETURN_ASCEND_TOP_Y;
+	}
+
+	const dx = targetX - enemy.x;
+	const dy = targetY - enemy.y;
+	const dist = Math.hypot(dx, dy);
+
+	if (dist > 0) {
+		const minSpeed = FIGHTER_RETURN_MIN_SPEED / TICK_RATE;
+		const maxSpeed = FIGHTER_RETURN_MAX_SPEED / TICK_RATE;
+		const speed = clampMagnitude(enemy.vx, enemy.vy, minSpeed, maxSpeed);
+		const desiredVx = (dx / dist) * speed;
+		const desiredVy = (dy / dist) * speed;
+		enemy.vx += (desiredVx - enemy.vx) * FIGHTER_RETURN_TURN_BLEND;
+		enemy.vy += (desiredVy - enemy.vy) * FIGHTER_RETURN_TURN_BLEND;
+	}
+
+	enemy.x += enemy.vx;
+	enemy.y += enemy.vy;
+
+	if (phase === 'loop' && dist <= FIGHTER_RETURN_WAYPOINT_RADIUS) {
+		enemy.fighterReturnPhase = 'ascend';
+	} else if (phase === 'ascend' && enemy.y <= FIGHTER_RETURN_ASCEND_TOP_Y) {
+		enemy.fighterReturning = false;
+		enemy.fighterReturnPhase = undefined;
+		enemy.vy = Math.abs(enemy.vy);
+	}
+
+	return true;
 }
 
 function stepMoveEntities(world: WorldState): void {
@@ -572,6 +653,8 @@ function stepMoveEntities(world: WorldState): void {
 
 			e.x += e.vx;
 			e.y += e.vy;
+		} else if (stepFighterReturn(e, world)) {
+			continue;
 		} else {
 			e.x += e.vx;
 			e.y += e.vy;
@@ -968,27 +1051,27 @@ function stepEnemySpawn(world: WorldState): void {
 		ASTEROID_PROB_MAX,
 		ASTEROID_PROB_BASE + mCommon * ASTEROID_PROB_M_SCALE
 	);
-	const canSpawnSpecialBeforeSwap =
-		world.score >= BLACK_HOLE_TRIGGER_SCORE ||
-		world.specialEnemiesSpawnedBeforeSwap < MAX_SPECIAL_ENEMIES_BEFORE_SCENE_SWAP;
-	const specialChanceRaw =
-		(GHOST_PROB_BASE + mCommon * GHOST_PROB_M_SCALE) * SPECIAL_ENEMY_SPAWN_CHANCE_MULT;
-	const specialChance = canSpawnSpecialBeforeSwap
-		? Math.min(GHOST_PROB_MAX, SPECIAL_ENEMY_MAX_SPAWN_CHANCE, specialChanceRaw)
-		: 0;
 	const goldenChance = Math.min(
 		GOLDEN_ASTEROID_PROB_MAX,
 		GOLDEN_ASTEROID_PROB_BASE + mCommon * GOLDEN_ASTEROID_PROB_M_SCALE
 	);
+	const canSpawnSpecialBeforeSwap =
+		world.score >= BLACK_HOLE_TRIGGER_SCORE ||
+		world.specialEnemiesSpawnedBeforeSwap < MAX_SPECIAL_ENEMIES_BEFORE_SCENE_SWAP;
+	const ghostChance = canSpawnSpecialBeforeSwap ? getGhostSpawnChance(world.score) : 0;
 
 	const roll = rngFloat(world.rng);
 	let kind: EnemyKind = EnemyKind.Fighter;
 	if (roll < goldenChance) {
 		kind = EnemyKind.GoldenAsteroid;
-	} else if (roll < goldenChance + specialChance) {
-		kind = EnemyKind.Ghost;
-	} else if (roll < goldenChance + specialChance + asteroidChance) {
+	} else if (roll < goldenChance + asteroidChance) {
 		kind = EnemyKind.Asteroid;
+	} else {
+		const regularPool = Math.max(1e-6, 1 - goldenChance - asteroidChance);
+		const regularRoll = (roll - goldenChance - asteroidChance) / regularPool;
+		if (regularRoll < ghostChance) {
+			kind = EnemyKind.Ghost;
+		}
 	}
 
 	if (kind === EnemyKind.Ghost && world.score < BLACK_HOLE_TRIGGER_SCORE) {
@@ -1027,7 +1110,7 @@ function stepEnemySpawn(world: WorldState): void {
 		points,
 		fireCdTicks,
 		lastShotTick: 0,
-    chasePlayer: kind === EnemyKind.Ghost ? false : undefined
+		chasePlayer: kind === EnemyKind.Ghost ? false : undefined
 	});
 
 	if (kind === EnemyKind.GoldenAsteroid) {
@@ -1286,8 +1369,12 @@ function stepCleanupOffscreen(world: WorldState): void {
 	let w = 0;
 	for (let i = 0; i < world.enemies.length; i++) {
 		const e = world.enemies[i];
+		const offscreenY =
+			e.kind === EnemyKind.Fighter && e.fighterReturning
+				? FIGHTER_RETURN_OFFSCREEN_Y
+				: ENEMY_OFFSCREEN_Y;
 		if (
-			e.y <= ENEMY_OFFSCREEN_Y &&
+			e.y <= offscreenY &&
 			e.x >= -ENEMY_OFFSCREEN_X &&
 			e.x <= WORLD_W + ENEMY_OFFSCREEN_X
 		) {

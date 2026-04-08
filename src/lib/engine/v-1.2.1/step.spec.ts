@@ -128,4 +128,55 @@ describe('engine v1.0.1 asteroid gravity', () => {
 		expect(world.enemyBullets).toHaveLength(3);
 		expect(world.enemyBullets.every((bullet) => bullet.orbitAsteroidId === 10)).toBe(true);
 	});
+
+	it('makes fighters loop behind the player and then climb back to the top', () => {
+		const world = createInitialWorld('8a91d4c2');
+
+		world.score = 120_000;
+		world.player.x = 360;
+		world.player.y = 1_000;
+		world.player.lastShotTick = 10_000;
+		world.nextSpawnTick = Number.MAX_SAFE_INTEGER;
+		world.nextBossScore = Number.MAX_SAFE_INTEGER;
+		world.nextKamikazeTick = Number.MAX_SAFE_INTEGER;
+		world.nextRailgunTick = Number.MAX_SAFE_INTEGER;
+		world.backgroundTheme = 'boss';
+		world.blackHolePhase = 'done';
+		world.enemies = [
+			{
+				id: 1,
+				kind: EnemyKind.Fighter,
+				x: 120,
+				y: world.player.y + 140,
+				vx: 0,
+				vy: 6,
+				hp: 1,
+				maxHp: 1,
+				points: 80,
+				fireCdTicks: 9_999,
+				lastShotTick: 0
+			}
+		];
+
+		let sawReturnFlag = false;
+		let sawAscendPhase = false;
+		let climbedAbovePlayer = false;
+		let resetToDive = false;
+
+		for (let i = 0; i < 600; i++) {
+			step(world, 0);
+			const fighter = world.enemies.find((enemy) => enemy.id === 1);
+			if (!fighter) break;
+			sawReturnFlag ||= fighter.fighterReturning === true;
+			sawAscendPhase ||= fighter.fighterReturnPhase === 'ascend';
+			climbedAbovePlayer ||= fighter.y < world.player.y;
+			resetToDive ||= fighter.fighterReturning !== true && fighter.vy > 0;
+			if (resetToDive) break;
+		}
+
+		expect(sawReturnFlag).toBe(true);
+		expect(sawAscendPhase).toBe(true);
+		expect(climbedAbovePlayer).toBe(true);
+		expect(resetToDive).toBe(true);
+	});
 });

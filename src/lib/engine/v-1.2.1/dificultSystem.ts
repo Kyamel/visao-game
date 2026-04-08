@@ -10,7 +10,12 @@
  * registry constant — no scattered if/else required.
  */
 
-import { TICK_RATE } from './constants';
+import {
+	TICK_RATE,
+	GHOST_PROB_BASE,
+	GHOST_PROB_M_SCALE,
+	GHOST_PROB_MAX
+} from './constants';
 import { EnemyKind, PowerUpKind } from './types';
 
 // Constantes de dificuldade
@@ -20,6 +25,7 @@ const COMMON_SCORE_SCALE        = 5000;
 const COMMON_EXP                = 1.4;
 const COMMON_PLATEAU_START      = 10000; // freeze a partir de 10k — fase de apresentação de kamikaze/railgun
 const COMMON_PLATEAU_END        = 50000; // retoma escala depois de 50k
+const COMMON_POST_PLATEAU_GAIN  = 0.35;  // entre 50k e 100k a curva cresce mais devagar
 
 // Dificuldade global (tempo)
 const GLOBAL_TIME_SCALE         = 120;   // denominador — crescimento lento antes de 5 min
@@ -54,7 +60,7 @@ type ScoreCurve = {
 	minScore: number;
 	scale: number;
 	exp: number;
-	plateau?: { relStart: number; relEnd: number };
+	plateau?: { relStart: number; relEnd: number; tailGain?: number };
 	cap?: number; // multiplicador máximo (opcional)
 };
 
@@ -79,11 +85,14 @@ type TimeCurve = {
 
 // Matemática interna
 
-function applyPlateau(x: number, plateau?: { relStart: number; relEnd: number }): number {
+function applyPlateau(
+	x: number,
+	plateau?: { relStart: number; relEnd: number; tailGain?: number }
+): number {
 	if (!plateau) return x;
 	const head = Math.min(x, plateau.relStart);
 	const tail = Math.max(0, x - plateau.relEnd);
-	return head + tail;
+	return head + tail * (plateau.tailGain ?? 1);
 }
 
 function evalScoreCurve(score: number, curve: ScoreCurve): number {
@@ -121,7 +130,11 @@ const COMMON_ENEMY_CURVE: ScoreCurve = {
 	minScore: 0,
 	scale: COMMON_SCORE_SCALE,
 	exp: COMMON_EXP,
-	plateau: { relStart: COMMON_PLATEAU_START, relEnd: COMMON_PLATEAU_END }
+	plateau: {
+		relStart: COMMON_PLATEAU_START,
+		relEnd: COMMON_PLATEAU_END,
+		tailGain: COMMON_POST_PLATEAU_GAIN
+	}
 };
 
 /**
@@ -174,6 +187,15 @@ const POWERUP_MIN_SCORE: Record<PowerUpKind, number> = {
 export function getCommonDifficultyMultiplier(score: number): number {
 	// minScore=0, então nunca retorna 0 — garante baseline 1
 	return evalScoreCurve(score, COMMON_ENEMY_CURVE) || 1;
+}
+
+/**
+ * Chance de um spawn regular virar Ghost em vez de Fighter.
+ * Asteroids e Golden Asteroids continuam em ramos separados.
+ */
+export function getGhostSpawnChance(score: number): number {
+	const m = getCommonDifficultyMultiplier(score);
+	return Math.min(GHOST_PROB_MAX, GHOST_PROB_BASE + Math.max(0, m - 1) * GHOST_PROB_M_SCALE);
 }
 
 /** Multiplicador global baseado em tempo (score passivo, pacing geral). */

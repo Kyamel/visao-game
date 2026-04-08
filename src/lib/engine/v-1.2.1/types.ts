@@ -67,6 +67,9 @@ export type EnemyState = {
 	lastShotTick: number;
 	fastShotTick?: number; // tick scheduled for a fast-bullet shot
 	chasePlayer?: boolean; // Ghost only — if true, chases the player; if false, moves in a straight line. Set at spawn.
+	fighterReturning?: boolean; // Fighter only — when true, is in the loop/ascend cycle.
+	fighterReturnPhase?: 'loop' | 'ascend'; // Fighter only — current phase of the return cycle.
+	fighterReturnSide?: -1 | 1; // Fighter only — side offset used while returning.
 };
 
 export type BulletState = {
