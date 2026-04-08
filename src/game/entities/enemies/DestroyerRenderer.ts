@@ -1,3 +1,4 @@
+import type Phaser from 'phaser';
 import type { EngineFrame } from '$lib/engine/types';
 import { EnemyKind } from '$lib/engine/types';
 import { BaseEnemyRenderer } from './BaseEnemyRenderer';
@@ -8,7 +9,7 @@ type EnemyFrame = EngineFrame['enemies'][number];
 export class DestroyerRenderer extends BaseEnemyRenderer {
   protected kind = EnemyKind.Destroyer;
   protected depth = 9;
-  protected scale = 1.6;
+  protected scale = 2.6;
 
   protected getTexture(_: EnemyFrame, tick: number): string {
     const frameIndex = Math.floor(tick / 4) % 10;

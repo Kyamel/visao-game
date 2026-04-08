@@ -9,7 +9,6 @@ export type PauseSceneFlags = {
   sfxVolume: number;
   debugInvincible: boolean;
   debugRunInvalid: boolean;
-  debugScore: number;
 };
 
 export type PauseSceneData = {
@@ -20,7 +19,6 @@ export type PauseSceneData = {
   onToggleDebugInvincible?: () => void;
   onSetMusicVolume?: (value: number) => void;
   onSetSfxVolume?: (value: number) => void;
-  onSetDebugScore?: (value: number) => void;
 };
 
 export class PauseScene extends Phaser.Scene {
@@ -47,16 +45,6 @@ export class PauseScene extends Phaser.Scene {
     width: number;
     setValue: (value: number, notify?: boolean) => void;
   };
-  private debugScoreSlider?: {
-    label: Phaser.GameObjects.Text;
-    track: Phaser.GameObjects.Rectangle;
-    fill: Phaser.GameObjects.Rectangle;
-    knob: Phaser.GameObjects.Arc;
-    leftX: number;
-    width: number;
-    setValue: (value: number, notify?: boolean) => void;
-  };
-  private debugScoreObjects: Phaser.GameObjects.GameObject[] = [];
   private activeSlider: ((pointer: Phaser.Input.Pointer) => void) | null = null;
 
   constructor() {
@@ -147,8 +135,7 @@ export class PauseScene extends Phaser.Scene {
       y: number,
       label: string,
       getValue: () => number,
-      onChange: (value: number) => void,
-      formatLabel?: (value: number) => string
+      onChange: (value: number) => void
     ) => {
       const w = uiPx(220);
       const h = uiPx(10);
@@ -187,18 +174,15 @@ export class PauseScene extends Phaser.Scene {
         .setDepth(44)
         .setInteractive({ useHandCursor: true });
 
-      const defaultFormat = (v: number) => `${label}: ${Math.round(v * 100)}%`;
-      const fmt = formatLabel ?? defaultFormat;
-
       const setValue = (next: number, notify = true) => {
         const clamped = Phaser.Math.Clamp(next, 0, 1);
         fill.width = w * clamped;
         knob.x = leftX + w * clamped;
-        labelText.setText(fmt(clamped));
+        labelText.setText(`${label}: ${Math.round(clamped * 100)}%`);
         if (notify) onChange(clamped);
       };
 
-      labelText.setText(fmt(value));
+      labelText.setText(`${label}: ${Math.round(value * 100)}%`);
 
       const updateFromPointer = (pointer: Phaser.Input.Pointer) => {
         const t = (pointer.x - leftX) / w;
@@ -272,25 +256,6 @@ export class PauseScene extends Phaser.Scene {
         .setDepth(42);
     }
 
-    // Score slider — só aparece quando debug invencível está ativo
-    const DEBUG_SCORE_MAX = 300_000;
-    const flags = this.getFlags();
-    this.debugScoreObjects = [];
-    if (flags.debugInvincible && this.sceneData.onSetDebugScore) {
-      const scoreSliderY = (debugNote ? debugNote.y + uiPx(40) : btnStartY + btnStep * 3);
-      const scoreSlider = makeSlider(
-        scoreSliderY,
-        'Score',
-        () => flags.debugScore / DEBUG_SCORE_MAX,
-        (t) => {
-          this.sceneData.onSetDebugScore?.(Math.round(t * DEBUG_SCORE_MAX));
-        },
-        (t) => `Score: ${Math.round(t * DEBUG_SCORE_MAX).toLocaleString('pt-BR')}`
-      );
-      this.debugScoreSlider = scoreSlider;
-      this.debugScoreObjects.push(scoreSlider.label, scoreSlider.track, scoreSlider.fill, scoreSlider.knob);
-    }
-
     this.musicSlider = musicSlider;
     this.sfxSlider = sfxSlider;
     this.pauseHitboxLabel = hitboxBtn.btnLabel;
@@ -321,8 +286,7 @@ export class PauseScene extends Phaser.Scene {
         ...(debugBtn
           ? [debugBtn.btnBg, debugBtn.btnLabel, debugBtn.btnZone]
           : []),
-        ...(debugNote ? [debugNote] : []),
-        ...this.debugScoreObjects
+        ...(debugNote ? [debugNote] : [])
       ])
       .setDepth(40);
   }
@@ -354,8 +318,7 @@ export class PauseScene extends Phaser.Scene {
       musicVolume: 0.22,
       sfxVolume: 1,
       debugInvincible: false,
-      debugRunInvalid: false,
-      debugScore: 0
+      debugRunInvalid: false
     };
   }
 

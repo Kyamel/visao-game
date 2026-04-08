@@ -66,7 +66,6 @@ export class GameScene extends Phaser.Scene {
   private sfxVolume = 1;
   private debugInvincible = false;
   private debugRunInvalid = false;
-  private lastScore = 0;
 
   // Input
   private cursors!: Phaser.Types.Input.Keyboard.CursorKeys;
@@ -394,8 +393,7 @@ export class GameScene extends Phaser.Scene {
           musicVolume: this.musicVolume,
           sfxVolume: this.sfxVolume,
           debugInvincible: this.debugInvincible,
-          debugRunInvalid: this.debugRunInvalid,
-          debugScore: this.lastScore
+          debugRunInvalid: this.debugRunInvalid
         }),
         onTogglePause: () => this.togglePause(),
         onToggleCollision: () => {
@@ -423,9 +421,6 @@ export class GameScene extends Phaser.Scene {
         onSetSfxVolume: (value: number) => {
           this.setSfxVolume(value);
           this.getPauseScene()?.refreshLabels();
-        },
-        onSetDebugScore: (value: number) => {
-          this.session?.setDebugScore?.(value);
         }
       });
       this.scene.bringToTop('pause');
@@ -478,7 +473,6 @@ export class GameScene extends Phaser.Scene {
 
   // Rendering
   private renderFrame(frame: EngineFrame) {
-    this.lastScore = frame.score;
     this.worldScene?.setFrame(frame);
     this.updateMusicForFrame(frame);
     this.updateGhostSonar(frame);

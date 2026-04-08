@@ -57,10 +57,6 @@ export function createEngineSession(ctx: RunContext): EngineSession {
 
 		setDebugInvincible(enabled: boolean): void {
 			world.debugInvincible = enabled;
-		},
-
-		setDebugScore(score: number): void {
-			world.score = score;
 		}
 	};
 }

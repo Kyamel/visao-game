@@ -3,7 +3,14 @@ import { STARFIELD_SPEED, GAME_HEIGHT, GAME_WIDTH } from '../config';
 import { EnemyKind } from '$lib/engine/types';
 import type { EngineFrame } from '$lib/engine/types';
 import {
-  KAMIKAZE_WARNING_MARGIN
+  ASTEROID_R,
+  BOSS_R,
+  EBULLET_R,
+  KAMIKAZE_R,
+  KAMIKAZE_WARNING_MARGIN,
+  PLAYER_R,
+  FIGHTER_R,
+  POWERUP_R
 } from '$lib/engine/constants';
 import { TextureKey } from '../enums';
 import { BulletRenderer } from '../entities/BulletRenderer';
@@ -377,20 +384,26 @@ export class WorldScene extends Phaser.Scene {
       g.strokeCircle(x, y, r);
     };
 
-    const r = frame.radii;
-    draw(frame.player.x, frame.player.y, r?.player ?? 26, 0x33ff77);
+    const enemyR = (kind: EnemyKind) => {
+      if (kind === EnemyKind.Boss) return BOSS_R;
+      if (kind === EnemyKind.Kamikaze) return KAMIKAZE_R;
+      if (kind === EnemyKind.Asteroid) return ASTEROID_R;
+      return FIGHTER_R;
+    };
+
+    draw(frame.player.x, frame.player.y, PLAYER_R, 0x33ff77);
 
     for (const b of frame.playerBullets) {
-      draw(b.x, b.y, r?.bullet ?? 6, 0x8ed0ff, 0.6);
+      draw(b.x, b.y, EBULLET_R, 0x8ed0ff, 0.6);
     }
     for (const b of frame.enemyBullets) {
-      draw(b.x, b.y, r?.bullet ?? 6, 0xff7a7a, 0.6);
+      draw(b.x, b.y, EBULLET_R, 0xff7a7a, 0.6);
     }
     for (const p of frame.powerUps) {
-      draw(p.x, p.y, r?.powerUp ?? 16, 0xffe28a, 0.6);
+      draw(p.x, p.y, POWERUP_R, 0xffe28a, 0.6);
     }
     for (const e of frame.enemies) {
-      draw(e.x, e.y, e.hitRadius ?? 16, 0xff9af2, 0.7);
+      draw(e.x, e.y, enemyR(e.kind), 0xff9af2, 0.7);
     }
   }
 }

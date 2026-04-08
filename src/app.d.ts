@@ -10,7 +10,6 @@ declare global {
 		interface Platform {
 			env: Env & {
 				D1: D1Database;
-				APP_BASE_URL?: string;
 				RESEND_API_KEY?: string;
 				RESEND_FROM_EMAIL?: string;
 			};
