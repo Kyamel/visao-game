@@ -1,6 +1,6 @@
 export * from '../v-1.0.0/constants';
 
-// ── Destroyer ─���────────────────────────���───────────────────���───────────────
+// Destroyer 
 
 import { FEEL_SCALE, TICK_RATE, WORLD_W } from '../v-1.0.0/constants';
 

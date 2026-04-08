@@ -104,6 +104,7 @@ export type EngineFrame = {
 		vy: number;
 		hp: number;
 		maxHp: number;
+		hitRadius?: number;
 		warning?: boolean;
 	}>;
 	playerBullets: Array<{ id: number; x: number; y: number; vx: number; vy: number }>;
@@ -124,6 +125,12 @@ export type EngineFrame = {
 	endReason: EngineEndReason;
 	/** Ghosts acumulados no HUD (0–2). Ausente em engines antigas. */
 	ghostKillCount?: number;
+	/** Raios de colisão emitidos pela engine - evita que o renderer importe constantes. */
+	radii?: {
+		player: number;
+		bullet: number;
+		powerUp: number;
+	};
 };
 
 /**

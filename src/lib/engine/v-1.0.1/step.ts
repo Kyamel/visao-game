@@ -1245,6 +1245,7 @@ function buildFrame(world: WorldState, scratch: StepScratch): EngineFrame {
 	frame.kamikazeWarning = world.kamikazeWarning ? { ...world.kamikazeWarning } : null;
 	frame.events = events;
 	frame.endReason = world.endReason;
+	frame.radii = { player: PLAYER_R, bullet: EBULLET_R, powerUp: POWERUP_R };
 
 	const player = frame.player;
 	player.x = world.player.x;
@@ -1288,6 +1289,7 @@ function buildFrame(world: WorldState, scratch: StepScratch): EngineFrame {
 		out.vy = e.vy;
 		out.hp = e.hp;
 		out.maxHp = e.maxHp;
+		out.hitRadius = enemyRadius(e.kind);
 		const warning =
 			e.fastShotTick !== undefined &&
 			world.tick >= e.fastShotTick - ENEMY_FAST_BULLET_WARNING_TICKS;

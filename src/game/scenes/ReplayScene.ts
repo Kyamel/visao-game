@@ -460,7 +460,8 @@ export class ReplayScene extends Phaser.Scene {
           musicVolume: this.musicVolume,
           sfxVolume: this.sfxVolume,
           debugInvincible: false,
-          debugRunInvalid: false
+          debugRunInvalid: false,
+          debugScore: 0
         }),
         onTogglePause: () => this.togglePause(),
         onToggleCollision: () => {
