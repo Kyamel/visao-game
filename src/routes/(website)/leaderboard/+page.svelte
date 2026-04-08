@@ -55,7 +55,7 @@
         rank: entry.rank,
         playerId: entry.playerId,
         playerName: entry.name,
-        course: entry.course,
+        course: COURSE_LABELS[entry.course as keyof typeof COURSE_LABELS] ?? entry.course,
         score: entry.score,
         verified: entry.verified,
         institutional: entry.institutional,
