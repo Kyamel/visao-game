@@ -192,7 +192,8 @@ function getScratch(world: WorldState): StepScratch {
 		nextBossScore: 0,
 		kamikazeWarning: null,
 		events,
-		endReason: EndReason.Running
+		endReason: EndReason.Running,
+		radii: { player: PLAYER_R, bullet: EBULLET_R, powerUp: POWERUP_R }
 	};
 
 	scratch = {
@@ -1245,6 +1246,7 @@ function buildFrame(world: WorldState, scratch: StepScratch): EngineFrame {
 	frame.kamikazeWarning = world.kamikazeWarning ? { ...world.kamikazeWarning } : null;
 	frame.events = events;
 	frame.endReason = world.endReason;
+	frame.radii = { player: PLAYER_R, bullet: EBULLET_R, powerUp: POWERUP_R };
 
 	const player = frame.player;
 	player.x = world.player.x;
@@ -1275,7 +1277,8 @@ function buildFrame(world: WorldState, scratch: StepScratch): EngineFrame {
 				vx: 0,
 				vy: 0,
 				hp: 0,
-				maxHp: 0
+				maxHp: 0,
+				hitRadius: FIGHTER_R
 			};
 			enemies[i] = out;
 		}
@@ -1288,6 +1291,7 @@ function buildFrame(world: WorldState, scratch: StepScratch): EngineFrame {
 		out.vy = e.vy;
 		out.hp = e.hp;
 		out.maxHp = e.maxHp;
+		out.hitRadius = enemyRadius(e.kind);
 		const warning =
 			e.fastShotTick !== undefined &&
 			world.tick >= e.fastShotTick - ENEMY_FAST_BULLET_WARNING_TICKS;

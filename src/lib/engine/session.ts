@@ -8,4 +8,5 @@ export type EngineSession = {
 	recordInput: (frame: InputFrame) => void;
 	getInputLog: () => InputFrame[];
 	setDebugInvincible: (enabled: boolean) => void;
+	setDebugScore?: (score: number) => void;
 };
