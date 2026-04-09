@@ -51,16 +51,24 @@ npm run db:node:migrate
 npm run start:node
 ```
 
+## Script de deploy Node
+
+Crie um arquivo real `ops/podman/.env.vps` a partir do exemplo e depois use:
+
+```bash
+npm run deploy:node
+```
+
 ## Subindo com Podman
 
-1. Copie `ops/podman/.env.vps.example` para um arquivo real de ambiente.
+1. Copie `ops/podman/.env.vps.example` para `ops/podman/.env.vps`.
 2. Ajuste `CADDY_SITE_ADDRESS` e, se quiser links absolutos canonicos nos emails, tambem `APP_BASE_URL`.
 3. Se for reaproveitar os dados do D1, coloque o dump SQL em `ops/podman/import/d1-export.sql`.
 4. Se for usar email, preencha as credenciais do Resend.
 5. Suba os containers:
 
 ```bash
-podman compose --env-file ops/podman/.env.vps.example -f ops/podman/compose.yml up -d --build
+npm run deploy:node
 ```
 
 ## Persistencia

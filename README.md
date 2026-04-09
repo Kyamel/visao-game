@@ -27,6 +27,12 @@ npm run build
 
 # build node/vps
 npm run build:node
+
+# deploy cloudflare
+npm run deploy
+
+# deploy node/vps
+npm run deploy:node
 ```
 
 O projeto usa uma unica flag de modo em runtime/build: `DEPLOY_TARGET=cloudflare|node|standalone`.
