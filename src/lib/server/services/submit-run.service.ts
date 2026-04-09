@@ -28,20 +28,15 @@ function buildRunContext(runId: string, seed: string, config: EngineConfig, engi
 
 /** Builds the HTTP response payload after a run has been validated. */
 async function buildSubmitResponse(db: Db, run: Run): Promise<SubmitRunResponse> {
-	const arcadeRank = await RankingRepository.getArcadeRankForRun(db, run.id, run.leaderboard_version);
+	const arcadeRank = await RankingRepository.getArcadeRankForRun(db, run.id);
 
 	if (run.identity_kind === 'authenticated' && run.account_id) {
-		const rankedRank = await RankingRepository.getRankForPlayer(
-			db,
-			run.account_id,
-			run.leaderboard_version
-		);
+		const rankedRank = await RankingRepository.getRankForPlayer(db, run.account_id);
 		const institutionalRank = await RankingRepository.getInstitutionalRankForPlayer(
 			db,
-			run.account_id,
-			run.leaderboard_version
+			run.account_id
 		);
-		const rankedEntries = await RankingRepository.getRankedEntries(db, run.leaderboard_version);
+		const rankedEntries = await RankingRepository.getRankedEntries(db);
 		const rankedEntry = rankedEntries.find((entry) => entry.playerId === run.account_id);
 
 		return {

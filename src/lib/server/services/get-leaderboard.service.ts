@@ -87,16 +87,12 @@ export async function getMyRankService(db: Db, runId: string): Promise<MyRankRes
 	return {
 		runId,
 		playerId: run.account_id ?? null,
-		arcadeRank: await RankingRepository.getArcadeRankForRun(db, runId, run.leaderboard_version),
+		arcadeRank: await RankingRepository.getArcadeRankForRun(db, runId),
 		rankedRank: run.account_id
-			? await RankingRepository.getRankForPlayer(db, run.account_id, run.leaderboard_version)
+			? await RankingRepository.getRankForPlayer(db, run.account_id)
 			: null,
 		institutionalRank: run.account_id
-			? await RankingRepository.getInstitutionalRankForPlayer(
-					db,
-					run.account_id,
-					run.leaderboard_version
-				)
+			? await RankingRepository.getInstitutionalRankForPlayer(db, run.account_id)
 			: null
 	};
 }
