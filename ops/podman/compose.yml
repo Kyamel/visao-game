@@ -1,0 +1,41 @@
+services:
+  app:
+    build:
+      context: ../..
+      dockerfile: Dockerfile
+    container_name: visao-game-app
+    environment:
+      NODE_ENV: production
+      DEPLOY_TARGET: node
+      HOST: 0.0.0.0
+      PORT: 3000
+      DATABASE_URL: file:/data/visao-game.db
+      APP_BASE_URL: ${APP_BASE_URL}
+      D1_DUMP_PATH: ${D1_DUMP_PATH:-}
+      RESEND_API_KEY: ${RESEND_API_KEY:-}
+      RESEND_FROM_EMAIL: ${RESEND_FROM_EMAIL:-}
+    volumes:
+      - visao-game-data:/data
+      - ./import:/import:ro
+    restart: unless-stopped
+
+  caddy:
+    image: docker.io/library/caddy:2.8-alpine
+    container_name: visao-game-caddy
+    depends_on:
+      - app
+    environment:
+      CADDY_SITE_ADDRESS: ${CADDY_SITE_ADDRESS:-:80}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    restart: unless-stopped
+
+volumes:
+  caddy_config:
+  caddy_data:
+  visao-game-data:

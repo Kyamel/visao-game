@@ -1,95 +1,50 @@
 # Overview
 
-## Objetivo e Contexto de Negocio
+## O que e este projeto
 
-| Dimensao               | Objetivo                                                            |
-| ---------------------- | ------------------------------------------------------------------- |
-| **Alcance**            | Exposicao massiva da marca Visao Junior no inicio do periodo letivo |
-| **Engajamento**        | Competicao saudavel entre alunos e cursos                           |
-| **Dados**              | Coletar nome e curso dos participantes                               |
-| **Employer Branding**  | Comunicar as areas da EJ (Web, Mobile, Sistemas) de forma ludica     |
-| **Recorrencia**        | Mecanica de high score que incentiva multiplas partidas              |
+O Visao Game e um shooter vertical mobile-first usado como experiencia gamificada da Visao Junior. O jogador entra no site, joga uma run, envia os inputs e o servidor revalida tudo de forma deterministica antes de publicar score, replay e ranking.
 
----
+## Stack atual
 
-## Stack Tecnologica
+| Camada | Tecnologia |
+| --- | --- |
+| Site e API | SvelteKit |
+| Runtime do jogo | Phaser 3 |
+| Simulacao | TypeScript puro em `src/lib/engine` |
+| ORM | Drizzle ORM |
+| Deploy principal | Cloudflare Workers + D1 |
+| Deploy alternativo | Node + SQLite/libsql + Caddy + Podman |
 
-| Camada                | Tecnologia         | Justificativa                                                   |
-| --------------------- | ------------------ | --------------------------------------------------------------- |
-| **Frontend / App**    | SvelteKit          | SSR + edge, boa DX e performance                               |
-| **Engine de Jogo**    | Phaser 3           | Renderer 2D estavel e leve                                      |
-| **Engine Deterministica** | TS puro (`src/lib/engine`) | Mesma simulacao no cliente e servidor                   |
-| **Backend / API**     | Cloudflare Workers | Serverless, baixa latencia, integrado ao D1                     |
-| **ORM**               | Drizzle ORM        | Type-safe e compativel com D1                                   |
-| **Banco de Dados**    | Cloudflare D1      | SQLite serverless                                               |
-| **Validacao**         | Zod                | Schemas para payloads                                           |
+## Superficies principais
 
----
+- `/play`: jogo online com run validada no servidor
+- `/leaderboard`: ranking publico
+- `/replay/:runId`: replay de run validada
+- `/me`, `/player/:playerId`, `/following`, `/followed`: perfil e camada social
+- `/login`, `/signup`, `/recover`, `/verify`, `/auth`: autenticacao, recuperacao e estado da conta
+- `/sessions`: mostra dispositivos e sessões ativas na conta 
+- `/game`: modo standalone/offline
 
-## O Jogo (Space Runner)
+## Modos competitivos
 
-- **Genero:** shooter 2D vertical (mobile-first)
-- **Loop principal:** sobreviver, destruir inimigos e enfrentar bosses
-- **Inputs:** teclado (desktop) e joystick virtual dinamico (mobile)
-- **Power-ups:** escudo, tiro duplo, score 2x
-- **Pontuacao:** pontos por inimigos + score passivo
-- **Boss:** aparece a cada threshold de score
-- **Fim da run:** morte (vidas = 0) ou timeout
+- `arcade`: placar aberto, incluindo runs anonimas e autenticadas
+- `ranked`: melhor run por conta autenticada
+- `institutional`: recorte autenticado para contas UFOP verificadas
 
----
+## Fluxo resumido da run
 
-## Leaderboard — Dois Modos
-
-| Modo           | Quem aparece                                     | Ranking por curso |
-| -------------- | ------------------------------------------------ | ----------------- |
-| **Geral**      | Todos os jogadores                               | ❌                |
-| **Verificado** | Apenas jogadores com `@ufop.edu.br` confirmado   | ✅                |
-
-- E-mail e **opcional**
-- Verificacao via magic link
-- Ranking por curso usa apenas jogadores verificados
-
----
-
-## Fluxo do Usuario
-
-```
-Recebe doce com QR Code
-        ↓
-Abre /play
-        ↓
-Start run (server gera seed + submitToken)
-        ↓
-Joga a run (engine deterministica no cliente)
-        ↓
-Game Over → overlay de envio de score
-        ↓
-POST /api/run/submit (inputs + info do jogador)
-        ↓
-Servidor reexecuta a run e valida
-        ↓
-Resposta com score oficial + rank
-        ↓
-Leaderboard / perfil / replay
+```text
+1. Cliente chama /api/run/start
+2. Servidor cria run com seed, config e versao da engine
+3. Cliente roda a engine localmente e grava inputs
+4. Cliente chama /api/run/submit
+5. Servidor re-simula a run com a mesma versao da engine
+6. Score oficial, replay e leaderboard passam a usar o resultado validado
 ```
 
----
+## Pasta importante
 
-## Modo Offline
-
-Existe um modo standalone (`/game`) que roda **sem servidor**:
-
-- score e recorde salvos no navegador
-- replays offline em `localStorage`
-- sem envio de score
-
----
-
-## Identidade Visual (alto nivel)
-
-| Elemento         | Direcao                                                        |
-| ---------------- | -------------------------------------------------------------- |
-| **Background**   | Dark, espacoso, atmosfera futurista                             |
-| **Cor primaria** | Verde Visao Junior                                             |
-| **Destaques**    | Neon suave e contraste alto                                    |
-| **HUD**          | Legivel em mobile, com infos de score, vidas, tempo e buffs     |
+- `src/lib/engine`: runtime deterministico versionado
+- `src/game`: renderer e cenas Phaser
+- `src/lib/server`: auth, banco, repositorios e servicos
+- `src/routes/api`: fronteira HTTP

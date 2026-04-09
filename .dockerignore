@@ -1,0 +1,14 @@
+.codex
+.git
+.github
+.idea
+.svelte-kit
+.vscode
+build
+coverage
+dump.sql
+node_modules
+playwright-report
+standalone-dist
+test-results
+db.sqlite

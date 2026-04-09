@@ -4,6 +4,12 @@
 - **Package Manager**: npm
 - **Add-ons**: prettier, eslint, vitest, playwright, tailwindcss, sveltekit-adapter, drizzle, mdsvex, paraglide, mcp
 
+## Contexto do repositorio
+
+- Antes de propor mudancas arquiteturais, de deploy, banco, auth, replay ou fluxo de jogo, consulte `docs/` como referencia contextual principal.
+- Trate `docs/README.md` como o mapa da documentacao e prefira seguir os arquivos apontados ali antes de assumir que comentarios antigos no codigo ainda refletem o estado atual.
+- Quando a implementacao e a documentacao divergirem, priorize o codigo real, mas sinalize a divergencia e, se estiver mexendo nessa area, atualize a documentacao relevante no mesmo trabalho.
+
 ---
 
 You are able to use the Svelte MCP server, where you have access to comprehensive Svelte 5 and SvelteKit documentation. Here's how to use the available tools effectively:
