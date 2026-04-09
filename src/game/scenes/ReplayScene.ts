@@ -548,7 +548,7 @@ export class ReplayScene extends Phaser.Scene {
         break;
 
       case EngineEventKind.PlayerHit:
-        this.sound.play(AudioKey.Hit, { volume: 0.5 * this.sfxVolume });
+        this.sound.play(AudioKey.Hit, { volume: 1.0 * this.sfxVolume });
         this.cameras.main.shake(90, 0.007);
         break;
 
