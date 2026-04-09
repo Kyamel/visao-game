@@ -277,7 +277,9 @@ export class PauseScene extends Phaser.Scene {
     const flags = this.getFlags();
     this.debugScoreObjects = [];
     if (flags.debugInvincible && this.sceneData.onSetDebugScore) {
-      const scoreSliderY = (debugNote ? debugNote.y + uiPx(40) : btnStartY + btnStep * 3);
+      const scoreSliderY = debugNote
+        ? debugNote.getBounds().bottom + uiPx(36)
+        : btnStartY + btnStep * 3;
       const scoreSlider = makeSlider(
         scoreSliderY,
         'Score',
