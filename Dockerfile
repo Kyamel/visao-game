@@ -33,10 +33,10 @@ COPY --from=build /app/drizzle ./drizzle
 COPY --from=build /app/scripts/import-d1-dump.mjs ./scripts/import-d1-dump.mjs
 COPY --from=build /app/scripts/migrate-node-db.mjs ./scripts/migrate-node-db.mjs
 COPY --from=build /app/scripts/node-db-utils.mjs ./scripts/node-db-utils.mjs
-COPY --from=build /app/ops/docker/entrypoint.sh ./ops/docker/entrypoint.sh
+COPY --from=build /app/ops/container/entrypoint.sh ./ops/container/entrypoint.sh
 
-RUN chmod +x ./ops/docker/entrypoint.sh && mkdir -p /data
+RUN chmod +x ./ops/container/entrypoint.sh && mkdir -p /data
 
 EXPOSE 3000
 
-CMD ["./ops/docker/entrypoint.sh"]
+CMD ["./ops/container/entrypoint.sh"]

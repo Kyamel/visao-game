@@ -9,7 +9,7 @@ import { AuthSessionRepository } from '$lib/server/repositories/auth-session-rep
 import { clearAuthSessionCookie, hashOpaqueToken, readAuthSessionToken } from '$lib/server/auth/session';
 
 const handleDb: Handle = async ({ event, resolve }) => {
-	if (building || process.env.STANDALONE_BUILD === '1') {
+	if (building || process.env.DEPLOY_TARGET === 'standalone') {
 		return resolve(event);
 	}
 	event.locals.db = await createDb(event.platform);

@@ -17,5 +17,6 @@ Esta pasta concentra a referencia atual do projeto. O objetivo aqui e manter pou
 
 - `README.md` na raiz do repo e a porta de entrada curta.
 - `docs/` e a fonte de verdade escrita para operacao e contexto.
+- O projeto usa uma unica flag de modo: `DEPLOY_TARGET=cloudflare|node|standalone`.
 - Quando uma area mudar de verdade, a doc correspondente deve mudar junto.
 - Se um assunto nao merecer um arquivo proprio, ele deve ser absorvido por um dos arquivos acima.

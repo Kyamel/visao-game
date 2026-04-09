@@ -29,6 +29,8 @@ npm run build
 npm run build:node
 ```
 
+O projeto usa uma unica flag de modo em runtime/build: `DEPLOY_TARGET=cloudflare|node|standalone`.
+
 ## Banco de dados
 
 ```bash
@@ -56,3 +58,4 @@ D1_DUMP_PATH=./dump.sql DATABASE_URL=file:./db.sqlite npm run db:node:import-d1
 
 - O `README` fica propositalmente curto; a referencia viva do projeto esta em `docs/`.
 - O historico da engine fica em `src/lib/engine/`, e a versao ativa e resolvida pelo registry.
+- `APP_BASE_URL` e opcional e serve so para links absolutos de email; nao e o `base_path` do SvelteKit.

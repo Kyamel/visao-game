@@ -27,6 +27,8 @@ npm run preview
 npm run deploy
 ```
 
+O modo padrao de build e `DEPLOY_TARGET=cloudflare`. Os outros modos existentes sao `node` e `standalone`.
+
 ## Migrations D1
 
 ```bash
@@ -59,6 +61,8 @@ APP_BASE_URL
 RESEND_API_KEY
 RESEND_FROM_EMAIL
 ```
+
+`APP_BASE_URL` nao e `base_path` do SvelteKit. Aqui ele so serve para montar links absolutos de email com um dominio canonico; se estiver ausente, o servidor usa `url.origin`.
 
 ## Observacoes
 

@@ -13,7 +13,7 @@ Este projeto continua pronto para Cloudflare Workers, mas agora tambem tem uma t
 ## Arquivos adicionados
 
 - `Dockerfile`
-- `ops/docker/entrypoint.sh`
+- `ops/container/entrypoint.sh`
 - `ops/podman/compose.yml`
 - `ops/podman/caddy/Caddyfile`
 - `ops/podman/.env.vps.example`
@@ -24,19 +24,21 @@ Este projeto continua pronto para Cloudflare Workers, mas agora tambem tem uma t
 
 ```text
 DATABASE_URL=file:/data/visao-game.db
-APP_BASE_URL=https://desafio.seudominio.com
 CADDY_SITE_ADDRESS=desafio.seudominio.com
+DEPLOY_TARGET=node
 ```
 
 ## Variaveis opcionais
 
 ```text
+APP_BASE_URL=https://desafio.seudominio.com
 D1_DUMP_PATH=/import/d1-export.sql
 RESEND_API_KEY=
 RESEND_FROM_EMAIL=
-SKIP_DB_MIGRATIONS=0
 FORCE_D1_IMPORT=0
 ```
+
+`APP_BASE_URL` nao controla `base_path` do SvelteKit. Aqui ele serve apenas para gerar links absolutos de email com o dominio canonico quando isso for desejado. Se ele nao estiver definido, o app cai para a origem da requisicao.
 
 Se `RESEND_API_KEY` e `RESEND_FROM_EMAIL` nao forem definidos, os fluxos que exigem email vao falhar em producao.
 
@@ -52,7 +54,7 @@ npm run start:node
 ## Subindo com Podman
 
 1. Copie `ops/podman/.env.vps.example` para um arquivo real de ambiente.
-2. Ajuste `APP_BASE_URL` e `CADDY_SITE_ADDRESS`.
+2. Ajuste `CADDY_SITE_ADDRESS` e, se quiser links absolutos canonicos nos emails, tambem `APP_BASE_URL`.
 3. Se for reaproveitar os dados do D1, coloque o dump SQL em `ops/podman/import/d1-export.sql`.
 4. Se for usar email, preencha as credenciais do Resend.
 5. Suba os containers:
@@ -73,3 +75,4 @@ O banco fica no volume `visao-game-data`, montado em `/data` no container da apl
 - A pasta `drizzle/` foi consolidada em uma baseline `0001_current_schema.sql`, baseada no schema final atual do banco remoto.
 - Essa `0001` e idempotente com `IF NOT EXISTS`, entao ela pode ser aplicada em banco novo e tambem em um D1 remoto que ja tenha passado pelas migrations antigas.
 - No Node, quando um dump do D1 e importado, o script inicializa o ledger `__drizzle_migrations` apontando para essa mesma baseline `0001`, e as proximas migrations seguem a partir dela.
+- O container sempre roda importacao opcional de dump e depois `db:node:migrate`; nao existe bypass de migration na configuracao normal.

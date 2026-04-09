@@ -2,9 +2,9 @@ import { mdsvex } from 'mdsvex';
 import adapterCloudflare from '@sveltejs/adapter-cloudflare';
 import adapterStatic from '@sveltejs/adapter-static';
 
-const isStandalone = process.env.STANDALONE_BUILD === '1';
 const deployTarget = process.env.DEPLOY_TARGET ?? 'cloudflare';
-const isNodeDeploy = !isStandalone && deployTarget === 'node';
+const isStandalone = deployTarget === 'standalone';
+const isNodeDeploy = deployTarget === 'node';
 
 async function resolveAdapter() {
 	if (isStandalone) {
