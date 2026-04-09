@@ -48,11 +48,8 @@ You can preview the production build with `npm run preview`.
 
 > To deploy your app, you may need to install an [adapter](https://svelte.dev/docs/kit/adapters) for your target environment.
 
-## Paraglide Issue
-
-// @ts-ignore - Cloudflare Request type mismatch
-
 ## Deploy
+
 ```sh
 npm run build
 npx wrangler d1 migrations apply visao-game-db --remote
@@ -64,7 +61,7 @@ npx wrangler deploy
 ```sh
 npm run engine:list
 npm run engine:use -- 1.0.0
-npm run engine:use abre um prompt interativo
+npm run engine:use  // interactive prompt
 ```
 
 ## Dump Deploy DB
