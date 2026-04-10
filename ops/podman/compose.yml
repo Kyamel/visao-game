@@ -9,6 +9,8 @@ services:
       DEPLOY_TARGET: node
       HOST: 0.0.0.0
       PORT: 3000
+      ADDRESS_HEADER: ${ADDRESS_HEADER:-x-forwarded-for}
+      XFF_DEPTH: ${XFF_DEPTH:-1}
       DATABASE_URL: file:/data/visao-game.db
       APP_BASE_URL: ${APP_BASE_URL}
       D1_DUMP_PATH: ${D1_DUMP_PATH:-}

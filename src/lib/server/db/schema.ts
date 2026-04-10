@@ -162,6 +162,25 @@ export const failedLoginAttempts = sqliteTable(
 	})
 );
 
+export const rateLimitAttempts = sqliteTable(
+	'rate_limit_attempts',
+	{
+		id: text('id')
+			.primaryKey()
+			.$defaultFn(() => crypto.randomUUID()),
+		namespace: text('namespace').notNull(),
+		key_hash: text('key_hash').notNull(),
+		attempted_at: text('attempted_at').notNull().$defaultFn(nowIso)
+	},
+	(table) => ({
+		namespaceKeyHashAttemptedAtIndex: index('rate_limit_attempts_namespace_key_hash_attempted_at_index').on(
+			table.namespace,
+			table.key_hash,
+			table.attempted_at
+		)
+	})
+);
+
 export const runs = sqliteTable(
 	'runs',
 	{

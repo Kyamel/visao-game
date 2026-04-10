@@ -1,4 +1,14 @@
 {$CADDY_SITE_ADDRESS: :80} {
 	encode zstd gzip
+
+	header {
+		X-Frame-Options DENY
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-XSS-Protection "0"
+		-Server
+	}
+
 	reverse_proxy app:3000
 }

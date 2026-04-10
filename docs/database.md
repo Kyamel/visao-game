@@ -20,6 +20,7 @@ O deploy principal usa `Cloudflare D1`. O deploy Node usa `SQLite/libsql`. Os do
 | `account_follows` | social |
 | `account_kill_stats` | estatisticas acumuladas |
 | `failed_login_attempts` | rate limit de login |
+| `rate_limit_attempts` | rate limit persistido por namespace e chave hash, como cadastro por IP hash |
 
 ## Relacoes
 

@@ -10,6 +10,7 @@ import {
 } from '$lib/server/auth/session';
 import { hashDeviceFingerprint, describeDevice } from '$lib/server/auth/login-device';
 import { hashIp } from '$lib/server/antiabuse/fingerprint';
+import { checkIpRateLimit } from '$lib/server/antiabuse/ip-rate-limiter';
 import { sendVerificationEmail } from '$lib/server/email/resend';
 import { runD1Transaction } from '$lib/server/db/client';
 import {
@@ -35,6 +36,13 @@ const registerSchema = z.object({
 
 export async function POST({ request, locals, cookies, getClientAddress, platform, url }) {
 	try {
+		const clientIp = getClientAddress();
+		const ipHash = await hashIp(clientIp);
+
+		if (!(await checkIpRateLimit(locals.db, 'register', ipHash, 20, 60 * 60 * 1000))) {
+			throw error(429, 'Muitas tentativas de registro. Tente novamente mais tarde.');
+		}
+
 		const runtimeEnv = getRuntimeEnv(platform);
 		const apiKey = runtimeEnv.RESEND_API_KEY;
 		const from = runtimeEnv.RESEND_FROM_EMAIL;
@@ -61,7 +69,6 @@ export async function POST({ request, locals, cookies, getClientAddress, platfor
 		const sessionToken = generateOpaqueToken();
 		const sessionTokenHash = await hashOpaqueToken(sessionToken);
 		const sessionExpiry = createSessionExpiryDate();
-		const ipHash = await hashIp(getClientAddress());
 		const userAgent = request.headers.get('user-agent') ?? undefined;
 		const verificationToken = generateOpaqueToken();
 		const verificationTokenHash = await hashOpaqueToken(verificationToken);

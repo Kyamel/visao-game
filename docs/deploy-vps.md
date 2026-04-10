@@ -9,6 +9,7 @@ Este projeto continua pronto para Cloudflare Workers, mas agora tambem tem uma t
 - O app continua com SQLite, mas agora em um arquivo persistido em volume
 - Emails continuam funcionando, mas fora do Worker nao existe `waitUntil`; no Node o envio roda como tarefa async normal
 - O proxy reverso passa a ser o Caddy, que pode servir so em `:80` ou emitir TLS automatico se voce apontar um dominio valido
+- Para `getClientAddress()` refletir o IP real do usuario atras do proxy, o modo Node precisa receber `ADDRESS_HEADER` corretamente
 
 ## Arquivos adicionados
 
@@ -26,6 +27,8 @@ Este projeto continua pronto para Cloudflare Workers, mas agora tambem tem uma t
 DATABASE_URL=file:/data/visao-game.db
 CADDY_SITE_ADDRESS=desafio.seudominio.com
 DEPLOY_TARGET=node
+ADDRESS_HEADER=x-forwarded-for
+XFF_DEPTH=1
 ```
 
 ## Variaveis opcionais
@@ -41,6 +44,10 @@ FORCE_D1_IMPORT=0
 `APP_BASE_URL` nao controla `base_path` do SvelteKit. Aqui ele serve apenas para gerar links absolutos de email com o dominio canonico quando isso for desejado. Se ele nao estiver definido, o app cai para a origem da requisicao.
 
 Se `RESEND_API_KEY` e `RESEND_FROM_EMAIL` nao forem definidos, os fluxos que exigem email vao falhar em producao.
+
+Se a VPS estiver exposta diretamente com Caddy na frente, use `ADDRESS_HEADER=x-forwarded-for` e `XFF_DEPTH=1`.
+
+Se a VPS estiver atras do proxy da Cloudflare, prefira `ADDRESS_HEADER=cf-connecting-ip` para que rate limits e auditoria usem o IP real do cliente em vez do IP da borda.
 
 ## Build local no modo VPS
 
