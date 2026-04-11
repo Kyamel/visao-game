@@ -2,12 +2,12 @@
   import type { Snippet } from 'svelte';
 
   let { variant = 'default', children }: {
-    variant?: 'default' | 'verified';
+    variant?: 'default' | 'verified' | 'pending';
     children: Snippet;
   } = $props();
 </script>
 
-<span class="chip" class:chip--verified={variant === 'verified'}>
+<span class="chip" class:chip--verified={variant === 'verified'} class:chip--pending={variant === 'pending'}>
   {@render children()}
 </span>
 
@@ -26,5 +26,10 @@
   .chip--verified {
     background: var(--color-brand-light);
     color: var(--color-brand-dark);
+  }
+
+  .chip--pending {
+    background: color-mix(in srgb, var(--color-warning, #f59e0b) 16%, white);
+    color: #8a5a00;
   }
 </style>

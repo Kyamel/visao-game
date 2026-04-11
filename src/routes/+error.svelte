@@ -1,5 +1,4 @@
 <script lang="ts">
-  import './layout.css';
   import '$lib/styles.css';
   import PageSection from '$lib/components/layout/PageSection.svelte';
   import SectionHeading from '$lib/components/layout/SectionHeading.svelte';

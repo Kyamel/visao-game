@@ -1,10 +1,11 @@
 import type { Db } from '$lib/server/db/client';
 import { runs, runInputChunks } from '$lib/server/db/schema';
 import type { InferSelectModel } from 'drizzle-orm';
-import { and, asc, desc, eq, gte, isNotNull, isNull } from 'drizzle-orm';
+import { and, asc, desc, eq, gte, inArray, isNotNull, isNull, lt, or, sql } from 'drizzle-orm';
 import type { InputFrame } from '$lib/engine/types';
 
 export type Run = InferSelectModel<typeof runs>;
+export type PendingRunStatus = 'queued' | 'processing';
 
 export type CreateRunData = {
 	seed: string;
@@ -34,6 +35,18 @@ export type SubmitRunData = {
 	kill_stats_json?: string | null;
 };
 
+export type QueueRunData = {
+	account_id?: string | null;
+	identity_kind: 'anonymous' | 'authenticated';
+	leaderboard_name: string;
+	leaderboard_course: string;
+	client_score: number;
+	client_duration_ms: number;
+	end_reason: string;
+	final_tick: number;
+	input_count: number;
+};
+
 export const RunRepository = {
 	async findById(db: Db, id: string): Promise<Run | null> {
 		const rows = await db.select().from(runs).where(eq(runs.id, id)).limit(1);
@@ -45,14 +58,60 @@ export const RunRepository = {
 		return rows[0];
 	},
 
+	async enqueueForValidationIfPending(db: Db, id: string, data: QueueRunData): Promise<Run | null> {
+		const now = new Date().toISOString();
+		const rows = await db
+			.update(runs)
+			.set({
+				status: 'queued',
+				submitted_at: now,
+				validation_started_at: null,
+				finished_at: null,
+				validation_error: null,
+				account_id: data.account_id ?? null,
+				identity_kind: data.identity_kind,
+				leaderboard_name: data.leaderboard_name,
+				leaderboard_course: data.leaderboard_course,
+				client_score: data.client_score,
+				client_duration_ms: data.client_duration_ms,
+				end_reason: data.end_reason,
+				final_tick: data.final_tick,
+				input_count: data.input_count
+			})
+			.where(and(eq(runs.id, id), isNull(runs.submitted_at)))
+			.returning();
+		return rows[0] ?? null;
+	},
+
+	async claimForValidation(db: Db, id: string, staleBeforeIso: string): Promise<Run | null> {
+		const now = new Date().toISOString();
+		const rows = await db
+			.update(runs)
+			.set({
+				status: 'processing',
+				validation_started_at: now
+			})
+			.where(
+				and(
+					eq(runs.id, id),
+					or(
+						eq(runs.status, 'queued'),
+						and(eq(runs.status, 'processing'), lt(runs.validation_started_at, staleBeforeIso))
+					)
+				)
+			)
+			.returning();
+		return rows[0] ?? null;
+	},
+
 	async finalizeValidatedIfPending(db: Db, id: string, data: SubmitRunData): Promise<Run | null> {
 		const now = new Date().toISOString();
 		const rows = await db
 			.update(runs)
 			.set({
 				status: 'validated',
-				submitted_at: now,
 				finished_at: now,
+				validation_error: null,
 				account_id: data.account_id ?? null,
 				identity_kind: data.identity_kind,
 				leaderboard_name: data.leaderboard_name,
@@ -67,7 +126,21 @@ export const RunRepository = {
 				input_count: data.input_count,
 				kill_stats_json: data.kill_stats_json ?? null
 			})
-			.where(and(eq(runs.id, id), isNull(runs.submitted_at)))
+			.where(and(eq(runs.id, id), inArray(runs.status, ['queued', 'processing'])))
+			.returning();
+		return rows[0] ?? null;
+	},
+
+	async markRejectedIfAwaitingValidation(db: Db, id: string, reason: string): Promise<Run | null> {
+		const now = new Date().toISOString();
+		const rows = await db
+			.update(runs)
+			.set({
+				status: 'rejected',
+				validation_error: reason,
+				finished_at: now
+			})
+			.where(and(eq(runs.id, id), inArray(runs.status, ['queued', 'processing'])))
 			.returning();
 		return rows[0] ?? null;
 	},
@@ -100,6 +173,10 @@ export const RunRepository = {
 		);
 	},
 
+	async countPendingValidation(db: Db): Promise<number> {
+		return db.$count(runs, inArray(runs.status, ['queued', 'processing']));
+	},
+
 	async findByPlayerId(db: Db, playerId: string, limit = 50, offset = 0): Promise<Run[]> {
 		return db
 			.select()
@@ -110,8 +187,27 @@ export const RunRepository = {
 			.offset(offset);
 	},
 
+	async findVisibleByPlayerId(db: Db, playerId: string, limit = 50, offset = 0): Promise<Run[]> {
+		return db
+			.select()
+			.from(runs)
+			.where(
+				and(eq(runs.account_id, playerId), inArray(runs.status, ['validated', 'queued', 'processing']))
+			)
+			.orderBy(desc(sql<string>`coalesce(${runs.finished_at}, ${runs.submitted_at}, ${runs.started_at})`))
+			.limit(limit)
+			.offset(offset);
+	},
+
 	async countByPlayerId(db: Db, playerId: string): Promise<number> {
 		return db.$count(runs, and(eq(runs.account_id, playerId), eq(runs.status, 'validated')));
+	},
+
+	async countVisibleByPlayerId(db: Db, playerId: string): Promise<number> {
+		return db.$count(
+			runs,
+			and(eq(runs.account_id, playerId), inArray(runs.status, ['validated', 'queued', 'processing']))
+		);
 	},
 
 	async getPlayerStats(db: Db, playerId: string): Promise<{ avgScore: number; totalTicks: number; playCount: number }> {
@@ -149,5 +245,27 @@ export const RunRepository = {
 			.where(eq(runs.status, 'validated'))
 			.orderBy(desc(runs.leaderboard_version));
 		return Array.from(new Set(rows.map((row) => row.leaderboard_version)));
+	},
+
+	async findPendingByPlayerId(
+		db: Db,
+		playerId: string,
+		leaderboardVersion?: string,
+		limit = 10
+	): Promise<Run[]> {
+		const where = [
+			eq(runs.account_id, playerId),
+			inArray(runs.status, ['queued', 'processing'])
+		];
+		if (leaderboardVersion) {
+			where.push(eq(runs.leaderboard_version, leaderboardVersion));
+		}
+
+		return db
+			.select()
+			.from(runs)
+			.where(and(...where))
+			.orderBy(desc(runs.submitted_at), desc(runs.started_at))
+			.limit(limit);
 	}
 };

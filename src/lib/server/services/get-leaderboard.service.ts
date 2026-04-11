@@ -26,7 +26,8 @@ export async function getLeaderboardService(
 	mode: LeaderboardMode,
 	page = 1,
 	version?: string | null,
-	course?: string | null
+	course?: string | null,
+	currentPlayerId?: string | null
 ): Promise<LeaderboardResponse> {
 	const leaderboardVersion = resolveLeaderboardVersion(version);
 	const leaderboardFilter = leaderboardVersion ?? undefined;
@@ -53,6 +54,10 @@ export async function getLeaderboardService(
 			throw error(400, 'Invalid leaderboard mode.');
 	}
 
+	const pendingRuns = currentPlayerId
+		? await RunRepository.findPendingByPlayerId(db, currentPlayerId, leaderboardFilter)
+		: [];
+
 	return {
 		mode,
 		version: leaderboardVersion,
@@ -68,7 +73,22 @@ export async function getLeaderboardService(
 			runId: entry.runId,
 			engineVersion: entry.engineVersion,
 			leaderboardVersion: entry.leaderboardVersion,
-			leaderboardKind: entry.identityKind
+			leaderboardKind: entry.identityKind,
+			validationStatus: entry.validationStatus
+		})),
+		pendingEntries: pendingRuns.map((run) => ({
+			rank: null,
+			playerId: run.account_id ?? null,
+			name: run.leaderboard_name ?? (run.identity_kind === 'authenticated' ? 'Conta' : 'Anonimo'),
+			course: run.leaderboard_course ?? 'nenhum',
+			score: run.client_score ?? 0,
+			verified: false,
+			institutional: false,
+			runId: run.id,
+			engineVersion: run.engine_version,
+			leaderboardVersion: run.leaderboard_version,
+			leaderboardKind: run.identity_kind as 'anonymous' | 'authenticated',
+			validationStatus: run.status === 'processing' ? 'processing' : 'queued'
 		})),
 		total: entries.length,
 		page,
@@ -87,16 +107,10 @@ export async function getMyRankService(db: Db, runId: string): Promise<MyRankRes
 	return {
 		runId,
 		playerId: run.account_id ?? null,
-		arcadeRank: await RankingRepository.getArcadeRankForRun(db, runId, run.leaderboard_version),
-		rankedRank: run.account_id
-			? await RankingRepository.getRankForPlayer(db, run.account_id, run.leaderboard_version)
-			: null,
+		arcadeRank: await RankingRepository.getArcadeRankForRun(db, runId),
+		rankedRank: run.account_id ? await RankingRepository.getRankForPlayer(db, run.account_id) : null,
 		institutionalRank: run.account_id
-			? await RankingRepository.getInstitutionalRankForPlayer(
-					db,
-					run.account_id,
-					run.leaderboard_version
-				)
+			? await RankingRepository.getInstitutionalRankForPlayer(db, run.account_id)
 			: null
 	};
 }

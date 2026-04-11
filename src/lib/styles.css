@@ -1,3 +1,8 @@
+@import '$lib/tokens.css';
+@import 'tailwindcss';
+@plugin '@tailwindcss/forms';
+@plugin '@tailwindcss/typography';
+
 @font-face {
   font-family: 'Aquire';
   src: url('/fonts/AquireRegular.ttf') format('opentype');

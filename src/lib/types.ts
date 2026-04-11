@@ -1,10 +1,11 @@
 import type { Course } from './constants';
+import type { RunValidationStatus } from './server/dto/run.dto';
 
 export type LeaderboardMode = 'arcade' | 'ranked' | 'institutional';
 export type LeaderboardKind = 'anonymous' | 'authenticated';
 
 export interface LeaderboardEntry {
-	rank: number;
+	rank: number | null;
 	playerId: string | null;
 	name: string;
 	course: Course;
@@ -15,6 +16,7 @@ export interface LeaderboardEntry {
 	engineVersion: string;
 	leaderboardVersion: string;
 	leaderboardKind: LeaderboardKind;
+	validationStatus: RunValidationStatus;
 }
 
 export interface LeaderboardResponse {
@@ -22,6 +24,7 @@ export interface LeaderboardResponse {
 	version: string | null;
 	availableVersions: string[];
 	entries: LeaderboardEntry[];
+	pendingEntries: LeaderboardEntry[];
 	total: number;
 	page: number;
 	perPage: number;
@@ -68,6 +71,7 @@ export interface RunHistoryEntry {
 	engineVersion: string;
 	leaderboardVersion: string;
 	leaderboardKind: LeaderboardKind;
+	validationStatus: RunValidationStatus;
 }
 
 export interface PaginatedRuns {
@@ -87,7 +91,7 @@ export interface FollowerEntry extends LeaderboardEntry {
 }
 
 export interface TableRow {
-	rank: number;
+	rank: number | null;
 	playerId: string | null;
 	playerName: string;
 	course: string;
@@ -98,4 +102,5 @@ export interface TableRow {
 	engineVersion: string;
 	leaderboardVersion: string;
 	leaderboardKind: LeaderboardKind;
+	validationStatus: RunValidationStatus;
 }

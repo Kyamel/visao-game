@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { onMount } from 'svelte';
+  import { onDestroy, onMount } from 'svelte';
   import Button from '$lib/components/ui/Button.svelte';
   import { COURSE_LABELS } from '$lib/constants';
   import { fetchAuthSession } from '$lib/client/auth';
@@ -47,8 +47,12 @@
   let saveError = $state('');
   let isSaving = $state(false);
   let submitResult = $state<SubmitRunResponse['result'] | null>(null);
+  let statusPollTimer: ReturnType<typeof setTimeout> | null = null;
 
   let isInvalidRun = $derived(data.invalidRun === true);
+  let isPendingValidation = $derived(
+    submitResult?.validationStatus === 'queued' || submitResult?.validationStatus === 'processing'
+  );
 
   function ghostBonusCount(): number {
     return data.ghostBonusCount ?? Math.floor((data.ghostBonus ?? 0) / 10000);
@@ -80,6 +84,48 @@
         authLoading = false;
       });
   });
+
+  onDestroy(() => {
+    if (statusPollTimer) {
+      clearTimeout(statusPollTimer);
+      statusPollTimer = null;
+    }
+  });
+
+  function queueStatusLabel(status: 'queued' | 'processing' | 'validated' | undefined) {
+    if (status === 'processing') return 'Validando sua partida...';
+    return 'Sua partida entrou na fila de validação.';
+  }
+
+  function scheduleStatusPoll(runId: string, delayMs = 2200) {
+    if (statusPollTimer) {
+      clearTimeout(statusPollTimer);
+    }
+
+    statusPollTimer = setTimeout(() => {
+      void refreshRunStatus(runId);
+    }, delayMs);
+  }
+
+  async function refreshRunStatus(runId: string) {
+    try {
+      const response = await fetch(`/api/run/${runId}/status`);
+      const result = await response.json() as SubmitRunResponse;
+
+      if (!response.ok || !result.success || !result.result) {
+        saveError = result.reason ?? 'Score não aceito pelo servidor.';
+        return;
+      }
+
+      submitResult = result.result;
+      if (submitResult.validationStatus !== 'validated') {
+        scheduleStatusPoll(runId, 2500);
+      }
+    } catch (error) {
+      console.warn('Não foi possível consultar o status da validação.', error);
+      scheduleStatusPoll(runId, 4000);
+    }
+  }
 
   async function handleSubmit(playerOverride: AuthPlayer | null = authPlayer) {
     formError = '';
@@ -116,7 +162,7 @@
         }
       });
 
-      if (!result.success || !result.validated || !result.result) {
+      if (!result.success || !result.result) {
         saveError = 'Score não aceito pelo servidor.';
         return;
       }
@@ -124,6 +170,9 @@
       submitResult = result.result;
       if (result.result.playerId) {
         localStorage.setItem('vj_player_id', result.result.playerId);
+      }
+      if (result.result.validationStatus !== 'validated') {
+        scheduleStatusPoll(result.result.runId);
       }
     } catch (error) {
       saveError = error instanceof Error ? error.message : 'Falha inesperada ao salvar.';
@@ -161,11 +210,11 @@
     <p class="eyebrow">Fim da run</p>
     <div class="score-row">
       <div class="score">{formatScore(data.score)}</div>
-      {#if submitResult}
+      {#if submitResult?.validationStatus === 'validated'}
         <ShareButton runId={data.runId} score={data.score} iconOnly direction="down" shareText={shareText} />
       {/if}
     </div>
-    {#if submitResult}
+    {#if submitResult?.validationStatus === 'validated'}
       <div class="share-copy">{shareText}</div>
     {/if}
     <p class="meta">Pontos · {data.duration}s</p>
@@ -249,33 +298,52 @@
       </div>
     {:else}
       <div class="result-section">
-        <div class="result-badges">
-          <div class="rank">
-            {submitResult.arcadeRank ? `#${submitResult.arcadeRank}` : '—'}
-          </div>
-          <p class="rank-label">Posicao no arcade</p>
-        </div>
-
-        {#if submitResult.leaderboardKind === 'authenticated'}
+        {#if isPendingValidation}
           <div class="summary-card">
+            <p><strong>{queueStatusLabel(submitResult.validationStatus)}</strong></p>
             <p>
-              Melhor rankeado:
-              <strong>{submitResult.bestRankedScore?.toLocaleString('pt-BR') ?? '—'}</strong>
+              Score enviado:
+              <strong>{formatScore(submitResult.score)}</strong>
             </p>
-            <p>
-              Posicao rankeada:
-              <strong>{submitResult.rankedRank ? `#${submitResult.rankedRank}` : '—'}</strong>
-            </p>
-            <p>
-              Posicao institucional:
-              <strong>{submitResult.institutionalRank ? `#${submitResult.institutionalRank}` : '—'}</strong>
-            </p>
-            {#if !submitResult.verified}
-              <p class="meta-copy">
-                Confirme seu email na sua conta para liberar o selo institucional quando aplicável.
+            {#if submitResult.queueDepth > 0}
+              <p>
+                Na sua frente:
+                <strong>{submitResult.queueDepth}</strong>
               </p>
             {/if}
+            <p class="meta-copy">
+              O leaderboard e o histórico vão mostrar esta run com o ícone de pendente até a validação terminar.
+            </p>
           </div>
+        {:else}
+          <div class="result-badges">
+            <div class="rank">
+              {submitResult.arcadeRank ? `#${submitResult.arcadeRank}` : '—'}
+            </div>
+            <p class="rank-label">Posicao no arcade</p>
+          </div>
+
+          {#if submitResult.leaderboardKind === 'authenticated'}
+            <div class="summary-card">
+              <p>
+                Melhor rankeado:
+                <strong>{submitResult.bestRankedScore?.toLocaleString('pt-BR') ?? '—'}</strong>
+              </p>
+              <p>
+                Posicao rankeada:
+                <strong>{submitResult.rankedRank ? `#${submitResult.rankedRank}` : '—'}</strong>
+              </p>
+              <p>
+                Posicao institucional:
+                <strong>{submitResult.institutionalRank ? `#${submitResult.institutionalRank}` : '—'}</strong>
+              </p>
+              {#if !submitResult.verified}
+                <p class="meta-copy">
+                  Confirme seu email na sua conta para liberar o selo institucional quando aplicável.
+                </p>
+              {/if}
+            </div>
+          {/if}
         {/if}
 
         <div class="actions">

@@ -32,6 +32,17 @@ import { formatScore, formatDate } from '$lib/client/format';
 
   const effectivePerPage = $derived(runs?.perPage ?? perPage);
   const totalPages = $derived(runs ? Math.ceil(runs.total / effectivePerPage) : 1);
+
+  function statusVariant(run: PaginatedRuns['runs'][number]) {
+    if (run.validationStatus !== 'validated') return 'pending';
+    return run.leaderboardKind === 'authenticated' ? 'verified' : 'default';
+  }
+
+  function statusLabel(run: PaginatedRuns['runs'][number]) {
+    if (run.validationStatus === 'processing') return 'Validando';
+    if (run.validationStatus === 'queued') return 'Na fila';
+    return run.leaderboardKind === 'authenticated' ? 'Conta' : 'Anonima';
+  }
 </script>
 
 {#if loading}
@@ -63,15 +74,27 @@ import { formatScore, formatDate } from '$lib/client/format';
             <td><strong>{formatScore(run.score)}</strong></td>
             <td class="muted">{fmtDuration(run.durationSecs)}</td>
             <td>
-              <StatusChip variant={run.leaderboardKind === 'authenticated' ? 'verified' : 'default'}>
-                {run.leaderboardKind === 'authenticated' ? 'Conta' : 'Anonima'}
+              <StatusChip variant={statusVariant(run)}>
+                {statusLabel(run)}
               </StatusChip>
             </td>
             <td class="muted sm">{run.endReason}</td>
             <td class="muted sm">{run.leaderboardVersion}</td>
             <td class="muted sm">{fmtDate(run.finishedAt)}</td>
-            <td><a href="/replay/{run.id}" class="replay-link" title="Ver replay">▶</a></td>
-            <td><ShareButton runId={run.id} score={run.score} iconOnly /></td>
+            <td>
+              {#if run.validationStatus === 'validated'}
+                <a href="/replay/{run.id}" class="replay-link" title="Ver replay">▶</a>
+              {:else}
+                <span class="muted sm">—</span>
+              {/if}
+            </td>
+            <td>
+              {#if run.validationStatus === 'validated'}
+                <ShareButton runId={run.id} score={run.score} iconOnly />
+              {:else}
+                <span class="muted sm">—</span>
+              {/if}
+            </td>
           </tr>
         {/each}
       </tbody>

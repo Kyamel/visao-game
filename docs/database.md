@@ -1,176 +1,26 @@
 # Database
 
-## Objetivo do modelo
+## Banco principal
 
-O banco agora separa explicitamente quatro responsabilidades:
-
-- identidade da conta
-- autenticacao e sessao
-- verificacao de email
-- historico competitivo de runs
-
-Essa separacao evita o acoplamento antigo onde "player", "perfil", "email" e
-"run" ficavam misturados no mesmo conceito.
-
----
+O deploy principal usa `Cloudflare D1`. O deploy Node usa `SQLite/libsql`. Os dois agora compartilham a mesma pasta de migrations: `drizzle/`.
 
 ## Tabelas principais
 
-### `accounts`
-
-Representa a identidade canonica de uma conta autenticada.
-
-Campos principais:
-
-- `id`
-- `username`
-- `username_lower`
-- `course`
-- `created_at`
-- `updated_at`
-
-Regras:
-
-- `username_lower` e unico
-- nome de conta autenticada e globalmente unico
-- curso pertence ao conjunto de cursos permitidos pelo produto
-
-### `account_credentials`
-
-Credencial de senha da conta.
-
-Campos principais:
-
-- `account_id`
-- `password_hash`
-- `created_at`
-- `updated_at`
-
-Observacao:
-
-- hoje o sistema suporta um hash de senha por conta
-- se no futuro houver login social, a tabela continua valida e pode coexistir
-
-### `account_emails`
-
-Emails associados a uma conta.
-
-Campos principais:
-
-- `id`
-- `account_id`
-- `email`
-- `email_normalized`
-- `is_primary`
-- `is_verified`
-- `verified_at`
-
-Regras:
-
-- `email_normalized` e unico
-- o email principal e a fonte de verdade para verificacao e badge institucional
-
-### `auth_sessions`
-
-Sessoes persistidas no servidor.
-
-Campos principais:
-
-- `id`
-- `account_id`
-- `token_hash`
-- `expires_at`
-- `ip_hash`
-- `user_agent`
-- `last_seen_at`
-
-Regras:
-
-- o navegador recebe apenas o token opaco
-- o servidor persiste somente o hash do token
-- o cookie `vj_auth_session` e `HttpOnly`
-
-### `email_verification_tokens`
-
-Tokens de verificacao de email enviados via Resend.
-
-Campos principais:
-
-- `id`
-- `account_email_id`
-- `token_hash`
-- `expires_at`
-- `used_at`
-
-Regras:
-
-- invalida tokens antigos do mesmo email antes de emitir um novo
-- persiste apenas hash do token, nao o token cru
-
-### `runs`
-
-Fonte de verdade do historico competitivo.
-
-Campos principais:
-
-- `id`
-- `account_id` nullable
-- `status`
-- `identity_kind`
-- `leaderboard_name`
-- `leaderboard_course`
-- `leaderboard_version`
-- `seed`
-- `engine_version`
-- `config_json`
-- `submit_token_hash`
-- `official_score`
-- `official_duration_ticks`
-- `final_state_hash`
-- `input_count`
-- `created_ip_hash`
-
-Decisoes importantes:
-
-- `account_id` nullo permite run anonima sem criar conta
-- `identity_kind` distingue `anonymous` de `authenticated`
-- `leaderboard_name` e `leaderboard_course` sao snapshot da identidade exibida
-- `engine_version` guarda a engine usada para validar
-- `leaderboard_version` guarda o recorte competitivo daquela run
-
-### `run_input_chunks`
-
-Persistencia do input log usado na validacao e no replay.
-
-Campos principais:
-
-- `run_id`
-- `chunk_index`
-- `from_tick`
-- `to_tick`
-- `input_count`
-- `payload_json`
-- `payload_hash`
-
-Regras:
-
-- unique em `(run_id, chunk_index)` para submit idempotente
-
-### `account_follows`
-
-Relacionamento social entre contas autenticadas.
-
-Campos principais:
-
-- `follower_account_id`
-- `followed_account_id`
-- `created_at`
-
-Regras:
-
-- unique por par para impedir follow duplicado
-
----
+| Tabela | Papel |
+| --- | --- |
+| `accounts` | identidade autenticada |
+| `account_credentials` | hash de senha |
+| `account_emails` | email principal, verificacao e institucional |
+| `auth_sessions` | sessoes persistidas |
+| `email_verification_tokens` | verificacao de email |
+| `password_reset_tokens` | reset de senha |
+| `known_login_devices` | dispositivos conhecidos |
+| `runs` | historico competitivo e replay |
+| `run_input_chunks` | input log |
+| `account_follows` | social |
+| `account_kill_stats` | estatisticas acumuladas |
+| `failed_login_attempts` | rate limit de login |
+| `rate_limit_attempts` | rate limit persistido por namespace e chave hash, como cadastro por IP hash |
 
 ## Relacoes
 
@@ -180,47 +30,57 @@ accounts 1---N account_emails
 accounts 1---N auth_sessions
 accounts 1---N runs
 account_emails 1---N email_verification_tokens
+account_emails 1---N password_reset_tokens
 runs 1---N run_input_chunks
 accounts N---N accounts via account_follows
 ```
 
-Runs anonimas ficam fora da arvore de `accounts`, mas continuam plenamente
-validas para o leaderboard arcade e para replay.
+## Migrations
 
----
+### Pasta oficial
 
-## Modelo competitivo
+`drizzle/`
 
-O design atual suporta tres visoes sem duplicar entidades:
+Ela vale tanto para:
 
-- `arcade`: usa runs anonimas validas + melhor run autenticada por conta
-- `ranked`: usa apenas a melhor run autenticada por conta
-- `institutional`: usa ranked filtrado para email principal verificado `@ufop.edu.br`
+- `wrangler d1 migrations apply`
+- bootstrap do Node/VPS
 
-Isso e implementado em leitura, a partir de `runs` + metadados da conta, sem
-precisar materializar tres tabelas de ranking.
+### Estado atual
 
----
+O historico antigo foi consolidado em uma baseline unica:
 
-## Versionamento
+- `drizzle/0001_current_schema.sql`
 
-O banco ja esta preparado para evolucao de engine e de regras:
+Essa migration foi montada a partir do schema final atual do banco remoto e usa `IF NOT EXISTS`, para tolerar bancos que ja tenham sido criados antes.
 
-- `engine_version` identifica qual implementacao valida a run
-- `leaderboard_version` identifica qual recorte competitivo deve agrupar a run
+## Dump e importacao
 
-Hoje ambos andam juntos, mas a separacao permite no futuro:
+### Backup do D1 remoto
 
-- manter uma mesma engine com regras diferentes
-- abrir temporadas
-- congelar ranking de uma versao antiga
-- reconstruir replay pela implementacao historica correspondente
+```bash
+wrangler d1 export visao-game-db --remote --output=./dump.sql
+```
 
----
+### Recriar o D1 local a partir do dump
 
-## Proximas evolucoes possiveis
+```bash
+rm -rf .wrangler/state/v3/d1
+wrangler d1 execute visao-game-db --local --file=./dump.sql
+```
 
-- adicionar `ruleset_version` separado de `leaderboard_version`
-- adicionar `season_id`
-- permitir multiplos emails por conta com troca de principal
-- guardar snapshots de replay para migracoes grandes de engine
+### Importar o dump para o banco Node
+
+```bash
+D1_DUMP_PATH=./dump.sql DATABASE_URL=file:./db.sqlite npm run db:node:import-d1
+```
+
+Depois disso:
+
+```bash
+DATABASE_URL=file:./db.sqlite npm run db:node:migrate
+```
+
+## Observacao importante
+
+Se o banco local do Wrangler ja existe, nao reimporte o dump por cima sem limpar `.wrangler/state/v3/d1`, porque o dump tenta recriar tabelas internas como `d1_migrations`.

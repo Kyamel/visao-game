@@ -1,7 +1,9 @@
+import type { RunValidationStatus } from './run.dto';
+
 export type LeaderboardMode = 'arcade' | 'ranked' | 'institutional';
 
 export type RankingEntry = {
-	rank: number;
+	rank: number | null;
 	playerId: string | null;
 	name: string;
 	course: string;
@@ -12,6 +14,7 @@ export type RankingEntry = {
 	engineVersion: string;
 	leaderboardVersion: string;
 	leaderboardKind: 'anonymous' | 'authenticated';
+	validationStatus: RunValidationStatus;
 };
 
 export type LeaderboardResponse = {
@@ -19,6 +22,7 @@ export type LeaderboardResponse = {
 	version: string | null;
 	availableVersions: string[];
 	entries: RankingEntry[];
+	pendingEntries: RankingEntry[];
 	total: number;
 	page: number;
 	perPage: number;
@@ -57,6 +61,7 @@ export type RunHistoryEntry = {
 	engineVersion: string;
 	leaderboardVersion: string;
 	leaderboardKind: 'anonymous' | 'authenticated';
+	validationStatus: RunValidationStatus;
 };
 
 export type PaginatedRuns = {
