@@ -30,11 +30,7 @@ export const AuthSessionRepository = {
 	},
 
 	async findActiveByTokenHash(db: DbExecutor, tokenHash: string): Promise<AuthSession | null> {
-		const rows = await db
-			.select()
-			.from(authSessions)
-			.where(andActiveToken(tokenHash))
-			.limit(1);
+		const rows = await db.select().from(authSessions).where(andActiveToken(tokenHash)).limit(1);
 		return rows[0] ?? null;
 	},
 
@@ -57,7 +53,12 @@ export const AuthSessionRepository = {
 		return db
 			.select()
 			.from(authSessions)
-			.where(and(eq(authSessions.account_id, accountId), gt(authSessions.expires_at, new Date().toISOString())))
+			.where(
+				and(
+					eq(authSessions.account_id, accountId),
+					gt(authSessions.expires_at, new Date().toISOString())
+				)
+			)
 			.orderBy(desc(authSessions.last_seen_at));
 	},
 
@@ -71,5 +72,8 @@ export const AuthSessionRepository = {
 };
 
 function andActiveToken(tokenHash: string) {
-	return and(eq(authSessions.token_hash, tokenHash), gt(authSessions.expires_at, new Date().toISOString()));
+	return and(
+		eq(authSessions.token_hash, tokenHash),
+		gt(authSessions.expires_at, new Date().toISOString())
+	);
 }

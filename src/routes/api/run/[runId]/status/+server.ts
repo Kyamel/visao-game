@@ -1,7 +1,10 @@
 import { error, json } from '@sveltejs/kit';
 import { RunRepository } from '$lib/server/repositories/run-repository';
 import { processRunValidationService } from '$lib/server/services/process-run-validation.service';
-import { buildPendingSubmitResponse, buildValidatedSubmitResponse } from '$lib/server/services/run-submit-response';
+import {
+	buildPendingSubmitResponse,
+	buildValidatedSubmitResponse
+} from '$lib/server/services/run-submit-response';
 
 export async function GET({ params, locals, platform }) {
 	const run = await RunRepository.findById(locals.db, params.runId);

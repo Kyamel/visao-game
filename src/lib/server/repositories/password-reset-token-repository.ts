@@ -10,7 +10,12 @@ export const PasswordResetTokenRepository = {
 		await db
 			.update(passwordResetTokens)
 			.set({ used_at: new Date().toISOString() })
-			.where(and(eq(passwordResetTokens.account_email_id, accountEmailId), isNull(passwordResetTokens.used_at)));
+			.where(
+				and(
+					eq(passwordResetTokens.account_email_id, accountEmailId),
+					isNull(passwordResetTokens.used_at)
+				)
+			);
 	},
 
 	async create(
@@ -28,7 +33,10 @@ export const PasswordResetTokenRepository = {
 		return rows[0];
 	},
 
-	async findUsableByTokenHash(db: DbExecutor, tokenHash: string): Promise<PasswordResetToken | null> {
+	async findUsableByTokenHash(
+		db: DbExecutor,
+		tokenHash: string
+	): Promise<PasswordResetToken | null> {
 		const rows = await db
 			.select()
 			.from(passwordResetTokens)

@@ -51,7 +51,10 @@ export async function POST({ request, locals, cookies, getClientAddress, platfor
 			throw error(401, 'Credenciais inválidas.');
 		}
 
-		const credential = await PlayerRepository.findCredentialByAccountId(locals.db, identity.player.id);
+		const credential = await PlayerRepository.findCredentialByAccountId(
+			locals.db,
+			identity.player.id
+		);
 		if (!credential) {
 			await locals.db.insert(failedLoginAttempts).values({ login_lower: loginLower });
 			throw error(401, 'Credenciais inválidas.');
@@ -96,12 +99,20 @@ export async function POST({ request, locals, cookies, getClientAddress, platfor
 				}),
 				locals.db
 					.update(knownLoginDevices)
-					.set({ device_label: deviceLabel, user_agent: userAgent, last_ip_hash: ipHash, last_seen_at: now })
+					.set({
+						device_label: deviceLabel,
+						user_agent: userAgent,
+						last_ip_hash: ipHash,
+						last_seen_at: now
+					})
 					.where(eq(knownLoginDevices.id, existingDevice.id))
 			]);
 		} else {
 			// Count known devices before the batch to decide whether to alert.
-			const knownCount = await KnownLoginDeviceRepository.countByAccountId(locals.db, identity.player.id);
+			const knownCount = await KnownLoginDeviceRepository.countByAccountId(
+				locals.db,
+				identity.player.id
+			);
 			shouldAlert = knownCount > 0;
 
 			await runD1Transaction(locals.db, [

@@ -45,10 +45,7 @@ function parseCurrentVersion(currentSource) {
 }
 
 function updateCurrentVersion(currentSource, nextVersion) {
-	return currentSource.replace(
-		/(CURRENT_ENGINE_VERSION\s*=\s*')([^']+)(')/,
-		`$1${nextVersion}$3`
-	);
+	return currentSource.replace(/(CURRENT_ENGINE_VERSION\s*=\s*')([^']+)(')/, `$1${nextVersion}$3`);
 }
 
 function updateCurrentConstants(nextVersion) {

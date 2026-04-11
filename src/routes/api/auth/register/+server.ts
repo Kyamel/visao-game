@@ -20,10 +20,19 @@ import {
 	knownLoginDevices,
 	emailVerificationTokens
 } from '$lib/server/db/schema';
-import { PlayerRepository, normalizeEmail, normalizeUsername } from '$lib/server/repositories/player-repository';
+import {
+	PlayerRepository,
+	normalizeEmail,
+	normalizeUsername
+} from '$lib/server/repositories/player-repository';
 
 const registerSchema = z.object({
-	username: z.string().trim().min(3).max(24).regex(/^[a-zA-Z0-9._-]+$/),
+	username: z
+		.string()
+		.trim()
+		.min(3)
+		.max(24)
+		.regex(/^[a-zA-Z0-9._-]+$/),
 	course: z
 		.enum(COURSES)
 		.optional()

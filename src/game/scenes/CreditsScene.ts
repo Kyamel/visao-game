@@ -39,7 +39,7 @@ export class CreditsScene extends Phaser.Scene {
 				{
 					label: 'Lucas dos Anjos Camelo',
 					url: 'https://github.com/Kyamel'
-				},
+				}
 			]
 		}
 	];
@@ -117,7 +117,12 @@ export class CreditsScene extends Phaser.Scene {
 		return cursorY + sectionGap;
 	}
 
-	private createCreditText(x: number, y: number, width: number, item: CreditItem): Phaser.GameObjects.Text {
+	private createCreditText(
+		x: number,
+		y: number,
+		width: number,
+		item: CreditItem
+	): Phaser.GameObjects.Text {
 		const isLink = Boolean(item.url);
 
 		const text = this.add

@@ -4,14 +4,14 @@ Esta pasta concentra a referencia atual do projeto. O objetivo aqui e manter pou
 
 ## Mapa rapido
 
-| Arquivo | Quando ler |
-| --- | --- |
-| `overview.md` | Entender o produto, a stack e as superficies principais |
-| `arquitetura.md` | Entender como frontend, engine, API e banco se conectam |
-| `database.md` | Ver o modelo de dados, migrations e importacao de dump |
-| `api.md` | Conferir as rotas HTTP realmente expostas hoje |
-| `deploy-serveless.md` | Operar o deploy Cloudflare e o D1 local/remoto |
-| `deploy-vps.md` | Subir o projeto em Node com Caddy e Podman |
+| Arquivo               | Quando ler                                              |
+| --------------------- | ------------------------------------------------------- |
+| `overview.md`         | Entender o produto, a stack e as superficies principais |
+| `arquitetura.md`      | Entender como frontend, engine, API e banco se conectam |
+| `database.md`         | Ver o modelo de dados, migrations e importacao de dump  |
+| `api.md`              | Conferir as rotas HTTP realmente expostas hoje          |
+| `deploy-serveless.md` | Operar o deploy Cloudflare e o D1 local/remoto          |
+| `deploy-vps.md`       | Subir o projeto em Node com Caddy e Podman              |
 
 ## Regras desta pasta
 
@@ -21,20 +21,19 @@ Esta pasta concentra a referencia atual do projeto. O objetivo aqui e manter pou
 - Quando uma area mudar de verdade, a doc correspondente deve mudar junto.
 - Se um assunto nao merecer um arquivo proprio, ele deve ser absorvido por um dos arquivos acima.
 
-
 ## O que e este projeto
 
 O Visao Game e um shooter vertical mobile-first usado como experiencia gamificada da Visao Junior. O jogador entra no site, joga uma run, envia os inputs e o servidor revalida tudo de forma deterministica antes de publicar score, replay e ranking.
 
 ## Stack atual
 
-| Camada | Tecnologia |
-| --- | --- |
-| Site e API | SvelteKit |
-| Runtime do jogo | Phaser 3 |
-| Simulacao | TypeScript puro em `src/lib/engine` |
-| ORM | Drizzle ORM |
-| Deploy principal | Cloudflare Workers + D1 |
+| Camada             | Tecnologia                            |
+| ------------------ | ------------------------------------- |
+| Site e API         | SvelteKit                             |
+| Runtime do jogo    | Phaser 3                              |
+| Simulacao          | TypeScript puro em `src/lib/engine`   |
+| ORM                | Drizzle ORM                           |
+| Deploy principal   | Cloudflare Workers + D1               |
 | Deploy alternativo | Node + SQLite/libsql + Caddy + Podman |
 
 ## Superficies principais
@@ -44,7 +43,7 @@ O Visao Game e um shooter vertical mobile-first usado como experiencia gamificad
 - `/replay/:runId`: replay de run validada
 - `/me`, `/player/:playerId`, `/following`, `/followed`: perfil e camada social
 - `/login`, `/signup`, `/recover`, `/verify`, `/auth`: autenticacao, recuperacao e estado da conta
-- `/sessions`: mostra dispositivos e sessões ativas na conta 
+- `/sessions`: mostra dispositivos e sessões ativas na conta
 - `/game`: modo standalone/offline
 
 ## Modos competitivos

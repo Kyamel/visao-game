@@ -9,7 +9,6 @@ import { resolve } from 'path';
 const pkg = JSON.parse(readFileSync(resolve('./package.json'), 'utf-8'));
 
 export default defineConfig({
-
 	server: {
 		host: '0.0.0.0',
 		allowedHosts: ['compaq.taild281b3.ts.net']

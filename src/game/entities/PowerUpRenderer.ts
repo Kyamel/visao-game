@@ -3,45 +3,44 @@ import type { EngineFrame } from '$lib/engine/types';
 import { syncPool, type SpritePool } from '../rendering/syncPool';
 import { PowerUpKind } from '$lib/engine/types';
 
-
 type PowerUpFrame = EngineFrame['powerUps'][number];
 
 type PowerUpRendererOptions = {
-  depth: number;
-  scale: number;
+	depth: number;
+	scale: number;
 };
 
 const DEFAULT_OPTIONS: PowerUpRendererOptions = {
-  depth: 8,
-  scale: 1
+	depth: 8,
+	scale: 1
 };
 
 function powerUpTexture(kind: PowerUpKind): string {
-  if (kind === PowerUpKind.Shield) return 'powerupShield';
-  if (kind === PowerUpKind.TripleShot) return 'powerupTripleShot';
-  if (kind === PowerUpKind.FiveShot) return 'powerupFiveShot';
-  if (kind === PowerUpKind.SpinShot) return 'powerupTornado';
-  return 'powerupTripleScore';
+	if (kind === PowerUpKind.Shield) return 'powerupShield';
+	if (kind === PowerUpKind.TripleShot) return 'powerupTripleShot';
+	if (kind === PowerUpKind.FiveShot) return 'powerupFiveShot';
+	if (kind === PowerUpKind.SpinShot) return 'powerupTornado';
+	return 'powerupTripleScore';
 }
 
 export class PowerUpRenderer {
-  private pool: SpritePool = new Map();
-  private options: PowerUpRendererOptions;
+	private pool: SpritePool = new Map();
+	private options: PowerUpRendererOptions;
 
-  constructor(options: Partial<PowerUpRendererOptions> = {}) {
-    this.options = { ...DEFAULT_OPTIONS, ...options };
-  }
+	constructor(options: Partial<PowerUpRendererOptions> = {}) {
+		this.options = { ...DEFAULT_OPTIONS, ...options };
+	}
 
-  sync(scene: Phaser.Scene, powerUps: PowerUpFrame[]) {
-    syncPool(
-      scene,
-      this.pool,
-      powerUps,
-      (powerUp) => powerUpTexture(powerUp.kind),
-      this.options.depth,
-      (img) => {
-        img.setScale(this.options.scale);
-      }
-    );
-  }
+	sync(scene: Phaser.Scene, powerUps: PowerUpFrame[]) {
+		syncPool(
+			scene,
+			this.pool,
+			powerUps,
+			(powerUp) => powerUpTexture(powerUp.kind),
+			this.options.depth,
+			(img) => {
+				img.setScale(this.options.scale);
+			}
+		);
+	}
 }

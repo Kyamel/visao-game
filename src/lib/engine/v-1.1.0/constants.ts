@@ -1,6 +1,6 @@
 export * from '../v-1.0.0/constants';
 
-// Destroyer 
+// Destroyer
 
 import { FEEL_SCALE, TICK_RATE, WORLD_W } from '../v-1.0.0/constants';
 
@@ -15,10 +15,10 @@ export const DESTROYER_BULLET_SPEED = 180 * FEEL_SCALE;
 
 /** Cooldown de tiro — diminui com o tempo de jogo */
 export const DESTROYER_FIRE_CD_MS_BASE = scaleMs(1200);
-export const DESTROYER_FIRE_CD_MS_MIN  = scaleMs(500);
+export const DESTROYER_FIRE_CD_MS_MIN = scaleMs(500);
 export const DESTROYER_FIRE_CD_SEC_SCALE = 6 / FEEL_SCALE;
 
-export const DESTROYER_SPAWN_Y  = 100;
+export const DESTROYER_SPAWN_Y = 100;
 export const DESTROYER_SPAWN_VY = (20 * FEEL_SCALE) / TICK_RATE;
 
 /** Limites de movimento — terceiro superior da tela */

@@ -12,16 +12,25 @@ export async function GET({ params, locals }) {
 	const player = await PlayerRepository.findById(locals.db, playerId);
 	if (!player) throw error(404, 'Player not found');
 
-	const [primaryEmail, stats, rankRanked, rankInstitutional, followerCount, isFollowing, bestScore] =
-		await Promise.all([
-			PlayerRepository.findPrimaryEmailByAccountId(locals.db, playerId),
-			RunRepository.getPlayerStats(locals.db, playerId),
-			RankingRepository.getRankForPlayer(locals.db, playerId),
-			RankingRepository.getInstitutionalRankForPlayer(locals.db, playerId),
-			FollowRepository.getFollowerCount(locals.db, playerId),
-			locals.player ? FollowRepository.isFollowing(locals.db, locals.player.id, playerId) : Promise.resolve(false),
-			RankingRepository.getBestScoreForPlayer(locals.db, playerId)
-		]);
+	const [
+		primaryEmail,
+		stats,
+		rankRanked,
+		rankInstitutional,
+		followerCount,
+		isFollowing,
+		bestScore
+	] = await Promise.all([
+		PlayerRepository.findPrimaryEmailByAccountId(locals.db, playerId),
+		RunRepository.getPlayerStats(locals.db, playerId),
+		RankingRepository.getRankForPlayer(locals.db, playerId),
+		RankingRepository.getInstitutionalRankForPlayer(locals.db, playerId),
+		FollowRepository.getFollowerCount(locals.db, playerId),
+		locals.player
+			? FollowRepository.isFollowing(locals.db, locals.player.id, playerId)
+			: Promise.resolve(false),
+		RankingRepository.getBestScoreForPlayer(locals.db, playerId)
+	]);
 
 	const tickRate = 60;
 	const profile: PlayerProfile & { isFollowing: boolean } = {

@@ -169,7 +169,11 @@ export const RunRepository = {
 	async countRecentSubmissionsByIpHash(db: Db, ipHash: string, sinceIso: string): Promise<number> {
 		return db.$count(
 			runs,
-			and(eq(runs.created_ip_hash, ipHash), isNotNull(runs.submitted_at), gte(runs.submitted_at, sinceIso))
+			and(
+				eq(runs.created_ip_hash, ipHash),
+				isNotNull(runs.submitted_at),
+				gte(runs.submitted_at, sinceIso)
+			)
 		);
 	},
 
@@ -192,9 +196,14 @@ export const RunRepository = {
 			.select()
 			.from(runs)
 			.where(
-				and(eq(runs.account_id, playerId), inArray(runs.status, ['validated', 'queued', 'processing']))
+				and(
+					eq(runs.account_id, playerId),
+					inArray(runs.status, ['validated', 'queued', 'processing'])
+				)
 			)
-			.orderBy(desc(sql<string>`coalesce(${runs.finished_at}, ${runs.submitted_at}, ${runs.started_at})`))
+			.orderBy(
+				desc(sql<string>`coalesce(${runs.finished_at}, ${runs.submitted_at}, ${runs.started_at})`)
+			)
 			.limit(limit)
 			.offset(offset);
 	},
@@ -206,17 +215,24 @@ export const RunRepository = {
 	async countVisibleByPlayerId(db: Db, playerId: string): Promise<number> {
 		return db.$count(
 			runs,
-			and(eq(runs.account_id, playerId), inArray(runs.status, ['validated', 'queued', 'processing']))
+			and(
+				eq(runs.account_id, playerId),
+				inArray(runs.status, ['validated', 'queued', 'processing'])
+			)
 		);
 	},
 
-	async getPlayerStats(db: Db, playerId: string): Promise<{ avgScore: number; totalTicks: number; playCount: number }> {
+	async getPlayerStats(
+		db: Db,
+		playerId: string
+	): Promise<{ avgScore: number; totalTicks: number; playCount: number }> {
 		const rows = await db
 			.select()
 			.from(runs)
 			.where(and(eq(runs.account_id, playerId), eq(runs.status, 'validated')));
 
-		let totalScore = 0, totalTicks = 0;
+		let totalScore = 0,
+			totalTicks = 0;
 		for (const row of rows) {
 			totalScore += row.official_score ?? 0;
 			totalTicks += row.official_duration_ticks ?? 0;
@@ -253,10 +269,7 @@ export const RunRepository = {
 		leaderboardVersion?: string,
 		limit = 10
 	): Promise<Run[]> {
-		const where = [
-			eq(runs.account_id, playerId),
-			inArray(runs.status, ['queued', 'processing'])
-		];
+		const where = [eq(runs.account_id, playerId), inArray(runs.status, ['queued', 'processing'])];
 		if (leaderboardVersion) {
 			where.push(eq(runs.leaderboard_version, leaderboardVersion));
 		}

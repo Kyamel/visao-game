@@ -56,9 +56,7 @@ export const BOSS_SCORE_STEP = 16000;
 
 export function bossScoreForAppearance(index: number): number {
 	if (index < BOSS_SCORE_SCHEDULE.length) return BOSS_SCORE_SCHEDULE[index];
-	const last = BOSS_SCORE_SCHEDULE.length
-		? BOSS_SCORE_SCHEDULE[BOSS_SCORE_SCHEDULE.length - 1]
-		: 0;
+	const last = BOSS_SCORE_SCHEDULE.length ? BOSS_SCORE_SCHEDULE[BOSS_SCORE_SCHEDULE.length - 1] : 0;
 	const extra = index - BOSS_SCORE_SCHEDULE.length + 1;
 	return last + Math.max(0, extra) * BOSS_SCORE_STEP;
 }

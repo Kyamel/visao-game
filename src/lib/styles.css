@@ -1,54 +1,56 @@
-@import '$lib/tokens.css';
+@import './tokens.css';
 @import 'tailwindcss';
 @plugin '@tailwindcss/forms';
 @plugin '@tailwindcss/typography';
 
 @font-face {
-  font-family: 'Aquire';
-  src: url('/fonts/AquireRegular.ttf') format('opentype');
+	font-family: 'Aquire';
+	src: url('/fonts/AquireRegular.ttf') format('opentype');
 }
 
 @font-face {
-  font-family: 'AquireBold';
-  src: url('/fonts/AquireBold-8Ma60.otf') format('opentype');
+	font-family: 'AquireBold';
+	src: url('/fonts/AquireBold-8Ma60.otf') format('opentype');
 }
 
 :root {
-  font-family: 'Aquire', sans-serif;
+	font-family: 'Aquire', sans-serif;
 }
 
 *,
 *::before,
 *::after {
-  box-sizing: border-box;
+	box-sizing: border-box;
 }
 
 html {
-  scroll-behavior: smooth;
+	scroll-behavior: smooth;
 }
 
 body {
-  margin: 0;
-  min-height: 100vh;
-  font-family: 'Aquire', sans-serif;
-  background: var(--color-bg);
-  color: var(--color-text);
-  transition: background var(--transition-base), color var(--transition-base);
+	margin: 0;
+	min-height: 100vh;
+	font-family: 'Aquire', sans-serif;
+	background: var(--color-bg);
+	color: var(--color-text);
+	transition:
+		background var(--transition-base),
+		color var(--transition-base);
 }
 
 a {
-  color: inherit;
-  text-decoration: none;
+	color: inherit;
+	text-decoration: none;
 }
 
 button,
 input,
 select,
 textarea {
-  font: inherit;
+	font: inherit;
 }
 
 img {
-  display: block;
-  max-width: 100%;
+	display: block;
+	max-width: 100%;
 }

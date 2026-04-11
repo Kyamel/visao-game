@@ -12,10 +12,16 @@ export async function GET({ url, locals }) {
 
 	try {
 		const hashedToken = await hashOpaqueToken(token);
-		const tokenRecord = await EmailVerificationRepository.findUsableByTokenHash(locals.db, hashedToken);
+		const tokenRecord = await EmailVerificationRepository.findUsableByTokenHash(
+			locals.db,
+			hashedToken
+		);
 		if (!tokenRecord) throw redirect(302, '/verify?verified=false');
 
-		const emailRecord = await PlayerRepository.findEmailById(locals.db, tokenRecord.account_email_id);
+		const emailRecord = await PlayerRepository.findEmailById(
+			locals.db,
+			tokenRecord.account_email_id
+		);
 		if (!emailRecord) throw redirect(302, '/verify?verified=false');
 
 		const now = new Date().toISOString();

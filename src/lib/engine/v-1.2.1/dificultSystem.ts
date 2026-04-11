@@ -10,39 +10,34 @@
  * registry constant — no scattered if/else required.
  */
 
-import {
-	TICK_RATE,
-	GHOST_PROB_BASE,
-	GHOST_PROB_M_SCALE,
-	GHOST_PROB_MAX
-} from './constants';
+import { TICK_RATE, GHOST_PROB_BASE, GHOST_PROB_M_SCALE, GHOST_PROB_MAX } from './constants';
 import { EnemyKind, PowerUpKind } from './types';
 
 // Constantes de dificuldade
 
 // Inimigos comuns
-const COMMON_SCORE_SCALE        = 5000;
-const COMMON_EXP                = 1.4;
-const COMMON_PLATEAU_START      = 10000; // freeze a partir de 10k — fase de apresentação de kamikaze/railgun
-const COMMON_PLATEAU_END        = 50000; // retoma escala depois de 50k
-const COMMON_POST_PLATEAU_GAIN  = 0.35;  // entre 50k e 100k a curva cresce mais devagar
+const COMMON_SCORE_SCALE = 5000;
+const COMMON_EXP = 1.4;
+const COMMON_PLATEAU_START = 10000; // freeze a partir de 10k — fase de apresentação de kamikaze/railgun
+const COMMON_PLATEAU_END = 50000; // retoma escala depois de 50k
+const COMMON_POST_PLATEAU_GAIN = 0.35; // entre 50k e 100k a curva cresce mais devagar
 
 // Dificuldade global (tempo)
-const GLOBAL_TIME_SCALE         = 120;   // denominador — crescimento lento antes de 5 min
-const GLOBAL_EXP                = 1.4;
-const GLOBAL_FAST_DELAY_SEC     = 300;   // 5 min — inicia fase de aceleração
-const GLOBAL_FAST_SCALE         = 30;
-const GLOBAL_FAST_EXP           = 1.4;
-const GLOBAL_SLOW_GAIN          = 0.25;
+const GLOBAL_TIME_SCALE = 120; // denominador — crescimento lento antes de 5 min
+const GLOBAL_EXP = 1.4;
+const GLOBAL_FAST_DELAY_SEC = 300; // 5 min — inicia fase de aceleração
+const GLOBAL_FAST_SCALE = 30;
+const GLOBAL_FAST_EXP = 1.4;
+const GLOBAL_SLOW_GAIN = 0.25;
 
 // Inimigos especiais (tempo desde unlock)
-const SPECIAL_TIME_SCALE        = 60;    // em ~2 min atinge crescimento rápido
-const SPECIAL_EXP               = 1.6;
+const SPECIAL_TIME_SCALE = 60; // em ~2 min atinge crescimento rápido
+const SPECIAL_EXP = 1.6;
 
 // Score mínimo para cada entidade/power-up
-const MIN_SCORE_FIVE_SHOT       = 20000;
-const MIN_SCORE_KAMIKAZE        = 12000;
-const MIN_SCORE_RAILGUN         = 28000;
+const MIN_SCORE_FIVE_SHOT = 20000;
+const MIN_SCORE_KAMIKAZE = 12000;
+const MIN_SCORE_RAILGUN = 28000;
 
 // Tipos primitivos de curva
 

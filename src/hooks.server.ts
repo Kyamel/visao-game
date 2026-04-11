@@ -6,7 +6,11 @@ import { paraglideMiddleware } from '$lib/paraglide/server';
 import { createDb } from '$lib/server/db';
 import { resolveCurrentPlayer } from '$lib/server/auth/current-player';
 import { AuthSessionRepository } from '$lib/server/repositories/auth-session-repository';
-import { clearAuthSessionCookie, hashOpaqueToken, readAuthSessionToken } from '$lib/server/auth/session';
+import {
+	clearAuthSessionCookie,
+	hashOpaqueToken,
+	readAuthSessionToken
+} from '$lib/server/auth/session';
 
 const handleDb: Handle = async ({ event, resolve }) => {
 	if (building || process.env.STANDALONE_BUILD === '1') {

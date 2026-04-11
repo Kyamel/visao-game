@@ -22,7 +22,8 @@ function pickBrowser(userAgent?: string): string {
 	if (ua.includes('opr/') || ua.includes('opera')) return 'Opera';
 	if (ua.includes('chrome/') && !ua.includes('edg/')) return 'Chrome';
 	if (ua.includes('firefox/')) return 'Firefox';
-	if (ua.includes('safari/') && !ua.includes('chrome/') && !ua.includes('chromium/')) return 'Safari';
+	if (ua.includes('safari/') && !ua.includes('chrome/') && !ua.includes('chromium/'))
+		return 'Safari';
 	return 'navegador desconhecido';
 }
 
@@ -46,7 +47,11 @@ export async function rememberLoginDevice(
 ): Promise<{ deviceLabel: string; isNew: boolean; shouldAlert: boolean }> {
 	const deviceHash = await hashDeviceFingerprint(input.userAgent);
 	const deviceLabel = describeDevice(input.userAgent);
-	const existing = await KnownLoginDeviceRepository.findByAccountAndHash(db, input.accountId, deviceHash);
+	const existing = await KnownLoginDeviceRepository.findByAccountAndHash(
+		db,
+		input.accountId,
+		deviceHash
+	);
 
 	if (existing) {
 		await KnownLoginDeviceRepository.touch(db, existing.id, {

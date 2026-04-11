@@ -6,21 +6,21 @@ O deploy principal usa `Cloudflare D1`. O deploy Node usa `SQLite/libsql`. Os do
 
 ## Tabelas principais
 
-| Tabela | Papel |
-| --- | --- |
-| `accounts` | identidade autenticada |
-| `account_credentials` | hash de senha |
-| `account_emails` | email principal, verificacao e institucional |
-| `auth_sessions` | sessoes persistidas |
-| `email_verification_tokens` | verificacao de email |
-| `password_reset_tokens` | reset de senha |
-| `known_login_devices` | dispositivos conhecidos |
-| `runs` | historico competitivo e replay |
-| `run_input_chunks` | input log |
-| `account_follows` | social |
-| `account_kill_stats` | estatisticas acumuladas |
-| `failed_login_attempts` | rate limit de login |
-| `rate_limit_attempts` | rate limit persistido por namespace e chave hash, como cadastro por IP hash |
+| Tabela                      | Papel                                                                       |
+| --------------------------- | --------------------------------------------------------------------------- |
+| `accounts`                  | identidade autenticada                                                      |
+| `account_credentials`       | hash de senha                                                               |
+| `account_emails`            | email principal, verificacao e institucional                                |
+| `auth_sessions`             | sessoes persistidas                                                         |
+| `email_verification_tokens` | verificacao de email                                                        |
+| `password_reset_tokens`     | reset de senha                                                              |
+| `known_login_devices`       | dispositivos conhecidos                                                     |
+| `runs`                      | historico competitivo e replay                                              |
+| `run_input_chunks`          | input log                                                                   |
+| `account_follows`           | social                                                                      |
+| `account_kill_stats`        | estatisticas acumuladas                                                     |
+| `failed_login_attempts`     | rate limit de login                                                         |
+| `rate_limit_attempts`       | rate limit persistido por namespace e chave hash, como cadastro por IP hash |
 
 ## Relacoes
 

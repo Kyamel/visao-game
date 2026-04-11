@@ -26,7 +26,8 @@ import { createEngineSession } from '$lib/engine/session';
 import { createReplaySession } from '$lib/engine/replay';
 import { validateRun } from '$lib/server/engine/validator';
 ```
-```
+
+````
 
 - **`createEngineSession(ctx)`**: usado no gameplay ao vivo.
 - **`createReplaySession(ctx, inputs, finalTick)`**: usado no replay.
@@ -59,7 +60,7 @@ type EngineFrame = {
   events: EngineEvent[];
   endReason: 'running' | 'death' | 'timeout';
 };
-```
+````
 
 ---
 
@@ -68,7 +69,10 @@ type EngineFrame = {
 O cliente envia apenas frames com mudanca de input:
 
 ```ts
-[{ tick: 0, buttons: 8 }, { tick: 15, buttons: 0 }]
+[
+	{ tick: 0, buttons: 8 },
+	{ tick: 15, buttons: 0 }
+];
 ```
 
 No servidor, o log e expandido durante a re-simulacao.

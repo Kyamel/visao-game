@@ -119,7 +119,9 @@ export const passwordResetTokens = sqliteTable(
 	},
 	(table) => ({
 		tokenHashUnique: uniqueIndex('password_reset_tokens_token_hash_unique').on(table.token_hash),
-		accountEmailIdIndex: index('password_reset_tokens_account_email_id_index').on(table.account_email_id)
+		accountEmailIdIndex: index('password_reset_tokens_account_email_id_index').on(
+			table.account_email_id
+		)
 	})
 );
 

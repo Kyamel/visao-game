@@ -2,11 +2,7 @@ import { error } from '@sveltejs/kit';
 import type { Db } from '$lib/server/db/client';
 import { RankingRepository } from '../repositories/ranking-repository';
 import { RunRepository } from '../repositories/run-repository';
-import type {
-	LeaderboardMode,
-	LeaderboardResponse,
-	MyRankResponse
-} from '../dto/ranking.dto';
+import type { LeaderboardMode, LeaderboardResponse, MyRankResponse } from '../dto/ranking.dto';
 
 const PER_PAGE = 50;
 
@@ -108,7 +104,9 @@ export async function getMyRankService(db: Db, runId: string): Promise<MyRankRes
 		runId,
 		playerId: run.account_id ?? null,
 		arcadeRank: await RankingRepository.getArcadeRankForRun(db, runId),
-		rankedRank: run.account_id ? await RankingRepository.getRankForPlayer(db, run.account_id) : null,
+		rankedRank: run.account_id
+			? await RankingRepository.getRankForPlayer(db, run.account_id)
+			: null,
 		institutionalRank: run.account_id
 			? await RankingRepository.getInstitutionalRankForPlayer(db, run.account_id)
 			: null

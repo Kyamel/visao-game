@@ -24,7 +24,9 @@ export type RankedEntry = BaseRun & {
 
 type AuthenticatedBestRunGrouping = 'account';
 
-function sortLeaderboardEntries<T extends { score: number; finishedAt: string | null }>(entries: T[]): T[] {
+function sortLeaderboardEntries<T extends { score: number; finishedAt: string | null }>(
+	entries: T[]
+): T[] {
 	return [...entries].sort((a, b) => {
 		if (b.score !== a.score) return b.score - a.score;
 		return (a.finishedAt ?? '').localeCompare(b.finishedAt ?? '');
@@ -46,7 +48,8 @@ export function resolveAuthenticatedBestRunGrouping(
 }
 
 async function getPrimaryEmailMap(db: Db, accountIds: string[]) {
-	if (accountIds.length === 0) return new Map<string, { verified: boolean; institutional: boolean }>();
+	if (accountIds.length === 0)
+		return new Map<string, { verified: boolean; institutional: boolean }>();
 
 	const rows = await db
 		.select()
@@ -198,7 +201,11 @@ export const RankingRepository = {
 		return ranked.filter((entry) => entry.playerId && ids.includes(entry.playerId));
 	},
 
-	async getRankForPlayer(db: Db, playerId: string, leaderboardVersion?: string): Promise<number | null> {
+	async getRankForPlayer(
+		db: Db,
+		playerId: string,
+		leaderboardVersion?: string
+	): Promise<number | null> {
 		return getSingleNumber(
 			db,
 			sql`
@@ -233,7 +240,11 @@ export const RankingRepository = {
 		);
 	},
 
-	async getArcadeRankForRun(db: Db, runId: string, leaderboardVersion?: string): Promise<number | null> {
+	async getArcadeRankForRun(
+		db: Db,
+		runId: string,
+		leaderboardVersion?: string
+	): Promise<number | null> {
 		return getSingleNumber(
 			db,
 			sql`
@@ -286,7 +297,11 @@ export const RankingRepository = {
 		);
 	},
 
-	async getInstitutionalRankForPlayer(db: Db, playerId: string, leaderboardVersion?: string): Promise<number | null> {
+	async getInstitutionalRankForPlayer(
+		db: Db,
+		playerId: string,
+		leaderboardVersion?: string
+	): Promise<number | null> {
 		return getSingleNumber(
 			db,
 			sql`
@@ -326,7 +341,11 @@ export const RankingRepository = {
 		);
 	},
 
-	async getBestScoreForPlayer(db: Db, playerId: string, leaderboardVersion?: string): Promise<number | null> {
+	async getBestScoreForPlayer(
+		db: Db,
+		playerId: string,
+		leaderboardVersion?: string
+	): Promise<number | null> {
 		return getSingleNumber(
 			db,
 			sql`

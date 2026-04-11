@@ -46,7 +46,7 @@ export type PlayerState = {
 	fiveShotUntilTick: number;
 	tripleScoreUntilTick: number;
 	spinShotUntilTick: number;
-	spinAngle: number;           // current rotation angle in radians (SpinShot)
+	spinAngle: number; // current rotation angle in radians (SpinShot)
 	lastShotTick: number;
 };
 
@@ -59,8 +59,8 @@ export type EnemyState = {
 	vx: number; // px per tick
 	vy: number; // px per tick
 	hp: number;
-	maxHp: number;       // used by the boss health bar
-	points: number;      // base score awarded on destruction
+	maxHp: number; // used by the boss health bar
+	points: number; // base score awarded on destruction
 	fireCdTicks: number; // fire cooldown set at spawn time
 	lastShotTick: number;
 	fastShotTick?: number; // tick scheduled for a fast-bullet shot
@@ -76,7 +76,7 @@ export type BulletState = {
 	damage: number;
 	fast?: boolean;
 	orbitAsteroidId?: number; // if set, this bullet orbits the given asteroid
-	orbitAngle?: number;      // current orbit angle in radians
+	orbitAngle?: number; // current orbit angle in radians
 };
 
 export type RailgunState = {
@@ -95,7 +95,7 @@ export type PowerUpState = {
 	kind: PowerUpKind;
 	x: number;
 	y: number;
-	vy: number; 	// px per tick — falls downward
+	vy: number; // px per tick — falls downward
 };
 
 /**
@@ -122,7 +122,7 @@ export type WorldState = {
 	kamikazeWarning: KamikazeWarning | null;
 	railguns: RailgunState[];
 
-	score: number;         // float; exibir como Math.floor(score)
+	score: number; // float; exibir como Math.floor(score)
 	nextBossScore: number; // próximo threshold para spawnar boss
 
 	nextSpawnTick: number; // tick do próximo spawn de inimigo regular

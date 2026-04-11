@@ -15,11 +15,11 @@ export const DESTROYER_BULLET_SPEED = 180 * FEEL_SCALE;
 
 /** Cooldown de tiro — diminui com o tempo de jogo */
 export const DESTROYER_FIRE_CD_MS_BASE = scaleMs(1200);
-export const DESTROYER_FIRE_CD_MS_MIN  = scaleMs(500);
+export const DESTROYER_FIRE_CD_MS_MIN = scaleMs(500);
 export const DESTROYER_FIRE_CD_SEC_SCALE = 6 / FEEL_SCALE;
 
-export const DESTROYER_SPAWN_X  = WORLD_W * 0.5;
-export const DESTROYER_SPAWN_Y  = WORLD_H * 0.5;
+export const DESTROYER_SPAWN_X = WORLD_W * 0.5;
+export const DESTROYER_SPAWN_Y = WORLD_H * 0.5;
 export const DESTROYER_SPAWN_VY = (20 * FEEL_SCALE) / TICK_RATE;
 export const DESTROYER_GHOST_KILLS_REQUIRED = 3;
 export const DESTROYER_PREP_DELAY_TICKS = TICK_RATE;
@@ -41,7 +41,7 @@ export const GHOST_BONUS_POINTS = 10_000;
 /** Multiplicador da chance de spawn de inimigos especiais (ghost). */
 export const SPECIAL_ENEMY_SPAWN_CHANCE_MULT = 1;
 /** Teto absoluto de chance de spawn de inimigo especial (10%). */
-export const SPECIAL_ENEMY_MAX_SPAWN_CHANCE = 0.10;
+export const SPECIAL_ENEMY_MAX_SPAWN_CHANCE = 0.1;
 /** Máximo de especiais que podem nascer antes da troca de cenário. */
 export const MAX_SPECIAL_ENEMIES_BEFORE_SCENE_SWAP = 2;
 /** Máximo de invocações de Destroyer antes da troca de cenário. */

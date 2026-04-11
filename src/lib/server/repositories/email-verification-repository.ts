@@ -10,10 +10,18 @@ export const EmailVerificationRepository = {
 		await db
 			.update(emailVerificationTokens)
 			.set({ used_at: new Date().toISOString() })
-			.where(and(eq(emailVerificationTokens.account_email_id, accountEmailId), isNull(emailVerificationTokens.used_at)));
+			.where(
+				and(
+					eq(emailVerificationTokens.account_email_id, accountEmailId),
+					isNull(emailVerificationTokens.used_at)
+				)
+			);
 	},
 
-	async create(db: DbExecutor, data: { accountEmailId: string; tokenHash: string; expiresAt: string }): Promise<EmailVerificationToken> {
+	async create(
+		db: DbExecutor,
+		data: { accountEmailId: string; tokenHash: string; expiresAt: string }
+	): Promise<EmailVerificationToken> {
 		const rows = await db
 			.insert(emailVerificationTokens)
 			.values({
@@ -25,7 +33,10 @@ export const EmailVerificationRepository = {
 		return rows[0];
 	},
 
-	async findUsableByTokenHash(db: DbExecutor, tokenHash: string): Promise<EmailVerificationToken | null> {
+	async findUsableByTokenHash(
+		db: DbExecutor,
+		tokenHash: string
+	): Promise<EmailVerificationToken | null> {
 		const rows = await db
 			.select()
 			.from(emailVerificationTokens)

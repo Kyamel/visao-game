@@ -29,10 +29,7 @@ export function buildPendingSubmitResponse(run: Run, queueDepth: number): Submit
 	};
 }
 
-export async function buildValidatedSubmitResponse(
-	db: Db,
-	run: Run
-): Promise<SubmitRunResponse> {
+export async function buildValidatedSubmitResponse(db: Db, run: Run): Promise<SubmitRunResponse> {
 	const arcadeRank = await RankingRepository.getArcadeRankForRun(db, run.id);
 
 	if (run.identity_kind === 'authenticated' && run.account_id) {

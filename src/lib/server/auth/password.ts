@@ -11,7 +11,11 @@ function fromBase64Url(value: string): Uint8Array {
 	return new Uint8Array(Buffer.from(value, 'base64url'));
 }
 
-async function deriveBits(password: string, salt: Uint8Array, iterations: number): Promise<ArrayBuffer> {
+async function deriveBits(
+	password: string,
+	salt: Uint8Array,
+	iterations: number
+): Promise<ArrayBuffer> {
 	const key = await crypto.subtle.importKey(
 		'raw',
 		new TextEncoder().encode(password),
@@ -35,9 +39,12 @@ async function deriveBits(password: string, salt: Uint8Array, iterations: number
 export async function hashPassword(password: string): Promise<string> {
 	const salt = crypto.getRandomValues(new Uint8Array(16));
 	const hash = await deriveBits(password, salt, PBKDF2_ITERATIONS);
-	return ['pbkdf2_sha256', String(PBKDF2_ITERATIONS), toBase64Url(salt.buffer), toBase64Url(hash)].join(
-		'$'
-	);
+	return [
+		'pbkdf2_sha256',
+		String(PBKDF2_ITERATIONS),
+		toBase64Url(salt.buffer),
+		toBase64Url(hash)
+	].join('$');
 }
 
 export async function verifyPassword(password: string, encodedHash: string): Promise<boolean> {

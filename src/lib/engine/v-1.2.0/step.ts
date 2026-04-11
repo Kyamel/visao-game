@@ -39,10 +39,10 @@ import {
 	ENEMY_FAST_BULLET_CHANCE_M_SCALE,
 	ENEMY_FAST_BULLET_CHANCE_MAX,
 	ENEMY_FAST_BULLET_WARNING_TICKS,
-  GHOST_PROB_BASE,
-  GHOST_PROB_M_SCALE,
-  GHOST_PROB_MAX,
-  GHOST_HP,
+	GHOST_PROB_BASE,
+	GHOST_PROB_M_SCALE,
+	GHOST_PROB_MAX,
+	GHOST_HP,
 	GHOST_POINTS,
 	GHOST_ORBIT_RADIUS,
 	GHOST_ORBIT_SPEED,
@@ -168,13 +168,7 @@ import {
 } from './dificultSystem';
 import { InputBits, EnemyKind, EngineEventKind, PowerUpKind, EndReason } from './types';
 import type { KamikazeEdge } from './types';
-import type {
-	WorldState,
-	EnemyState,
-	BulletState,
-	EngineFrame,
-	EngineEvent
-} from './types';
+import type { WorldState, EnemyState, BulletState, EngineFrame, EngineEvent } from './types';
 
 type StepScratch = {
 	events: EngineEvent[];
@@ -270,8 +264,12 @@ function clamp(v: number, lo: number, hi: number): number {
 }
 
 function circlesOverlap(
-	ax: number, ay: number, ar: number,
-	bx: number, by: number, br: number
+	ax: number,
+	ay: number,
+	ar: number,
+	bx: number,
+	by: number,
+	br: number
 ): boolean {
 	const dx = ax - bx;
 	const dy = ay - by;
@@ -280,9 +278,12 @@ function circlesOverlap(
 }
 
 function pointToSegmentDist(
-	px: number, py: number,
-	x1: number, y1: number,
-	x2: number, y2: number
+	px: number,
+	py: number,
+	x1: number,
+	y1: number,
+	x2: number,
+	y2: number
 ): number {
 	const dx = x2 - x1;
 	const dy = y2 - y1;
@@ -339,9 +340,11 @@ function enemyRadius(kind: EnemyKind): number {
 }
 
 function isPlayerProtected(world: WorldState): boolean {
-	return world.debugInvincible ||
+	return (
+		world.debugInvincible ||
 		world.player.shieldUntilTick > world.tick ||
-		world.player.invincibleUntilTick > world.tick;
+		world.player.invincibleUntilTick > world.tick
+	);
 }
 
 function scoreMultiplier(world: WorldState): number {
@@ -377,18 +380,18 @@ function stepPlayerMovement(world: WorldState, buttons: number): void {
 	let dx = 0;
 	let dy = 0;
 
-	if (buttons & InputBits.Left)  dx -= 1;
+	if (buttons & InputBits.Left) dx -= 1;
 	if (buttons & InputBits.Right) dx += 1;
-	if (buttons & InputBits.Up)    dy -= 1;
-	if (buttons & InputBits.Down)  dy += 1;
+	if (buttons & InputBits.Up) dy -= 1;
+	if (buttons & InputBits.Down) dy += 1;
 
 	if (dx === 0 && dy === 0) return;
-	
+
 	const norm = Math.hypot(dx, dy);
 	dx /= norm;
 	dy /= norm;
 
-	const speed = (PLAYER_SPEED / TICK_RATE);
+	const speed = PLAYER_SPEED / TICK_RATE;
 	world.player.x = clamp(world.player.x + dx * speed, PLAYER_R, WORLD_W - PLAYER_R);
 	world.player.y = clamp(world.player.y + dy * speed, PLAYER_R, WORLD_H - PLAYER_R);
 }
@@ -434,11 +437,39 @@ function stepPlayerFire(world: WorldState, events: EngineEvent[]): void {
 			});
 		}
 	} else if (tripleShot) {
-		world.playerBullets.push({ id: world.nextId++, x: x - PLAYER_DOUBLE_FIRE_OFFSET_X, y: y - PLAYER_BULLET_OFFSET_Y, vx: 0, vy: PLAYER_BULLET_VY, damage: 1 });
-		world.playerBullets.push({ id: world.nextId++, x, y: y - PLAYER_BULLET_OFFSET_Y, vx: 0, vy: PLAYER_BULLET_VY, damage: 1 });
-		world.playerBullets.push({ id: world.nextId++, x: x + PLAYER_DOUBLE_FIRE_OFFSET_X, y: y - PLAYER_BULLET_OFFSET_Y, vx: 0, vy: PLAYER_BULLET_VY, damage: 1 });
+		world.playerBullets.push({
+			id: world.nextId++,
+			x: x - PLAYER_DOUBLE_FIRE_OFFSET_X,
+			y: y - PLAYER_BULLET_OFFSET_Y,
+			vx: 0,
+			vy: PLAYER_BULLET_VY,
+			damage: 1
+		});
+		world.playerBullets.push({
+			id: world.nextId++,
+			x,
+			y: y - PLAYER_BULLET_OFFSET_Y,
+			vx: 0,
+			vy: PLAYER_BULLET_VY,
+			damage: 1
+		});
+		world.playerBullets.push({
+			id: world.nextId++,
+			x: x + PLAYER_DOUBLE_FIRE_OFFSET_X,
+			y: y - PLAYER_BULLET_OFFSET_Y,
+			vx: 0,
+			vy: PLAYER_BULLET_VY,
+			damage: 1
+		});
 	} else {
-		world.playerBullets.push({ id: world.nextId++, x, y: y - PLAYER_BULLET_OFFSET_Y, vx: 0, vy: PLAYER_BULLET_VY, damage: 1 });
+		world.playerBullets.push({
+			id: world.nextId++,
+			x,
+			y: y - PLAYER_BULLET_OFFSET_Y,
+			vx: 0,
+			vy: PLAYER_BULLET_VY,
+			damage: 1
+		});
 	}
 
 	world.player.lastShotTick = world.tick;
@@ -446,7 +477,10 @@ function stepPlayerFire(world: WorldState, events: EngineEvent[]): void {
 }
 
 function stepMoveEntities(world: WorldState): void {
-	for (const b of world.playerBullets) { b.x += b.vx; b.y += b.vy; }
+	for (const b of world.playerBullets) {
+		b.x += b.vx;
+		b.y += b.vy;
+	}
 	for (const b of world.enemyBullets) {
 		if (b.orbitAsteroidId !== undefined) continue; // posição gerenciada abaixo
 		b.x += b.vx;
@@ -456,11 +490,11 @@ function stepMoveEntities(world: WorldState): void {
 	const orbitSpeed = GOLDEN_ASTEROID_ORBIT_RADIUS * GOLDEN_ASTEROID_ORBIT_ANGULAR_SPEED;
 	for (const b of world.enemyBullets) {
 		if (b.orbitAsteroidId === undefined) continue;
-		const asteroid = world.enemies.find(e => e.id === b.orbitAsteroidId);
+		const asteroid = world.enemies.find((e) => e.id === b.orbitAsteroidId);
 		if (!asteroid) {
 			// Asteroide sumiu — solta o tiro na direção tangente
 			b.vx = -Math.sin(b.orbitAngle!) * orbitSpeed;
-			b.vy =  Math.cos(b.orbitAngle!) * orbitSpeed;
+			b.vy = Math.cos(b.orbitAngle!) * orbitSpeed;
 			b.orbitAsteroidId = undefined;
 			b.orbitAngle = undefined;
 		} else {
@@ -469,7 +503,7 @@ function stepMoveEntities(world: WorldState): void {
 			b.y = asteroid.y + Math.sin(b.orbitAngle!) * GOLDEN_ASTEROID_ORBIT_RADIUS;
 			// Atualiza vx/vy com a direção tangente para o renderer girar o sprite corretamente
 			b.vx = -Math.sin(b.orbitAngle!) * orbitSpeed;
-			b.vy =  Math.cos(b.orbitAngle!) * orbitSpeed;
+			b.vy = Math.cos(b.orbitAngle!) * orbitSpeed;
 		}
 	}
 	for (const e of world.enemies) {
@@ -489,9 +523,7 @@ function stepMoveEntities(world: WorldState): void {
 			const h = (Math.imul(e.id, 1664525) + Math.imul(segment, 1013904223)) >>> 0;
 			const idle = (h & 0x7) === 0; // ~12.5% dos segmentos sem mover
 			const t = h / 0xffffffff;
-			const targetX = idle
-				? e.x
-				: BOSS_MOVE_X_MIN + t * (BOSS_MOVE_X_MAX - BOSS_MOVE_X_MIN);
+			const targetX = idle ? e.x : BOSS_MOVE_X_MIN + t * (BOSS_MOVE_X_MAX - BOSS_MOVE_X_MIN);
 			const dx = targetX - e.x;
 			const step = BOSS_MOVE_X_SPEED / TICK_RATE;
 			if (Math.abs(dx) <= step) {
@@ -577,7 +609,9 @@ function stepMoveEntities(world: WorldState): void {
 			e.y += e.vy;
 		}
 	}
-	for (const p of world.powerUps)      { p.y += p.vy; }
+	for (const p of world.powerUps) {
+		p.y += p.vy;
+	}
 }
 
 /**
@@ -634,14 +668,18 @@ function releaseOrbitBullets(world: WorldState, asteroidId: number): void {
 	for (const b of world.enemyBullets) {
 		if (b.orbitAsteroidId !== asteroidId) continue;
 		b.vx = -Math.sin(b.orbitAngle!) * speed;
-		b.vy =  Math.cos(b.orbitAngle!) * speed;
+		b.vy = Math.cos(b.orbitAngle!) * speed;
 		b.orbitAsteroidId = undefined;
 		b.orbitAngle = undefined;
 	}
 }
 
 /** Spawna um Destroyer em um ponto fixo da tela. */
-function spawnDestroyer(world: WorldState, events: EngineEvent[], spawnY = DESTROYER_SPAWN_Y): void {
+function spawnDestroyer(
+	world: WorldState,
+	events: EngineEvent[],
+	spawnY = DESTROYER_SPAWN_Y
+): void {
 	if (
 		world.score < BLACK_HOLE_TRIGGER_SCORE &&
 		world.destroyerSummonedBeforeSwap >= MAX_DESTROYER_BEFORE_SCENE_SWAP
@@ -696,7 +734,8 @@ function stepCollisions(world: WorldState, events: EngineEvent[], scratch: StepS
 		if (removePB.has(bullet.id)) continue;
 		for (const enemy of world.enemies) {
 			if (removeE.has(enemy.id)) continue;
-			if (!circlesOverlap(bullet.x, bullet.y, EBULLET_R, enemy.x, enemy.y, enemyRadius(enemy.kind))) continue;
+			if (!circlesOverlap(bullet.x, bullet.y, EBULLET_R, enemy.x, enemy.y, enemyRadius(enemy.kind)))
+				continue;
 
 			removePB.add(bullet.id);
 			enemy.hp -= bullet.damage;
@@ -782,7 +821,16 @@ function stepCollisions(world: WorldState, events: EngineEvent[], scratch: StepS
 		for (const enemy of world.enemies) {
 			if (enemy.kind === EnemyKind.Kamikaze) continue;
 			if (removeE.has(enemy.id)) continue;
-			if (!circlesOverlap(kamikaze.x, kamikaze.y, enemyRadius(kamikaze.kind), enemy.x, enemy.y, enemyRadius(enemy.kind))) {
+			if (
+				!circlesOverlap(
+					kamikaze.x,
+					kamikaze.y,
+					enemyRadius(kamikaze.kind),
+					enemy.x,
+					enemy.y,
+					enemyRadius(enemy.kind)
+				)
+			) {
 				continue;
 			}
 
@@ -820,7 +868,17 @@ function stepCollisions(world: WorldState, events: EngineEvent[], scratch: StepS
 	if (!isPlayerProtected(world)) {
 		for (const enemy of world.enemies) {
 			if (removeE.has(enemy.id)) continue;
-			if (!circlesOverlap(world.player.x, world.player.y, PLAYER_R, enemy.x, enemy.y, enemyRadius(enemy.kind))) continue;
+			if (
+				!circlesOverlap(
+					world.player.x,
+					world.player.y,
+					PLAYER_R,
+					enemy.x,
+					enemy.y,
+					enemyRadius(enemy.kind)
+				)
+			)
+				continue;
 
 			removeE.add(enemy.id);
 			const damage = enemy.kind === EnemyKind.Boss ? 2 : 1;
@@ -833,7 +891,8 @@ function stepCollisions(world: WorldState, events: EngineEvent[], scratch: StepS
 	if (!isPlayerProtected(world) && world.endReason === EndReason.Running) {
 		for (const bullet of world.enemyBullets) {
 			if (removeEB.has(bullet.id)) continue;
-			if (!circlesOverlap(world.player.x, world.player.y, PLAYER_R, bullet.x, bullet.y, EBULLET_R)) continue;
+			if (!circlesOverlap(world.player.x, world.player.y, PLAYER_R, bullet.x, bullet.y, EBULLET_R))
+				continue;
 
 			removeEB.add(bullet.id);
 			applyDamageToPlayer(world, bullet.damage, events);
@@ -872,7 +931,12 @@ function stepCollisions(world: WorldState, events: EngineEvent[], scratch: StepS
 
 function stepEnemyFire(world: WorldState, events: EngineEvent[]): void {
 	for (const enemy of world.enemies) {
-		if (enemy.kind === EnemyKind.Asteroid || enemy.kind === EnemyKind.Kamikaze || enemy.kind === EnemyKind.Ghost) continue;
+		if (
+			enemy.kind === EnemyKind.Asteroid ||
+			enemy.kind === EnemyKind.Kamikaze ||
+			enemy.kind === EnemyKind.Ghost
+		)
+			continue;
 
 		// Destroyer: dispara 5 tiros espalhados para baixo, sem mira no player
 		if (enemy.kind === EnemyKind.Destroyer) {
@@ -960,7 +1024,10 @@ function stepEnemySpawn(world: WorldState): void {
 
 	const mCommon = getCommonDifficultyMultiplier(world.score);
 
-	const intervalMs    = Math.max(SPAWN_INTERVAL_MS_MIN, SPAWN_INTERVAL_MS_BASE - mCommon * SPAWN_INTERVAL_M_SCALE);
+	const intervalMs = Math.max(
+		SPAWN_INTERVAL_MS_MIN,
+		SPAWN_INTERVAL_MS_BASE - mCommon * SPAWN_INTERVAL_M_SCALE
+	);
 	const intervalTicks = Math.max(1, Math.round(intervalMs / (1000 / TICK_RATE)));
 	world.nextSpawnTick = world.tick + intervalTicks;
 
@@ -995,39 +1062,46 @@ function stepEnemySpawn(world: WorldState): void {
 		world.specialEnemiesSpawnedBeforeSwap += 1;
 	}
 
-	const speedPxS    = ENEMY_SPEED_BASE + mCommon * ENEMY_SPEED_M_SCALE;
-	const fireCdMs    = Math.max(ENEMY_FIRE_CD_MS_MIN, ENEMY_FIRE_CD_MS_BASE - mCommon * ENEMY_FIRE_CD_M_SCALE);
+	const speedPxS = ENEMY_SPEED_BASE + mCommon * ENEMY_SPEED_M_SCALE;
+	const fireCdMs = Math.max(
+		ENEMY_FIRE_CD_MS_MIN,
+		ENEMY_FIRE_CD_MS_BASE - mCommon * ENEMY_FIRE_CD_M_SCALE
+	);
 	const fireCdTicks = Math.max(1, Math.round(fireCdMs / (1000 / TICK_RATE)));
 
-	const x  = rngInt(world.rng, 40, WORLD_W - 40);
+	const x = rngInt(world.rng, 40, WORLD_W - 40);
 	const vx = rngInt(world.rng, -ENEMY_DRIFT_MAX, ENEMY_DRIFT_MAX) / TICK_RATE;
 
 	const hp =
-		kind === EnemyKind.Asteroid || kind === EnemyKind.GoldenAsteroid ? ASTEROID_HP :
-		kind === EnemyKind.Ghost ? GHOST_HP :
-		1;
+		kind === EnemyKind.Asteroid || kind === EnemyKind.GoldenAsteroid
+			? ASTEROID_HP
+			: kind === EnemyKind.Ghost
+				? GHOST_HP
+				: 1;
 
 	const points =
-		kind === EnemyKind.GoldenAsteroid ? GOLDEN_ASTEROID_POINTS :
-		kind === EnemyKind.Asteroid ? ASTEROID_POINTS :
-		kind === EnemyKind.Ghost ? GHOST_POINTS :
-		FIGHTER_POINTS;
-
+		kind === EnemyKind.GoldenAsteroid
+			? GOLDEN_ASTEROID_POINTS
+			: kind === EnemyKind.Asteroid
+				? ASTEROID_POINTS
+				: kind === EnemyKind.Ghost
+					? GHOST_POINTS
+					: FIGHTER_POINTS;
 
 	const enemyId = world.nextId++;
 	world.enemies.push({
-		id:    enemyId,
+		id: enemyId,
 		kind,
 		x,
-		y:     -40,
+		y: -40,
 		vx,
-		vy:    speedPxS / TICK_RATE,
+		vy: speedPxS / TICK_RATE,
 		hp,
 		maxHp: hp,
 		points,
 		fireCdTicks,
 		lastShotTick: 0,
-    chasePlayer: kind === EnemyKind.Ghost ? false : undefined
+		chasePlayer: kind === EnemyKind.Ghost ? false : undefined
 	});
 
 	if (kind === EnemyKind.GoldenAsteroid) {
@@ -1105,10 +1179,7 @@ function nextRailgunDelayTicks(world: WorldState): number {
 		RAILGUN_INTERVAL_FLOOR_TICKS,
 		Math.round(RAILGUN_INTERVAL_MIN_TICKS / scale)
 	);
-	const maxTicks = Math.max(
-		minTicks + 1,
-		Math.round(RAILGUN_INTERVAL_MAX_TICKS / scale)
-	);
+	const maxTicks = Math.max(minTicks + 1, Math.round(RAILGUN_INTERVAL_MAX_TICKS / scale));
 	return rngInt(world.rng, minTicks, maxTicks);
 }
 
@@ -1176,10 +1247,7 @@ function stepKamikaze(world: WorldState, events: EngineEvent[]): void {
 				KAMIKAZE_INTERVAL_FLOOR_TICKS,
 				Math.round(KAMIKAZE_INTERVAL_MIN_TICKS / scale)
 			);
-			const maxTicks = Math.max(
-				minTicks + 1,
-				Math.round(KAMIKAZE_INTERVAL_MAX_TICKS / scale)
-			);
+			const maxTicks = Math.max(minTicks + 1, Math.round(KAMIKAZE_INTERVAL_MAX_TICKS / scale));
 			world.nextKamikazeTick = world.tick + rngInt(world.rng, minTicks, maxTicks);
 			events.push({ kind: EngineEventKind.KamikazeSpawned });
 		}
@@ -1190,10 +1258,7 @@ function stepKamikaze(world: WorldState, events: EngineEvent[]): void {
 
 	const edgeIndex = rngInt(world.rng, 0, 3);
 	const edge: KamikazeEdge =
-		edgeIndex === 0 ? 'top'
-		: edgeIndex === 1 ? 'bottom'
-		: edgeIndex === 2 ? 'left'
-		: 'right';
+		edgeIndex === 0 ? 'top' : edgeIndex === 1 ? 'bottom' : edgeIndex === 2 ? 'left' : 'right';
 
 	const coord = kamikazeCoordForEdge(world, edge);
 	world.kamikazeWarning = {
@@ -1249,12 +1314,15 @@ function stepRailgun(world: WorldState, events: EngineEvent[]): void {
 //spawn de chefes baseado na pontuação, apenas um chefe pode existir por vez
 function stepBossTrigger(world: WorldState, events: EngineEvent[]): void {
 	if (world.score < world.nextBossScore) return;
-	if (world.enemies.some(e => e.kind === EnemyKind.Boss)) return;
+	if (world.enemies.some((e) => e.kind === EnemyKind.Boss)) return;
 
-	const elapsedSec  = world.tick / TICK_RATE;
-	const fireCdMs    = Math.max(BOSS_FIRE_CD_MS_MIN, BOSS_FIRE_CD_MS_BASE - Math.floor(elapsedSec * BOSS_FIRE_CD_SEC_SCALE));
+	const elapsedSec = world.tick / TICK_RATE;
+	const fireCdMs = Math.max(
+		BOSS_FIRE_CD_MS_MIN,
+		BOSS_FIRE_CD_MS_BASE - Math.floor(elapsedSec * BOSS_FIRE_CD_SEC_SCALE)
+	);
 	const fireCdTicks = Math.max(1, Math.round(fireCdMs / (1000 / TICK_RATE)));
-	const hp          = 18 + Math.floor(world.nextBossScore / 450);
+	const hp = 18 + Math.floor(world.nextBossScore / 450);
 
 	world.enemies.push({
 		id: world.nextId++,
@@ -1276,10 +1344,10 @@ function stepBossTrigger(world: WorldState, events: EngineEvent[]): void {
 }
 
 function stepPassiveScore(world: WorldState): void {
-	const elapsedSec  = world.tick / TICK_RATE;
-	const m           = getGlobalDifficultyMultiplier(elapsedSec);
-	const perSec      = BASE_PASSIVE_SCORE * Math.max(1, m * 0.7);
-	world.score      += (perSec / TICK_RATE) * scoreMultiplier(world);
+	const elapsedSec = world.tick / TICK_RATE;
+	const m = getGlobalDifficultyMultiplier(elapsedSec);
+	const perSec = BASE_PASSIVE_SCORE * Math.max(1, m * 0.7);
+	world.score += (perSec / TICK_RATE) * scoreMultiplier(world);
 }
 
 function stepCleanupOffscreen(world: WorldState): void {
@@ -1350,36 +1418,40 @@ function applyDamageToPlayer(world: WorldState, amount: number, events: EngineEv
 		world.endReason = EndReason.Death;
 		const ghostBonus = world.ghostKillCount * GHOST_BONUS_POINTS;
 		if (ghostBonus > 0) world.score += ghostBonus;
-		events.push({ kind: EngineEventKind.GameOver, reason: EndReason.Death, ghostBonus: ghostBonus || undefined });
+		events.push({
+			kind: EngineEventKind.GameOver,
+			reason: EndReason.Death,
+			ghostBonus: ghostBonus || undefined
+		});
 	}
 }
 
 /** Activates a collected power-up, updating the relevant player state fields. */
 function applyPowerUp(world: WorldState, kind: PowerUpKind): void {
 	const duration =
-		kind === PowerUpKind.Shield ? SHIELD_DURATION :
-		kind === PowerUpKind.FiveShot ? FIVE_SHOT_DURATION :
-		kind === PowerUpKind.SpinShot ? SPIN_SHOT_DURATION :
-		POWERUP_DURATION;
+		kind === PowerUpKind.Shield
+			? SHIELD_DURATION
+			: kind === PowerUpKind.FiveShot
+				? FIVE_SHOT_DURATION
+				: kind === PowerUpKind.SpinShot
+					? SPIN_SHOT_DURATION
+					: POWERUP_DURATION;
 	const until = world.tick + duration;
-	if (kind === PowerUpKind.Shield)       world.player.shieldUntilTick       = until;
+	if (kind === PowerUpKind.Shield) world.player.shieldUntilTick = until;
 	else if (kind === PowerUpKind.TripleShot) {
 		world.player.tripleShotUntilTick = until;
 		world.player.fiveShotUntilTick = 0;
 		world.player.spinShotUntilTick = 0;
-	}
-	else if (kind === PowerUpKind.FiveShot) {
+	} else if (kind === PowerUpKind.FiveShot) {
 		world.player.fiveShotUntilTick = until;
 		world.player.tripleShotUntilTick = 0;
 		world.player.spinShotUntilTick = 0;
-	}
-	else if (kind === PowerUpKind.SpinShot) {
+	} else if (kind === PowerUpKind.SpinShot) {
 		world.player.spinShotUntilTick = until;
 		world.player.spinAngle = -Math.PI / 2;
 		world.player.tripleShotUntilTick = 0;
 		world.player.fiveShotUntilTick = 0;
-	}
-	else                                 world.player.tripleScoreUntilTick  = until;
+	} else world.player.tripleScoreUntilTick = until;
 }
 
 /**
@@ -1388,18 +1460,24 @@ function applyPowerUp(world: WorldState, kind: PowerUpKind): void {
  */
 function trySpawnPowerUp(world: WorldState, enemy: EnemyState): void {
 	const chance =
-		enemy.kind === EnemyKind.GoldenAsteroid ? GOLDEN_ASTEROID_DROP_CHANCE :
-		enemy.kind === EnemyKind.Asteroid ? ASTEROID_DROP_CHANCE :
-		FIGHTER_DROP_CHANCE;
+		enemy.kind === EnemyKind.GoldenAsteroid
+			? GOLDEN_ASTEROID_DROP_CHANCE
+			: enemy.kind === EnemyKind.Asteroid
+				? ASTEROID_DROP_CHANCE
+				: FIGHTER_DROP_CHANCE;
 	if (!rngBool(world.rng, chance)) return;
 
 	const roll = rngFloat(world.rng);
 	let kind: PowerUpKind =
-		roll < 0.20 ? PowerUpKind.Shield :
-		roll < 0.40 ? PowerUpKind.TripleShot :
-		roll < 0.60 ? PowerUpKind.TripleScore :
-		roll < 0.80 ? PowerUpKind.FiveShot :
-		PowerUpKind.SpinShot;
+		roll < 0.2
+			? PowerUpKind.Shield
+			: roll < 0.4
+				? PowerUpKind.TripleShot
+				: roll < 0.6
+					? PowerUpKind.TripleScore
+					: roll < 0.8
+						? PowerUpKind.FiveShot
+						: PowerUpKind.SpinShot;
 	if (!powerUpUnlocked(kind, world.score)) {
 		kind = PowerUpKind.TripleScore;
 	}
@@ -1428,16 +1506,16 @@ function buildFrame(world: WorldState, scratch: StepScratch): EngineFrame {
 	frame.blackHole =
 		world.blackHolePhase === 'triggered'
 			? {
-				active: true,
-				progress: Math.min(1, world.blackHoleTicks / BLACK_HOLE_DURATION_TICKS),
-				complete: false
-			}
+					active: true,
+					progress: Math.min(1, world.blackHoleTicks / BLACK_HOLE_DURATION_TICKS),
+					complete: false
+				}
 			: world.blackHolePhase === 'swap'
 				? {
-					active: false,
-					progress: 1,
-					complete: true
-				}
+						active: false,
+						progress: 1,
+						complete: true
+					}
 				: undefined;
 	frame.score = world.score;
 	frame.nextBossScore = world.nextBossScore;
@@ -1658,7 +1736,11 @@ export function step(world: WorldState, buttons: number): EngineFrame {
 		world.endReason = EndReason.Timeout;
 		const ghostBonus = world.ghostKillCount * GHOST_BONUS_POINTS;
 		if (ghostBonus > 0) world.score += ghostBonus;
-		events.push({ kind: EngineEventKind.GameOver, reason: EndReason.Timeout, ghostBonus: ghostBonus || undefined });
+		events.push({
+			kind: EngineEventKind.GameOver,
+			reason: EndReason.Timeout,
+			ghostBonus: ghostBonus || undefined
+		});
 	}
 
 	return buildFrame(world, scratch);

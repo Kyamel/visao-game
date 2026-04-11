@@ -3,82 +3,82 @@ import { ensureGameFontsLoaded } from './loadGameFonts';
 import type { GameHandle, GameHostOptions } from './types';
 
 export async function createGameRunner(
-  container: HTMLElement,
-  options: GameHostOptions = {}
+	container: HTMLElement,
+	options: GameHostOptions = {}
 ): Promise<GameHandle> {
-  const [
-    { default: Phaser },
-    { BootScene },
-    { StartScene },
-    { CreditsScene },
-    { GameScene },
-    { GameOverScene },
-    { WorldScene },
-    { HudScene },
-    { JoystickScene },
-    { PauseScene },
-    { GAME_WIDTH, GAME_HEIGHT }
-  ] = await Promise.all([
-    import('phaser'),
-    import('../scenes/BootScene'),
-    import('../scenes/StartScene'),
-    import('../scenes/CreditsScene'),
-    import('../scenes/GameScene'),
-    import('../scenes/GameOverScene'),
-    import('../scenes/WorldScene'),
-    import('../scenes/HudScene'),
-    import('../scenes/JoystickScene'),
-    import('../scenes/PauseScene'),
-    import('../config')
-  ]);
+	const [
+		{ default: Phaser },
+		{ BootScene },
+		{ StartScene },
+		{ CreditsScene },
+		{ GameScene },
+		{ GameOverScene },
+		{ WorldScene },
+		{ HudScene },
+		{ JoystickScene },
+		{ PauseScene },
+		{ GAME_WIDTH, GAME_HEIGHT }
+	] = await Promise.all([
+		import('phaser'),
+		import('../scenes/BootScene'),
+		import('../scenes/StartScene'),
+		import('../scenes/CreditsScene'),
+		import('../scenes/GameScene'),
+		import('../scenes/GameOverScene'),
+		import('../scenes/WorldScene'),
+		import('../scenes/HudScene'),
+		import('../scenes/JoystickScene'),
+		import('../scenes/PauseScene'),
+		import('../config')
+	]);
 
-  await ensureGameFontsLoaded();
+	await ensureGameFontsLoaded();
 
-  const game = createPhaserGame({
-    Phaser,
-    parent: container,
-    width: GAME_WIDTH,
-    height: GAME_HEIGHT,
-    scenes: [
-      BootScene,
-      StartScene,
-      CreditsScene,
-      GameScene,
-      GameOverScene,
-      WorldScene,
-      HudScene,
-      JoystickScene,
-      PauseScene
-    ],
-    domContainer: true
-  });
+	const game = createPhaserGame({
+		Phaser,
+		parent: container,
+		width: GAME_WIDTH,
+		height: GAME_HEIGHT,
+		scenes: [
+			BootScene,
+			StartScene,
+			CreditsScene,
+			GameScene,
+			GameOverScene,
+			WorldScene,
+			HudScene,
+			JoystickScene,
+			PauseScene
+		],
+		domContainer: true
+	});
 
-  if (options.onGameOver) {
-    game.registry.set('__hostOnGameOver', options.onGameOver);
-  }
+	if (options.onGameOver) {
+		game.registry.set('__hostOnGameOver', options.onGameOver);
+	}
 
-  if (options.assetBaseUrl) {
-    game.registry.set('__assetBaseUrl', options.assetBaseUrl);
-  }
+	if (options.assetBaseUrl) {
+		game.registry.set('__assetBaseUrl', options.assetBaseUrl);
+	}
 
-  if (options.offline) {
-    game.registry.set('__offline', true);
-  }
+	if (options.offline) {
+		game.registry.set('__offline', true);
+	}
 
-  return {
-    destroy: () => game.destroy(true),
-    restart: () => game.scene.start('game'),
-    pause: () => (game.registry.get('__hostPause') as (() => void) | undefined)?.(),
-    resume: () => (game.registry.get('__hostResume') as (() => void) | undefined)?.(),
-    refresh: () => {
-      game.scale.refresh();
-    }
-  };
+	return {
+		destroy: () => game.destroy(true),
+		restart: () => game.scene.start('game'),
+		pause: () => (game.registry.get('__hostPause') as (() => void) | undefined)?.(),
+		resume: () => (game.registry.get('__hostResume') as (() => void) | undefined)?.(),
+		refresh: () => {
+			game.scale.refresh();
+		}
+	};
 }
 
 export async function createOfflineRunner(
-  container: HTMLElement,
-  options: Omit<GameHostOptions, 'offline'> = {}
+	container: HTMLElement,
+	options: Omit<GameHostOptions, 'offline'> = {}
 ): Promise<GameHandle> {
-  return createGameRunner(container, { ...options, offline: true });
+	return createGameRunner(container, { ...options, offline: true });
 }

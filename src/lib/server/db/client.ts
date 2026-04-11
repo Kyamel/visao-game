@@ -55,10 +55,7 @@ export async function createDb(platform?: App.Platform): Promise<Db> {
  * pass the array here. All reads and ID pre-generation must happen before calling
  * this function.
  */
-export async function runD1Transaction(
-	db: Db,
-	queries: [unknown, ...unknown[]]
-): Promise<void> {
+export async function runD1Transaction(db: Db, queries: [unknown, ...unknown[]]): Promise<void> {
 	// eslint-disable-next-line @typescript-eslint/no-explicit-any
 	await db.batch(queries as any);
 }

@@ -14,7 +14,12 @@ export const KnownLoginDeviceRepository = {
 		const rows = await db
 			.select()
 			.from(knownLoginDevices)
-			.where(and(eq(knownLoginDevices.account_id, accountId), eq(knownLoginDevices.device_hash, deviceHash)))
+			.where(
+				and(
+					eq(knownLoginDevices.account_id, accountId),
+					eq(knownLoginDevices.device_hash, deviceHash)
+				)
+			)
 			.limit(1);
 		return rows[0] ?? null;
 	},

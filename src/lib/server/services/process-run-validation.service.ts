@@ -95,7 +95,8 @@ export async function processRunValidationService(db: Db, runId: string): Promis
 	const finalizedRun = await RunRepository.finalizeValidatedIfPending(db, runId, {
 		account_id: run.account_id,
 		identity_kind: run.identity_kind as 'anonymous' | 'authenticated',
-		leaderboard_name: run.leaderboard_name ?? (run.identity_kind === 'authenticated' ? 'Conta' : 'Anonimo'),
+		leaderboard_name:
+			run.leaderboard_name ?? (run.identity_kind === 'authenticated' ? 'Conta' : 'Anonimo'),
 		leaderboard_course: run.leaderboard_course ?? 'nenhum',
 		official_score: validation.result.score,
 		official_duration_ticks: validation.result.finalTick,

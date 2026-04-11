@@ -24,7 +24,11 @@ function createContext(): RunContext {
 	};
 }
 
-function buildMatchingClaim(finalTick: number, score: number, reason: RunEndReason): ClientRunClaim {
+function buildMatchingClaim(
+	finalTick: number,
+	score: number,
+	reason: RunEndReason
+): ClientRunClaim {
 	return {
 		finalTick,
 		score,

@@ -47,7 +47,11 @@ export const PlayerRepository = {
 		return rows[0];
 	},
 
-	async updateProfile(db: DbExecutor, id: string, data: { username: string; course: string }): Promise<Player | null> {
+	async updateProfile(
+		db: DbExecutor,
+		id: string,
+		data: { username: string; course: string }
+	): Promise<Player | null> {
 		const rows = await db
 			.update(accounts)
 			.set({
@@ -61,7 +65,11 @@ export const PlayerRepository = {
 		return rows[0] ?? null;
 	},
 
-	async createCredential(db: DbExecutor, accountId: string, passwordHash: string): Promise<PlayerCredential> {
+	async createCredential(
+		db: DbExecutor,
+		accountId: string,
+		passwordHash: string
+	): Promise<PlayerCredential> {
 		const rows = await db
 			.insert(accountCredentials)
 			.values({
@@ -72,7 +80,10 @@ export const PlayerRepository = {
 		return rows[0];
 	},
 
-	async findCredentialByAccountId(db: DbExecutor, accountId: string): Promise<PlayerCredential | null> {
+	async findCredentialByAccountId(
+		db: DbExecutor,
+		accountId: string
+	): Promise<PlayerCredential | null> {
 		const rows = await db
 			.select()
 			.from(accountCredentials)
@@ -113,7 +124,10 @@ export const PlayerRepository = {
 		return rows[0];
 	},
 
-	async findPrimaryEmailByAccountId(db: DbExecutor, accountId: string): Promise<PlayerEmail | null> {
+	async findPrimaryEmailByAccountId(
+		db: DbExecutor,
+		accountId: string
+	): Promise<PlayerEmail | null> {
 		const rows = await db
 			.select()
 			.from(accountEmails)
@@ -122,7 +136,10 @@ export const PlayerRepository = {
 		return rows[0] ?? null;
 	},
 
-	async findEmailByNormalized(db: DbExecutor, normalizedEmail: string): Promise<PlayerEmail | null> {
+	async findEmailByNormalized(
+		db: DbExecutor,
+		normalizedEmail: string
+	): Promise<PlayerEmail | null> {
 		const rows = await db
 			.select()
 			.from(accountEmails)
@@ -132,7 +149,11 @@ export const PlayerRepository = {
 	},
 
 	async findEmailById(db: DbExecutor, emailId: string): Promise<PlayerEmail | null> {
-		const rows = await db.select().from(accountEmails).where(eq(accountEmails.id, emailId)).limit(1);
+		const rows = await db
+			.select()
+			.from(accountEmails)
+			.where(eq(accountEmails.id, emailId))
+			.limit(1);
 		return rows[0] ?? null;
 	},
 
@@ -150,7 +171,10 @@ export const PlayerRepository = {
 		return rows[0] ?? null;
 	},
 
-	async findByLogin(db: DbExecutor, login: string): Promise<{ player: Player; email: PlayerEmail | null } | null> {
+	async findByLogin(
+		db: DbExecutor,
+		login: string
+	): Promise<{ player: Player; email: PlayerEmail | null } | null> {
 		const normalized = normalizeEmail(login);
 
 		const byUsername = await this.findByUsernameLower(db, normalized);

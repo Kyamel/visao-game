@@ -3,10 +3,7 @@ import { getLeaderboardService } from '$lib/server/services/get-leaderboard.serv
 import { processRunValidationService } from '$lib/server/services/process-run-validation.service';
 
 export async function GET({ url, locals, platform }) {
-	const mode = (url.searchParams.get('mode') ?? 'arcade') as
-		| 'arcade'
-		| 'ranked'
-		| 'institutional';
+	const mode = (url.searchParams.get('mode') ?? 'arcade') as 'arcade' | 'ranked' | 'institutional';
 	const page = Math.max(1, parseInt(url.searchParams.get('page') ?? '1', 10));
 	const version = url.searchParams.get('version');
 	const course = url.searchParams.get('course');

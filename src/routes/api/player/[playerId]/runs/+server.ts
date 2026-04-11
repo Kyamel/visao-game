@@ -9,7 +9,10 @@ const MAX_PER_PAGE = 100;
 export async function GET({ params, url, locals, platform }) {
 	const { playerId } = params;
 	const page = Math.max(1, z.coerce.number().parse(url.searchParams.get('page') ?? '1'));
-	const perPage = Math.min(MAX_PER_PAGE, Math.max(1, z.coerce.number().parse(url.searchParams.get('perPage') ?? '50')));
+	const perPage = Math.min(
+		MAX_PER_PAGE,
+		Math.max(1, z.coerce.number().parse(url.searchParams.get('perPage') ?? '50'))
+	);
 	const offset = (page - 1) * perPage;
 	const includePending = locals.player?.id === playerId;
 
@@ -40,7 +43,12 @@ export async function GET({ params, url, locals, platform }) {
 			engineVersion: run.engine_version,
 			leaderboardVersion: run.leaderboard_version,
 			leaderboardKind: run.identity_kind as 'anonymous' | 'authenticated',
-			validationStatus: run.status === 'processing' ? 'processing' : run.status === 'queued' ? 'queued' : 'validated'
+			validationStatus:
+				run.status === 'processing'
+					? 'processing'
+					: run.status === 'queued'
+						? 'queued'
+						: 'validated'
 		})),
 		total,
 		page,

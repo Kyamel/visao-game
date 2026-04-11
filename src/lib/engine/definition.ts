@@ -18,10 +18,6 @@ export type EngineDefinition = {
 	replaySupported: boolean;
 	defaultConfig: EngineConfig;
 	createSession: (ctx: RunContext) => EngineSession;
-	createReplaySession: (
-		ctx: RunContext,
-		inputs: InputFrame[],
-		finalTick: number
-	) => ReplaySession;
+	createReplaySession: (ctx: RunContext, inputs: InputFrame[], finalTick: number) => ReplaySession;
 	simulate: (ctx: RunContext, inputs: InputFrame[], finalTick: number) => SimulationResult;
 };

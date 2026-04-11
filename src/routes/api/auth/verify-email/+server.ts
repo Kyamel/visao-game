@@ -14,7 +14,10 @@ export async function POST({ locals, platform, url }) {
 	const from = platform?.env.RESEND_FROM_EMAIL;
 	if (!apiKey || !from) throw error(500, 'Servico de email nao configurado.');
 
-	const primaryEmail = await PlayerRepository.findPrimaryEmailByAccountId(locals.db, locals.player.id);
+	const primaryEmail = await PlayerRepository.findPrimaryEmailByAccountId(
+		locals.db,
+		locals.player.id
+	);
 	if (!primaryEmail) throw error(400, 'Conta sem email principal.');
 	if (primaryEmail.is_verified) {
 		return json({ sent: false, alreadyVerified: true });

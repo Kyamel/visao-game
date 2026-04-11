@@ -171,7 +171,14 @@ export type EngineEvent =
 	| { kind: EngineEventKind.Shot; source: 'player' | 'enemy'; fast?: boolean }
 	| { kind: EngineEventKind.PlayerHit; lives: number }
 	| { kind: EngineEventKind.EnemyHit; enemyKind: EnemyKind; x: number; y: number; hp: number }
-	| { kind: EngineEventKind.EnemyDestroyed; enemyId: number; enemyKind: EnemyKind; x: number; y: number; points: number }
+	| {
+			kind: EngineEventKind.EnemyDestroyed;
+			enemyId: number;
+			enemyKind: EnemyKind;
+			x: number;
+			y: number;
+			points: number;
+	  }
 	| { kind: EngineEventKind.PowerupCollected; powerKind: PowerUpKind }
 	| { kind: EngineEventKind.BossSpawned; hp: number }
 	| { kind: EngineEventKind.KamikazeWarning; edge: KamikazeEdge }

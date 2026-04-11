@@ -23,14 +23,23 @@ export async function POST({ request, locals }) {
 	try {
 		const body = passwordResetConfirmSchema.parse(await request.json());
 		const hashedToken = await hashOpaqueToken(body.token);
-		const tokenRecord = await PasswordResetTokenRepository.findUsableByTokenHash(locals.db, hashedToken);
+		const tokenRecord = await PasswordResetTokenRepository.findUsableByTokenHash(
+			locals.db,
+			hashedToken
+		);
 		if (!tokenRecord) throw error(400, 'Link invalido ou expirado.');
 
-		const emailRecord = await PlayerRepository.findEmailById(locals.db, tokenRecord.account_email_id);
+		const emailRecord = await PlayerRepository.findEmailById(
+			locals.db,
+			tokenRecord.account_email_id
+		);
 		if (!emailRecord) throw error(400, 'Conta sem email principal.');
 
 		// Pre-check so we can fail fast before the batch.
-		const existingCredential = await PlayerRepository.findCredentialByAccountId(locals.db, emailRecord.account_id);
+		const existingCredential = await PlayerRepository.findCredentialByAccountId(
+			locals.db,
+			emailRecord.account_id
+		);
 		if (!existingCredential) throw error(400, 'Conta sem senha cadastrada.');
 
 		const passwordHash = await hashPassword(body.password);
