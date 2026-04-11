@@ -5,7 +5,7 @@
   import StatusChip from '../ui/StatusChip.svelte';
   import ShareButton from '../ui/ShareButton.svelte';
   import type { TableRow } from '$lib/types';
-import { formatScore, formatDate } from '$lib/client/format';
+import { formatScore } from '$lib/client/format';
 
   let {
     rows = [],

@@ -1,9 +1,10 @@
 <script lang="ts">
+  import { resolve } from '$app/paths';
   import Pagination from '../ui/Pagination.svelte';
   import StatusChip from '../ui/StatusChip.svelte';
   import ShareButton from '../ui/ShareButton.svelte';
   import type { PaginatedRuns } from '$lib/types';
-import { formatScore, formatDate } from '$lib/client/format';
+import { formatScore } from '$lib/client/format';
 
   let { runs, page, perPage = 50, loading, error, onPageChange }: {
     runs: PaginatedRuns | null;
@@ -83,7 +84,7 @@ import { formatScore, formatDate } from '$lib/client/format';
             <td class="muted sm">{fmtDate(run.finishedAt)}</td>
             <td>
               {#if run.validationStatus === 'validated'}
-                <a href="/replay/{run.id}" class="replay-link" title="Ver replay">▶</a>
+                <a href={resolve(`/replay/${run.id}`)} class="replay-link" title="Ver replay">▶</a>
               {:else}
                 <span class="muted sm">—</span>
               {/if}

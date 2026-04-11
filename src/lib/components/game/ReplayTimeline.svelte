@@ -13,15 +13,9 @@
 
   let unsubscribe: (() => void) | null = null;
 
-  let isMobile = $state(false);
-
   let hoverTick = $state(0);
   let showTooltip = $state(false);
   let hoverPercent = $state(0);
-
-  onMount(() => {
-    isMobile = 'ontouchstart' in window;
-  });
 
   function handleKey(e: KeyboardEvent) {
     if (e.key === 'ArrowLeft') { e.preventDefault(); handle.skipSeconds(-10); }

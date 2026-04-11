@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onMount } from 'svelte';
+  import { resolve } from '$app/paths';
   import Button from '$lib/components/ui/Button.svelte';
   import PageSection from '$lib/components/layout/PageSection.svelte';
   import Panel from '$lib/components/ui/Panel.svelte';
@@ -147,8 +148,8 @@
 
           <Button onclick={submitLogin}>Entrar</Button>
           <div class="inline-links">
-            <a href="/recover" class:highlight={rateLimited}>Esqueci minha senha</a>
-            <a href="/signup">Criar conta</a>
+            <a href={resolve('/recover')} class:highlight={rateLimited}>Esqueci minha senha</a>
+            <a href={resolve('/signup')}>Criar conta</a>
           </div>
         </div>
 

@@ -89,7 +89,7 @@ import { formatScore, formatDate } from '$lib/client/format';
     <Panel variant="error"><p class="danger">{errorMsg}</p></Panel>
   {:else if following.length === 0}
     <Panel>
-      <p class="muted">Você ainda não segue ninguém. Encontre jogadores no <a href="/leaderboard">leaderboard</a> e clique no perfil deles.</p>
+      <p class="muted">Você ainda não segue ninguém. Encontre jogadores no <a href={resolve('/leaderboard')}>leaderboard</a> e clique no perfil deles.</p>
     </Panel>
   {:else}
     <Panel>

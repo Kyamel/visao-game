@@ -11,7 +11,7 @@
   import { COURSE_LABELS } from '$lib/constants';
   import { fetchAuthSession } from '$lib/client/auth';
   import type { AuthPlayer, PlayerProfile, PaginatedRuns } from '$lib/types';
-import { formatScore, formatDate } from '$lib/client/format';
+import { formatScore } from '$lib/client/format';
 
   interface ProfileWithFollow extends PlayerProfile {
     isFollowing: boolean;

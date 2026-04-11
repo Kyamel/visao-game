@@ -1,17 +1,13 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import { goto } from '$app/navigation';
+  import { resolve } from '$app/paths';
   import Container from './Container.svelte';
   import { logout } from '$lib/client/auth';
   import { authState } from '$lib/client/auth-state.svelte';
   import { loadAuthPlayer, persistPlayer } from '$lib/client/auth-page';
 
   let { current = '/' } = $props<{ current?: string }>();
-
-  const links: { href: string; label: string }[] = [
-    //{ href: resolve('/play'), label: 'Jogar' },
-    //{ href: resolve('/leaderboard'), label: 'Leaderboards' }
-  ];
   let dropdownOpen = $state(false);
 
   function toggleDropdown() {
@@ -27,7 +23,7 @@
       await logout();
       persistPlayer(null);
       closeDropdown();
-      await goto('/');
+      await goto(resolve('/'));
     } catch (err) {
       console.warn('Falha ao encerrar sessao.', err);
     }
@@ -45,24 +41,20 @@
 <nav class="site-nav">
   <Container>
     <div class="site-nav__inner">
-      <a href="/" class="logo-link">
+      <a href={resolve('/')} class="logo-link">
         <img src="/assets/visao/logo.png" alt="Visão Tecnologia e Sistemas" class="logo-image" />
         <span class="logo-text">Visão Júnior</span>
       </a>
 
       <div class="nav-actions">
+      
         <div class="nav-links">
-          {#each links as link (link.href)}
-            <a href={link.href} class="nav-link" class:nav-link--active={current === link.href}>
-              {link.label}
-            </a>
-          {/each}
           {#if authState.player}
-            <a href="/me" class="nav-link" class:nav-link--active={current === '/me'}>
+            <a href={resolve('/me')} class="nav-link" class:nav-link--active={current === '/me'}>
               Minha conta
             </a>
           {:else}
-            <a href="/login" class="nav-link" class:nav-link--active={current === '/login'}>
+            <a href={resolve('/login')} class="nav-link" class:nav-link--active={current === '/login'}>
               Entrar
             </a>
           {/if}
@@ -75,16 +67,16 @@
 
           {#if dropdownOpen}
             <div class="menu-panel">
-              <a href="/" class="dropdown-item" onclick={closeDropdown}>Início</a>
-              <a href="/play" class="dropdown-item" onclick={closeDropdown}>Jogar</a>
-              <a href="/leaderboard" class="dropdown-item" onclick={closeDropdown}>Leaderboards</a>
+              <a href={resolve('/')} class="dropdown-item" onclick={closeDropdown}>Início</a>
+              <a href={resolve('/play')} class="dropdown-item" onclick={closeDropdown}>Jogar</a>
+              <a href={resolve('/leaderboard')} class="dropdown-item" onclick={closeDropdown}>Leaderboards</a>
               {#if authState.player}
-                <a href="/me" class="dropdown-item" onclick={closeDropdown}>Minha conta</a>
+                <a href={resolve('/me')} class="dropdown-item" onclick={closeDropdown}>Minha conta</a>
                 <button type="button" class="dropdown-item dropdown-item--button" onclick={handleLogout}>
                   Sair
                 </button>
               {:else}
-                <a href="/login" class="dropdown-item" onclick={closeDropdown}>Entrar ou criar conta</a>
+                <a href={resolve('/login')} class="dropdown-item" onclick={closeDropdown}>Entrar ou criar conta</a>
               {/if}
             </div>
 
