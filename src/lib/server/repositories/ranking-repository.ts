@@ -331,7 +331,7 @@ export const RankingRepository = {
 						ba.best_row = 1
 						and ae.is_primary = true
 						and ae.is_verified = true
-						and ae.email_normalized like '%@ufop.edu.br'
+						and (ae.email_normalized like '%@ufop.edu.br' or ae.email_normalized like '%.ufop.edu.br')
 				)
 				select rank
 				from institutional
