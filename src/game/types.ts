@@ -1,5 +1,7 @@
 import type { EngineConfig, InputFrame, RunEndReason } from '../lib/engine/v-1.0.0/types';
 
+export type RunValidationStatus = 'queued' | 'processing' | 'validated';
+
 // Dados coletados na StartScene e passados para GameScene
 export type StartFormData = {
   name: string;
@@ -72,6 +74,8 @@ export interface SubmitRunResponse {
     verified: boolean;
     leaderboardKind: 'anonymous' | 'authenticated';
     playerId: string | null;
+    validationStatus: RunValidationStatus;
+    queueDepth: number;
   };
 }
 

@@ -1,7 +1,7 @@
 <script lang="ts">
   import Button from '$lib/components/ui/Button.svelte';
   import type { GameOverData } from '../../../game/types';
-import { formatScore, formatDate } from '$lib/client/format';
+import { formatScore } from '$lib/client/format';
 
   let {
     data,

@@ -11,22 +11,28 @@ export type CreateRunResponse = {
 	startedAt: string;
 };
 
+export type RunValidationStatus = 'queued' | 'processing' | 'validated';
+
+export type SubmitRunResult = {
+	runId: string;
+	score: number;
+	arcadeRank: number | null;
+	rankedRank: number | null;
+	institutionalRank: number | null;
+	bestRankedScore: number | null;
+	reason: string;
+	durationTicks: number;
+	verified: boolean;
+	leaderboardKind: 'anonymous' | 'authenticated';
+	playerId: string | null;
+	validationStatus: RunValidationStatus;
+	queueDepth: number;
+};
+
 export type SubmitRunResponse =
 	| { success: false; validated: false; reason: string }
 	| {
 			success: true;
-			validated: true;
-			result: {
-				runId: string;
-				score: number;
-				arcadeRank: number | null;
-				rankedRank: number | null;
-				institutionalRank: number | null;
-				bestRankedScore: number | null;
-				reason: string;
-				durationTicks: number;
-				verified: boolean;
-				leaderboardKind: 'anonymous' | 'authenticated';
-				playerId: string | null;
-			};
+			validated: boolean;
+			result: SubmitRunResult;
 	  };

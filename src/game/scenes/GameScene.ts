@@ -226,13 +226,13 @@ export class GameScene extends Phaser.Scene {
 
     // Input
     this.cursors = this.input.keyboard!.createCursorKeys();
-    this.input.keyboard!.addCapture('UP,DOWN,LEFT,RIGHT,SPACE,W,A,S,D');
+    this.input.keyboard!.addCapture('UP,DOWN,LEFT,RIGHT,SPACE');
     this.wasdKeys = this.input.keyboard!.addKeys({
       left: Phaser.Input.Keyboard.KeyCodes.A,
       right: Phaser.Input.Keyboard.KeyCodes.D,
       up: Phaser.Input.Keyboard.KeyCodes.W,
       down: Phaser.Input.Keyboard.KeyCodes.S
-    }) as typeof this.wasdKeys;
+    }, false) as typeof this.wasdKeys;
 
     // Pause via spacebar
     this.input.keyboard!.on('keydown-SPACE', (event: KeyboardEvent) => {
@@ -248,7 +248,7 @@ export class GameScene extends Phaser.Scene {
       document.removeEventListener('visibilitychange', this.onVisibilityChange);
       window.removeEventListener('keydown', this.onWasdKeyDown, { capture: true });
       window.removeEventListener('keyup', this.onWasdKeyUp, { capture: true });
-      this.input.keyboard?.removeCapture('UP,DOWN,LEFT,RIGHT,SPACE,W,A,S,D');
+      this.input.keyboard?.removeCapture('UP,DOWN,LEFT,RIGHT,SPACE');
       if (this.scene.isActive('pause')) this.scene.stop('pause');
       if (this.scene.isActive('hud')) this.scene.stop('hud');
       if (this.scene.isActive('joystick')) this.scene.stop('joystick');

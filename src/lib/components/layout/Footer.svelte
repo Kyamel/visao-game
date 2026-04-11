@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { resolve } from '$app/paths';
   import Container from './Container.svelte';
 
   // @ts-expect-error __APP_VERSION__ is defined by Vite during build
@@ -36,10 +37,10 @@
 
       <div class="footer__links">
         <span class="footer__title">Navegação</span>
-        <a href="/" class="footer__link">Início</a>
-        <a href="/play" class="footer__link">Jogar agora</a>
-        <a href="/leaderboard" class="footer__link">Leaderboard</a>
-        <a href="/me" class="footer__link">Meu perfil</a>
+        <a href={resolve('/')} class="footer__link">Início</a>
+        <a href={resolve('/play')} class="footer__link">Jogar agora</a>
+        <a href={resolve('/leaderboard')} class="footer__link">Leaderboard</a>
+        <a href={resolve('/me')} class="footer__link">Meu perfil</a>
       </div>
 
       <div class="footer__links">

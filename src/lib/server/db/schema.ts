@@ -181,6 +181,7 @@ export const runs = sqliteTable(
 		submit_token_hash: text('submit_token_hash').notNull(),
 		started_at: text('started_at').notNull().$defaultFn(nowIso),
 		submitted_at: text('submitted_at'),
+		validation_started_at: text('validation_started_at'),
 		finished_at: text('finished_at'),
 		final_tick: integer('final_tick'),
 		official_score: integer('official_score'),

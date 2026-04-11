@@ -21,6 +21,7 @@
 </script>
 
 {#if href}
+  <!-- eslint-disable-next-line svelte/no-navigation-without-resolve -->
   <a class="button button--{variant} button--{size}" {href} aria-disabled={disabled}>
     {@render children()}
   </a>
@@ -29,6 +30,7 @@
     {@render children()}
   </button>
 {/if}
+
 
 <style>
   .button {
