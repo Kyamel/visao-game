@@ -466,7 +466,8 @@ export class ReplayScene extends Phaser.Scene {
 					sfxVolume: this.sfxVolume,
 					debugInvincible: false,
 					debugRunInvalid: false,
-					debugScore: 0
+					debugScore: 0,
+					controlScheme: 'joystick' as const
 				}),
 				onTogglePause: () => this.togglePause(),
 				onToggleCollision: () => {

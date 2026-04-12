@@ -16,6 +16,7 @@ export async function createGameRunner(
 		{ WorldScene },
 		{ HudScene },
 		{ JoystickScene },
+		{ AreaControlScene },
 		{ PauseScene },
 		{ GAME_WIDTH, GAME_HEIGHT }
 	] = await Promise.all([
@@ -28,6 +29,7 @@ export async function createGameRunner(
 		import('../scenes/WorldScene'),
 		import('../scenes/HudScene'),
 		import('../scenes/JoystickScene'),
+		import('../scenes/AreaControlScene'),
 		import('../scenes/PauseScene'),
 		import('../config')
 	]);
@@ -48,6 +50,7 @@ export async function createGameRunner(
 			WorldScene,
 			HudScene,
 			JoystickScene,
+			AreaControlScene,
 			PauseScene
 		],
 		domContainer: true

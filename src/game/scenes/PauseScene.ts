@@ -10,6 +10,7 @@ export type PauseSceneFlags = {
 	debugInvincible: boolean;
 	debugRunInvalid: boolean;
 	debugScore: number;
+	controlScheme: 'joystick' | 'areas';
 };
 
 export type PauseSceneData = {
@@ -19,6 +20,7 @@ export type PauseSceneData = {
 	onToggleCollision?: () => void;
 	onToggleFps?: () => void;
 	onToggleDebugInvincible?: () => void;
+	onToggleControlScheme?: () => void;
 	onSetMusicVolume?: (value: number) => void;
 	onSetSfxVolume?: (value: number) => void;
 	onSetDebugScore?: (value: number) => void;
@@ -29,6 +31,7 @@ export class PauseScene extends Phaser.Scene {
 	private pauseHitboxLabel?: Phaser.GameObjects.Text;
 	private pauseFpsLabel?: Phaser.GameObjects.Text;
 	private pauseDebugLabel?: Phaser.GameObjects.Text;
+	private pauseControlLabel?: Phaser.GameObjects.Text;
 	private pauseDebugNote?: Phaser.GameObjects.Text;
 	private expiryText?: Phaser.GameObjects.Text;
 	private musicSlider?: {
@@ -243,16 +246,20 @@ export class PauseScene extends Phaser.Scene {
 			}
 		);
 
-		const hitboxBtn = makeButton(btnStartY, this.getHitboxLabel(), () => {
+		const controlBtn = makeButton(btnStartY, this.getControlLabel(), () => {
+			this.sceneData.onToggleControlScheme?.();
+			this.refreshLabels();
+		});
+		const hitboxBtn = makeButton(btnStartY + btnStep, this.getHitboxLabel(), () => {
 			this.sceneData.onToggleCollision?.();
 			this.refreshLabels();
 		});
-		const fpsBtn = makeButton(btnStartY + btnStep, this.getFpsLabel(), () => {
+		const fpsBtn = makeButton(btnStartY + btnStep * 2, this.getFpsLabel(), () => {
 			this.sceneData.onToggleFps?.();
 			this.refreshLabels();
 		});
 		const debugBtn = this.sceneData.onToggleDebugInvincible
-			? makeButton(btnStartY + btnStep * 2, this.getDebugLabel(), () => {
+			? makeButton(btnStartY + btnStep * 3, this.getDebugLabel(), () => {
 					this.sceneData.onToggleDebugInvincible?.();
 					this.refreshLabels();
 				})
@@ -300,6 +307,7 @@ export class PauseScene extends Phaser.Scene {
 
 		this.musicSlider = musicSlider;
 		this.sfxSlider = sfxSlider;
+		this.pauseControlLabel = controlBtn.btnLabel;
 		this.pauseHitboxLabel = hitboxBtn.btnLabel;
 		this.pauseFpsLabel = fpsBtn.btnLabel;
 		this.pauseDebugLabel = debugBtn?.btnLabel;
@@ -348,6 +356,9 @@ export class PauseScene extends Phaser.Scene {
 				sfxSlider.track,
 				sfxSlider.fill,
 				sfxSlider.knob,
+				controlBtn.btnBg,
+				controlBtn.btnLabel,
+				controlBtn.btnZone,
 				hitboxBtn.btnBg,
 				hitboxBtn.btnLabel,
 				hitboxBtn.btnZone,
@@ -364,6 +375,10 @@ export class PauseScene extends Phaser.Scene {
 
 	public refreshLabels() {
 		this.updateSliderVisuals();
+		if (this.pauseControlLabel) {
+			this.pauseControlLabel.setText(this.getControlLabel());
+			this.pauseControlLabel.setOrigin(0.5);
+		}
 		if (this.pauseHitboxLabel) {
 			this.pauseHitboxLabel.setText(this.getHitboxLabel());
 			this.pauseHitboxLabel.setOrigin(0.5);
@@ -391,9 +406,15 @@ export class PauseScene extends Phaser.Scene {
 				sfxVolume: 1,
 				debugInvincible: false,
 				debugRunInvalid: false,
-				debugScore: 0
+				debugScore: 0,
+				controlScheme: 'joystick' as const
 			}
 		);
+	}
+
+	private getControlLabel() {
+		const { controlScheme } = this.getFlags();
+		return controlScheme === 'areas' ? 'Controle: Áreas' : 'Controle: Joystick';
 	}
 
 	private getHitboxLabel() {

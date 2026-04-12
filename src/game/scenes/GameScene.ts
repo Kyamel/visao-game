@@ -19,19 +19,23 @@ import { saveOfflineReplay } from '../stores/offlineReplayStore';
 import type { HudScene } from './HudScene';
 import type { PauseScene } from './PauseScene';
 import type { JoystickScene } from './JoystickScene';
+import type { AreaControlScene } from './AreaControlScene';
 import type { WorldScene } from './WorldScene';
 import {
 	readPersistedBoolAsync,
 	readPersistedBoolSync,
 	readPersistedNumberSync,
+	readPersistedStringSync,
 	writePersistedBool,
-	writePersistedNumber
+	writePersistedNumber,
+	writePersistedString
 } from '../stores/gameStore';
 
 const LS_DEBUG_KEY = 'vj_debug_collision';
 const LS_FPS_KEY = 'vj_show_fps';
 const LS_MUSIC_VOL_KEY = 'vj_music_volume';
 const LS_SFX_VOL_KEY = 'vj_sfx_volume';
+const LS_CONTROL_SCHEME_KEY = 'vj_control_scheme';
 const GHOST_SONAR_MIN_INTERVAL_MS = 160;
 const GHOST_SONAR_MAX_INTERVAL_MS = 900;
 const GHOST_SONAR_MIN_RATE = 0.85;
@@ -82,8 +86,10 @@ export class GameScene extends Phaser.Scene {
 		down: false
 	};
 
-	// Virtual joystick (mobile)
+	// Controles touch (mobile)
+	private controlScheme: 'joystick' | 'areas' = 'joystick';
 	private joystickScene?: JoystickScene;
+	private areaControlScene?: AreaControlScene;
 
 	// Dados da run
 	private runMeta: StartRunResponse | null = null;
@@ -222,14 +228,13 @@ export class GameScene extends Phaser.Scene {
 			onPauseToggle: () => this.togglePause()
 		});
 		this.hudScene = this.scene.get('hud') as HudScene;
-		this.scene.launch('joystick', {
-			getEnabled: () => !this.isPaused && !this.isGameOver && !this.isWaitingForRun,
-			isBlocked: (x: number, y: number) => this.hudScene?.isOverPauseButton(x, y) ?? false
-		});
-		this.joystickScene = this.scene.get('joystick') as JoystickScene;
+		this.controlScheme = readPersistedStringSync(LS_CONTROL_SCHEME_KEY, 'joystick') === 'areas'
+			? 'areas'
+			: 'joystick';
+		this.launchControlScene();
 		this.scene.sendToBack('world');
 		this.scene.bringToTop('hud');
-		this.scene.bringToTop('joystick');
+		this.scene.bringToTop(this.controlScheme === 'areas' ? 'areacontrol' : 'joystick');
 		this.hudScene.setPaused(this.isPaused);
 		this.worldScene?.setCollisionDebug(this.showCollisionDebug);
 
@@ -264,6 +269,7 @@ export class GameScene extends Phaser.Scene {
 			if (this.scene.isActive('pause')) this.scene.stop('pause');
 			if (this.scene.isActive('hud')) this.scene.stop('hud');
 			if (this.scene.isActive('joystick')) this.scene.stop('joystick');
+			if (this.scene.isActive('areacontrol')) this.scene.stop('areacontrol');
 			if (this.scene.isActive('world')) this.scene.stop('world');
 		});
 
@@ -399,7 +405,10 @@ export class GameScene extends Phaser.Scene {
 
 		this.isPaused = !this.isPaused;
 		this.hudScene?.setPaused(this.isPaused);
-		if (this.isPaused) this.joystickScene?.reset();
+		if (this.isPaused) {
+			this.joystickScene?.reset();
+			this.areaControlScene?.reset();
+		}
 		this.worldScene?.setPaused(this.isPaused);
 		if (this.isPaused) this.tickAccumulator = 0;
 
@@ -426,8 +435,13 @@ export class GameScene extends Phaser.Scene {
 					sfxVolume: this.sfxVolume,
 					debugInvincible: this.debugInvincible,
 					debugRunInvalid: this.debugRunInvalid,
-					debugScore: this.lastScore
+					debugScore: this.lastScore,
+					controlScheme: this.controlScheme
 				}),
+				onToggleControlScheme: () => {
+					this.toggleControlScheme();
+					this.getPauseScene()?.refreshLabels();
+				},
 				onTogglePause: () => this.togglePause(),
 				onToggleCollision: () => {
 					this.showCollisionDebug = !this.showCollisionDebug;
@@ -496,7 +510,42 @@ export class GameScene extends Phaser.Scene {
 		if (this.cursors.down.isDown || this.wasdKeys.down.isDown || this.wasdState.down)
 			b |= InputBits.Down;
 		b |= this.joystickScene?.getInputBits() ?? 0;
+		b |= this.areaControlScene?.getInputBits() ?? 0;
 		return b;
+	}
+
+	private launchControlScene() {
+		const sceneData = {
+			getEnabled: () => !this.isPaused && !this.isGameOver && !this.isWaitingForRun,
+			isBlocked: (x: number, y: number) => this.hudScene?.isOverPauseButton(x, y) ?? false
+		};
+		if (this.controlScheme === 'areas') {
+			this.scene.launch('areacontrol', sceneData);
+			this.areaControlScene = this.scene.get('areacontrol') as AreaControlScene;
+			this.joystickScene = undefined;
+		} else {
+			this.scene.launch('joystick', sceneData);
+			this.joystickScene = this.scene.get('joystick') as JoystickScene;
+			this.areaControlScene = undefined;
+		}
+	}
+
+	private toggleControlScheme() {
+		const next: 'joystick' | 'areas' = this.controlScheme === 'joystick' ? 'areas' : 'joystick';
+		// Para a cena atual
+		if (this.controlScheme === 'areas') {
+			this.areaControlScene?.reset();
+			if (this.scene.isActive('areacontrol')) this.scene.stop('areacontrol');
+			this.areaControlScene = undefined;
+		} else {
+			this.joystickScene?.reset();
+			if (this.scene.isActive('joystick')) this.scene.stop('joystick');
+			this.joystickScene = undefined;
+		}
+		this.controlScheme = next;
+		writePersistedString(LS_CONTROL_SCHEME_KEY, next);
+		this.launchControlScene();
+		this.scene.bringToTop(next === 'areas' ? 'areacontrol' : 'joystick');
 	}
 
 	private isEditableTarget(target: EventTarget | null): boolean {
