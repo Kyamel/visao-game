@@ -1,7 +1,7 @@
 import type { Db } from '$lib/server/db/client';
 import { runs, runInputChunks, runValidationCheckpoints } from '$lib/server/db/schema';
 import type { InferSelectModel } from 'drizzle-orm';
-import { and, asc, desc, eq, gte, inArray, isNotNull, isNull, lt, or, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, gt, gte, inArray, isNotNull, isNull, lt, or, sql } from 'drizzle-orm';
 import type { InputFrame } from '$lib/engine/types';
 
 export type Run = InferSelectModel<typeof runs>;
@@ -420,13 +420,35 @@ export const RunRepository = {
 	async hasReceivingRunByPlayerId(
 		db: Db,
 		playerId: string,
-		leaderboardVersion?: string
+		leaderboardVersion?: string,
+		activeAfterIso?: string
 	): Promise<boolean> {
 		const where = [eq(runs.account_id, playerId), eq(runs.status, 'receiving')];
 		if (leaderboardVersion) {
 			where.push(eq(runs.leaderboard_version, leaderboardVersion));
 		}
+		if (activeAfterIso) {
+			where.push(
+				gt(sql`coalesce(${runs.last_chunk_received_at}, ${runs.started_at})`, activeAfterIso)
+			);
+		}
 
 		return (await db.$count(runs, and(...where))) > 0;
+	},
+
+	async markStaleReceivingRuns(db: Db, staleBeforeIso: string): Promise<void> {
+		await db
+			.update(runs)
+			.set({
+				status: 'rejected',
+				validation_error: 'abandoned',
+				finished_at: new Date().toISOString()
+			})
+			.where(
+				and(
+					eq(runs.status, 'receiving'),
+					lt(sql`coalesce(${runs.last_chunk_received_at}, ${runs.started_at})`, staleBeforeIso)
+				)
+			);
 	}
 };

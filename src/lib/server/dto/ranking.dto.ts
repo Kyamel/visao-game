@@ -63,6 +63,7 @@ export type RunHistoryEntry = {
 	leaderboardVersion: string;
 	leaderboardKind: 'anonymous' | 'authenticated';
 	validationStatus: RunValidationStatus;
+	institutional: boolean;
 };
 
 export type PaginatedRuns = {

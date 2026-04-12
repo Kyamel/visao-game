@@ -73,6 +73,7 @@ export interface RunHistoryEntry {
 	leaderboardVersion: string;
 	leaderboardKind: LeaderboardKind;
 	validationStatus: RunValidationStatus;
+	institutional: boolean;
 }
 
 export interface PaginatedRuns {

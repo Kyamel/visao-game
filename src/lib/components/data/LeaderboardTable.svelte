@@ -98,7 +98,7 @@
 							<th>#</th>
 							<th>Jogador</th>
 							<th>Curso</th>
-							<th>Status</th>
+							<th>Tipo</th>
 							<th>Pontuação</th>
 							<th>Versão</th>
 							<th></th>
@@ -128,7 +128,7 @@
 									<div class="score-cell">
 										<strong>{formatScore(row.score)}</strong>
 										{#if row.isPlaying}
-											<span class="playing-badge">playing</span>
+											<span class="playing-badge">Jogando</span>
 										{/if}
 									</div>
 								</td>

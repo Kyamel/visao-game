@@ -90,6 +90,7 @@ export class GameScene extends Phaser.Scene {
 	private lastUploadedChunkIndex = -1;
 	private lastUploadedInputIndex = 0;
 	private lastUploadedTick = 0;
+	private lastChunkSentWallTime = 0;
 	private nextChunkFlushTick = 0;
 	private nextChunkRetryTick = 0;
 	private chunkUploadInFlight = false;
@@ -409,6 +410,14 @@ export class GameScene extends Phaser.Scene {
 			if (bgm?.isPlaying) bgm.pause();
 			if (bossBgm?.isPlaying) bossBgm.pause();
 			this.scene.launch('pause', {
+				getRunExpiryInfo: () => {
+					if (!this.runMeta || this.registry.get('__offline') === true) return null;
+					const STALE_MS = 10 * 60 * 1000;
+					const base = this.lastChunkSentWallTime > 0
+						? this.lastChunkSentWallTime
+						: new Date(this.runMeta.startedAt).getTime();
+					return { expiresAt: base + STALE_MS };
+				},
 				getFlags: () => ({
 					showCollisionDebug: this.showCollisionDebug,
 					showFps: this.showFps,
@@ -546,6 +555,7 @@ export class GameScene extends Phaser.Scene {
 				this.lastUploadedTick = result.lastValidatedTick ?? toTick;
 				this.nextChunkFlushTick = Math.max(nextBoundaryTick, this.lastUploadedTick + 1);
 				this.nextChunkRetryTick = 0;
+				this.lastChunkSentWallTime = Date.now();
 			})
 			.catch((err) => {
 				console.warn('Nao foi possivel enviar chunk da run.', err);

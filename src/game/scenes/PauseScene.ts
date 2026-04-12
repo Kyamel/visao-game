@@ -13,6 +13,7 @@ export type PauseSceneFlags = {
 };
 
 export type PauseSceneData = {
+	getRunExpiryInfo?: () => { expiresAt: number } | null;
 	getFlags?: () => PauseSceneFlags;
 	onTogglePause?: () => void;
 	onToggleCollision?: () => void;
@@ -29,6 +30,7 @@ export class PauseScene extends Phaser.Scene {
 	private pauseFpsLabel?: Phaser.GameObjects.Text;
 	private pauseDebugLabel?: Phaser.GameObjects.Text;
 	private pauseDebugNote?: Phaser.GameObjects.Text;
+	private expiryText?: Phaser.GameObjects.Text;
 	private musicSlider?: {
 		label: Phaser.GameObjects.Text;
 		track: Phaser.GameObjects.Rectangle;
@@ -303,6 +305,35 @@ export class PauseScene extends Phaser.Scene {
 		this.pauseDebugLabel = debugBtn?.btnLabel;
 		this.pauseDebugNote = debugNote;
 
+		const expiryInfo = this.sceneData.getRunExpiryInfo?.();
+		const expiryObjects: Phaser.GameObjects.GameObject[] = [];
+		if (expiryInfo) {
+			const expiryText = this.add
+				.text(cx, cy - uiPx(110), '', {
+					fontFamily: 'Aquire',
+					fontSize: uiFont(11),
+					color: '#ffcc44',
+					align: 'center'
+				})
+				.setOrigin(0.5, 1)
+				.setDepth(42);
+			this.expiryText = expiryText;
+			expiryObjects.push(expiryText);
+
+			const updateExpiry = () => {
+				if (!this.expiryText) return;
+				const msLeft = expiryInfo.expiresAt - Date.now();
+				if (msLeft <= 0) {
+					this.expiryText.setText('Partida será cancelada em breve');
+				} else {
+					const minsLeft = Math.ceil(msLeft / 60_000);
+					this.expiryText.setText(`Partida expira em ${minsLeft} min se inativo`);
+				}
+			};
+			updateExpiry();
+			this.time.addEvent({ delay: 10_000, callback: updateExpiry, loop: true });
+		}
+
 		this.add
 			.container(0, 0, [
 				bg,
@@ -325,7 +356,8 @@ export class PauseScene extends Phaser.Scene {
 				fpsBtn.btnZone,
 				...(debugBtn ? [debugBtn.btnBg, debugBtn.btnLabel, debugBtn.btnZone] : []),
 				...(debugNote ? [debugNote] : []),
-				...this.debugScoreObjects
+				...this.debugScoreObjects,
+				...expiryObjects
 			])
 			.setDepth(40);
 	}

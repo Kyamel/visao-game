@@ -70,11 +70,19 @@ export async function getLeaderboardService(
 			throw error(400, 'Invalid leaderboard mode.');
 	}
 
+	const RECEIVING_STALE_MS = 10 * 60 * 1000;
+	const activeAfterIso = new Date(Date.now() - RECEIVING_STALE_MS).toISOString();
+
 	const pendingRuns = currentPlayerId
 		? await RunRepository.findPendingByPlayerId(db, currentPlayerId, leaderboardFilter)
 		: [];
 	const hasReceivingRun = currentPlayerId
-		? await RunRepository.hasReceivingRunByPlayerId(db, currentPlayerId, leaderboardFilter)
+		? await RunRepository.hasReceivingRunByPlayerId(
+				db,
+				currentPlayerId,
+				leaderboardFilter,
+				activeAfterIso
+			)
 		: false;
 	const annotatedEntries = annotatePlayingEntries(
 		entries.slice(offset, offset + PER_PAGE).map((entry, index) => ({

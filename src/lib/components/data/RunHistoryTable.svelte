@@ -1,7 +1,6 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import Pagination from '../ui/Pagination.svelte';
-	import StatusChip from '../ui/StatusChip.svelte';
 	import ShareButton from '../ui/ShareButton.svelte';
 	import type { PaginatedRuns } from '$lib/types';
 	import { formatScore } from '$lib/client/format';
@@ -44,16 +43,11 @@
 	const effectivePerPage = $derived(runs?.perPage ?? perPage);
 	const totalPages = $derived(runs ? Math.ceil(runs.total / effectivePerPage) : 1);
 
-	function statusVariant(run: PaginatedRuns['runs'][number]) {
-		if (run.validationStatus !== 'validated') return 'pending';
-		return run.leaderboardKind === 'authenticated' ? 'verified' : 'default';
-	}
-
-	function statusLabel(run: PaginatedRuns['runs'][number]) {
+	function fmtEndReason(run: PaginatedRuns['runs'][number]) {
 		if (run.validationStatus === 'receiving') return 'Em andamento';
 		if (run.validationStatus === 'processing') return 'Validando';
 		if (run.validationStatus === 'queued') return 'Na fila';
-		return run.leaderboardKind === 'authenticated' ? 'Conta' : 'Anonima';
+		return run.endReason;
 	}
 </script>
 
@@ -71,7 +65,6 @@
 					<th>#</th>
 					<th>Score</th>
 					<th>Duração</th>
-					<th>Tipo</th>
 					<th>Fim</th>
 					<th>Versão</th>
 					<th>Data</th>
@@ -85,12 +78,7 @@
 						<td class="muted">{(page - 1) * effectivePerPage + i + 1}</td>
 						<td><strong>{formatScore(run.score)}</strong></td>
 						<td class="muted">{fmtDuration(run.durationSecs)}</td>
-						<td>
-							<StatusChip variant={statusVariant(run)}>
-								{statusLabel(run)}
-							</StatusChip>
-						</td>
-						<td class="muted sm">{run.endReason}</td>
+						<td class="muted sm">{fmtEndReason(run)}</td>
 						<td class="muted sm">{run.leaderboardVersion}</td>
 						<td class="muted sm">{fmtDate(run.finishedAt)}</td>
 						<td>
