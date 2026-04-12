@@ -13,14 +13,28 @@ const CX = GAME_WIDTH / 2;
 const CY = GAME_HEIGHT * 0.75;
 const DEAD_ZONE_RADIUS = uiPx(32);
 
+type ArrowDir =
+	| 'left'
+	| 'right'
+	| 'up'
+	| 'down'
+	| 'upLeft'
+	| 'upRight'
+	| 'downLeft'
+	| 'downRight';
+
 type DirectionSector = {
 	bits: number;
 	start: number;
 	end: number;
-	label: string;
-	arrowDir: 'left' | 'right' | 'up' | 'down' | 'upLeft' | 'upRight' | 'downLeft' | 'downRight';
+	arrowDir: ArrowDir;
 	arrowX: number;
 	arrowY: number;
+};
+
+type ActivePointerData = {
+	bits: number;
+	touchedAt: number;
 };
 
 function normalizeAngle(angle: number): number {
@@ -40,8 +54,7 @@ function isAngleInSector(angle: number, start: number, end: number): boolean {
 function isInDeadZone(x: number, y: number): boolean {
 	const dx = x - CX;
 	const dy = y - CY;
-	const distSq = dx * dx + dy * dy;
-	return distSq < DEAD_ZONE_RADIUS * DEAD_ZONE_RADIUS;
+	return dx * dx + dy * dy < DEAD_ZONE_RADIUS * DEAD_ZONE_RADIUS;
 }
 
 function directionFromPoint(x: number, y: number): number {
@@ -50,16 +63,17 @@ function directionFromPoint(x: number, y: number): number {
 
 	if (dx === 0 && dy === 0) return 0;
 
-	// Corrige para sistema angular do canvas:
-	// 0 = direita, PI/2 = baixo, PI = esquerda, 3PI/2 = cima
+	// Canvas:
+	// 0 = direita
+	// PI/2 = baixo
+	// PI = esquerda
+	// 3PI/2 = cima
 	const angle = normalizeAngle(Math.atan2(dy, dx));
 
 	const step = Math.PI / 4; // 45°
 	const half = step / 2; // 22.5°
 
-	// Ordem angular:
-	// Right, DownRight, Down, DownLeft, Left, UpLeft, Up, UpRight
-	if (isAngleInSector(angle, 0 - half + Math.PI * 2, half)) {
+	if (isAngleInSector(angle, normalizeAngle(-half), half)) {
 		return InputBits.Right;
 	}
 	if (isAngleInSector(angle, half, half + step)) {
@@ -86,8 +100,16 @@ function directionFromPoint(x: number, y: number): number {
 
 export class AreaControlScene extends Phaser.Scene {
 	private sceneData: AreaControlSceneData = {};
-	private activePointers = new Map<number, number>();
 	private zoneGraphics?: Phaser.GameObjects.Graphics;
+
+	// Todos os dedos atualmente válidos
+	private activePointers = new Map<number, ActivePointerData>();
+
+	// Último dedo tocado que tem prioridade de controle
+	private controllingPointerId: number | null = null;
+
+	// contador incremental para saber qual dedo foi o mais recente
+	private touchOrder = 0;
 
 	constructor() {
 		super('areacontrol');
@@ -122,13 +144,14 @@ export class AreaControlScene extends Phaser.Scene {
 
 	public reset() {
 		this.activePointers.clear();
+		this.controllingPointerId = null;
+		this.touchOrder = 0;
 		this.drawZones(0);
 	}
 
 	public getInputBits(): number {
-		let bits = 0;
-		for (const b of this.activePointers.values()) bits |= b;
-		return bits;
+		if (this.controllingPointerId == null) return 0;
+		return this.activePointers.get(this.controllingPointerId)?.bits ?? 0;
 	}
 
 	private isEnabled(): boolean {
@@ -136,7 +159,7 @@ export class AreaControlScene extends Phaser.Scene {
 	}
 
 	private getSectors(): DirectionSector[] {
-		const radius = uiPx(110);
+		const radius = uiPx(108);
 		const diag = radius * 0.78;
 
 		const step = Math.PI / 4;
@@ -147,7 +170,6 @@ export class AreaControlScene extends Phaser.Scene {
 				bits: InputBits.Right,
 				start: normalizeAngle(-half),
 				end: normalizeAngle(half),
-				label: 'right',
 				arrowDir: 'right',
 				arrowX: CX + radius,
 				arrowY: CY
@@ -156,7 +178,6 @@ export class AreaControlScene extends Phaser.Scene {
 				bits: InputBits.Right | InputBits.Down,
 				start: normalizeAngle(half),
 				end: normalizeAngle(half + step),
-				label: 'downRight',
 				arrowDir: 'downRight',
 				arrowX: CX + diag,
 				arrowY: CY + diag
@@ -165,7 +186,6 @@ export class AreaControlScene extends Phaser.Scene {
 				bits: InputBits.Down,
 				start: normalizeAngle(half + step),
 				end: normalizeAngle(half + step * 2),
-				label: 'down',
 				arrowDir: 'down',
 				arrowX: CX,
 				arrowY: CY + radius
@@ -174,7 +194,6 @@ export class AreaControlScene extends Phaser.Scene {
 				bits: InputBits.Left | InputBits.Down,
 				start: normalizeAngle(half + step * 2),
 				end: normalizeAngle(half + step * 3),
-				label: 'downLeft',
 				arrowDir: 'downLeft',
 				arrowX: CX - diag,
 				arrowY: CY + diag
@@ -183,7 +202,6 @@ export class AreaControlScene extends Phaser.Scene {
 				bits: InputBits.Left,
 				start: normalizeAngle(half + step * 3),
 				end: normalizeAngle(half + step * 4),
-				label: 'left',
 				arrowDir: 'left',
 				arrowX: CX - radius,
 				arrowY: CY
@@ -192,7 +210,6 @@ export class AreaControlScene extends Phaser.Scene {
 				bits: InputBits.Left | InputBits.Up,
 				start: normalizeAngle(half + step * 4),
 				end: normalizeAngle(half + step * 5),
-				label: 'upLeft',
 				arrowDir: 'upLeft',
 				arrowX: CX - diag,
 				arrowY: CY - diag
@@ -201,7 +218,6 @@ export class AreaControlScene extends Phaser.Scene {
 				bits: InputBits.Up,
 				start: normalizeAngle(half + step * 5),
 				end: normalizeAngle(half + step * 6),
-				label: 'up',
 				arrowDir: 'up',
 				arrowX: CX,
 				arrowY: CY - radius
@@ -210,7 +226,6 @@ export class AreaControlScene extends Phaser.Scene {
 				bits: InputBits.Right | InputBits.Up,
 				start: normalizeAngle(half + step * 6),
 				end: normalizeAngle(half + step * 7),
-				label: 'upRight',
 				arrowDir: 'upRight',
 				arrowX: CX + diag,
 				arrowY: CY - diag
@@ -224,68 +239,71 @@ export class AreaControlScene extends Phaser.Scene {
 
 		g.clear();
 
-		const top = BOTTOM_Y;
-		const bottom = GAME_HEIGHT;
 		const left = 0;
 		const right = GAME_WIDTH;
-		const outerRadius = Math.max(GAME_WIDTH, GAME_HEIGHT);
-
-		// Define a área de recorte usando um GeometryMask
-		const maskShape = this.make.graphics({ x: 0, y: 0 }, false);
-		maskShape.fillStyle(0xffffff, 1);
-		maskShape.fillRect(left, top, right - left, bottom - top);
-		g.setMask(maskShape.createGeometryMask());
+		const top = BOTTOM_Y;
+		const bottom = GAME_HEIGHT;
+		const outerRadius = Math.max(GAME_WIDTH, GAME_HEIGHT) * 1.5;
 
 		const sectors = this.getSectors();
+		const maskShape = this.make.graphics({ x: 0, y: 0 }, false);
+		maskShape.fillRect(left, top, right - left, bottom - top);
+		const mask = maskShape.createGeometryMask();
+
+		g.setMask(mask);
 
 		for (const sector of sectors) {
-			const active = (activeBits & sector.bits) === sector.bits;
+			const active = activeBits === sector.bits;
 
-			g.fillStyle(active ? 0x8db34b : 0xffffff, active ? 0.11 : 0.028);
+			g.fillStyle(active ? 0x8db34b : 0xffffff, active ? 0.12 : 0.028);
 			g.lineStyle(1, active ? 0x8db34b : 0xffffff, active ? 0.32 : 0.08);
 
+			const innerStartX = CX + Math.cos(sector.start) * DEAD_ZONE_RADIUS;
+			const innerStartY = CY + Math.sin(sector.start) * DEAD_ZONE_RADIUS;
+
+			const outerEndX = CX + Math.cos(sector.end) * outerRadius;
+			const outerEndY = CY + Math.sin(sector.end) * outerRadius;
+			const outerStartX = CX + Math.cos(sector.start) * outerRadius;
+			const outerStartY = CY + Math.sin(sector.start) * outerRadius;
+
 			g.beginPath();
-			g.moveTo(
-				CX + Math.cos(sector.start) * DEAD_ZONE_RADIUS,
-				CY + Math.sin(sector.start) * DEAD_ZONE_RADIUS
-			);
-
+			g.moveTo(innerStartX, innerStartY);
 			g.arc(CX, CY, DEAD_ZONE_RADIUS, sector.start, sector.end, false);
-
-			g.lineTo(
-				CX + Math.cos(sector.end) * outerRadius,
-				CY + Math.sin(sector.end) * outerRadius
-			);
-
-			g.lineTo(
-				CX + Math.cos(sector.start) * outerRadius,
-				CY + Math.sin(sector.start) * outerRadius
-			);
-
+			g.lineTo(outerEndX, outerEndY);
+			g.lineTo(outerStartX, outerStartY);
 			g.closePath();
 			g.fillPath();
 			g.strokePath();
+
+			// linha radial inicial
+			g.lineStyle(1, active ? 0x8db34b : 0xffffff, active ? 0.15 : 0.04);
+			g.beginPath();
+			g.moveTo(innerStartX, innerStartY);
+			g.lineTo(outerStartX, outerStartY);
+			g.strokePath();
 		}
 
-		// círculo da dead zone
+		g.clearMask();
+
+		// dead zone central
 		g.fillStyle(0xff0000, 0.05);
-		g.lineStyle(1, 0xff0000, 0.15);
+		g.lineStyle(1, 0xff0000, 0.16);
 		g.beginPath();
 		g.arc(CX, CY, DEAD_ZONE_RADIUS, 0, Math.PI * 2);
 		g.closePath();
 		g.fillPath();
 		g.strokePath();
 
-		// borda externa opcional para reforçar leitura visual
+		// anel visual externo
 		g.lineStyle(1, 0xffffff, 0.05);
 		g.beginPath();
-		g.arc(CX, CY, uiPx(115), 0, Math.PI * 2);
+		g.arc(CX, CY, uiPx(112), 0, Math.PI * 2);
 		g.strokePath();
 
 		// 8 setas
 		const s = uiPx(14);
 		for (const sector of sectors) {
-			const active = (activeBits & sector.bits) === sector.bits;
+			const active = activeBits === sector.bits;
 			this.drawArrow(
 				g,
 				sector.arrowX,
@@ -302,15 +320,7 @@ export class AreaControlScene extends Phaser.Scene {
 		g: Phaser.GameObjects.Graphics,
 		x: number,
 		y: number,
-		dir:
-			| 'left'
-			| 'right'
-			| 'up'
-			| 'down'
-			| 'upLeft'
-			| 'upRight'
-			| 'downLeft'
-			| 'downRight',
+		dir: ArrowDir,
 		s: number,
 		color: number,
 		alpha: number
@@ -372,6 +382,20 @@ export class AreaControlScene extends Phaser.Scene {
 		g.fillPath();
 	}
 
+	private pickLatestActivePointerId(): number | null {
+		let latestId: number | null = null;
+		let latestTouchedAt = -1;
+
+		for (const [id, data] of this.activePointers.entries()) {
+			if (data.touchedAt > latestTouchedAt) {
+				latestTouchedAt = data.touchedAt;
+				latestId = id;
+			}
+		}
+
+		return latestId;
+	}
+
 	private onDown(pointer: Phaser.Input.Pointer) {
 		if (!this.isEnabled()) return;
 
@@ -385,24 +409,42 @@ export class AreaControlScene extends Phaser.Scene {
 		const bits = directionFromPoint(x, y);
 		if (!bits) return;
 
-		this.activePointers.set(pointer.id, bits);
+		this.touchOrder += 1;
+		this.activePointers.set(pointer.id, {
+			bits,
+			touchedAt: this.touchOrder
+		});
+
+		// último dedo tocado assume o controle
+		this.controllingPointerId = pointer.id;
 		this.drawZones(this.getInputBits());
 	}
 
 	private onMove(pointer: Phaser.Input.Pointer) {
-		if (!this.activePointers.has(pointer.id)) return;
+		const current = this.activePointers.get(pointer.id);
+		if (!current) return;
 
 		const x = pointer.worldX;
 		const y = pointer.worldY;
 
 		const bits = y < BOTTOM_Y || isInDeadZone(x, y) ? 0 : directionFromPoint(x, y);
-		this.activePointers.set(pointer.id, bits);
+
+		current.bits = bits;
+		this.activePointers.set(pointer.id, current);
+
 		this.drawZones(this.getInputBits());
 	}
 
 	private onUp(pointer: Phaser.Input.Pointer) {
 		if (!this.activePointers.has(pointer.id)) return;
+
+		const wasController = this.controllingPointerId === pointer.id;
 		this.activePointers.delete(pointer.id);
+
+		if (wasController) {
+			this.controllingPointerId = this.pickLatestActivePointerId();
+		}
+
 		this.drawZones(this.getInputBits());
 	}
 }
