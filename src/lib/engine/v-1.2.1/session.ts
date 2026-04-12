@@ -14,14 +14,13 @@
  */
 
 import { step } from './step';
-import { createInitialWorld, snapshotWorld } from './world';
+import { createInitialWorld, restoreWorld, snapshotWorld } from './world';
 import { EndReason } from './types';
 import type { EngineSession } from '../session';
 import type { RunContext, WorldState, EngineFrame, InputFrame } from './types';
 export type { EngineSession } from '../session';
 
-export function createEngineSession(ctx: RunContext): EngineSession {
-	const world = createInitialWorld(ctx.seed);
+function createEngineSessionInternal(world: WorldState): EngineSession {
 	const inputLog: InputFrame[] = [];
 	let lastButtons = 0;
 
@@ -63,4 +62,15 @@ export function createEngineSession(ctx: RunContext): EngineSession {
 			world.score = score;
 		}
 	};
+}
+
+export function createEngineSession(ctx: RunContext): EngineSession {
+	return createEngineSessionInternal(createInitialWorld(ctx.seed));
+}
+
+export function createEngineSessionFromCheckpoint(
+	_ctx: RunContext,
+	checkpoint: WorldState
+): EngineSession {
+	return createEngineSessionInternal(restoreWorld(checkpoint));
 }

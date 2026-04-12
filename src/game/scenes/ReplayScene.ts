@@ -269,7 +269,7 @@ export class ReplayScene extends Phaser.Scene {
 
 		this.endScreenObjects = [];
 
-		const panel = this.add.rectangle(cx, cy, panelW, panelH, 0x07111f, 1).setDepth(50);
+		const panel = this.add.rectangle(cx, cy, panelW, panelH, 0x07111f, 0.55).setDepth(50);
 		this.endScreenObjects.push(panel);
 
 		const title = this.add
@@ -405,6 +405,7 @@ export class ReplayScene extends Phaser.Scene {
 		} else {
 			if (bossBgm?.isPaused) bossBgm.resume();
 			else if (bgm?.isPaused) bgm.resume();
+			else if (!bgm?.isPlaying && !bossBgm?.isPlaying) this.playMusic();
 			if (this.scene.isActive('pause')) this.scene.stop('pause');
 		}
 	}
@@ -465,7 +466,8 @@ export class ReplayScene extends Phaser.Scene {
 					sfxVolume: this.sfxVolume,
 					debugInvincible: false,
 					debugRunInvalid: false,
-					debugScore: 0
+					debugScore: 0,
+					controlScheme: 'joystick' as const
 				}),
 				onTogglePause: () => this.togglePause(),
 				onToggleCollision: () => {
@@ -649,7 +651,7 @@ export class ReplayScene extends Phaser.Scene {
 				this.musicVolume * (1 - Math.min(1, Math.max(0, frame.blackHole.progress)));
 			if (bgm) {
 				bgm.volume = nextVolume;
-				if (!bgm.isPlaying) bgm.play();
+				if (!bgm.isPlaying && !this.isPaused) bgm.play();
 			}
 			if (bossBgm?.isPlaying) bossBgm.volume = 0;
 			return;
@@ -665,12 +667,13 @@ export class ReplayScene extends Phaser.Scene {
 			>(AudioKey.BossBgm);
 			if (currentBossBgm) {
 				currentBossBgm.volume = this.musicVolume;
-				if (!currentBossBgm.isPlaying) currentBossBgm.play();
+				if (!currentBossBgm.isPlaying && !this.isPaused) currentBossBgm.play();
 			}
 			return;
 		}
 
 		if (bgm) bgm.volume = this.musicVolume;
+		if (bgm && !bgm.isPlaying && !this.isPaused) bgm.play();
 		if (bossBgm?.isPlaying) bossBgm.stop();
 	}
 

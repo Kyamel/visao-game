@@ -9,10 +9,11 @@
 import { resolveEngineDefinition } from '$lib/engine/registry';
 import { EndReason } from '$lib/engine/types';
 import type { RunContext, InputFrame, SimulationResult, RunEndReason } from '$lib/engine/types';
+import { RunRejectionReason } from '$lib/types';
 
 export type ValidationOutcome =
 	| { valid: true; result: SimulationResult }
-	| { valid: false; reason: string };
+	| { valid: false; reason: RunRejectionReason };
 
 export type ClientRunClaim = {
 	finalTick: number;
@@ -21,7 +22,7 @@ export type ClientRunClaim = {
 	reason: RunEndReason;
 };
 
-export type ClaimMatchOutcome = { ok: true } | { ok: false; reason: string };
+export type ClaimMatchOutcome = { ok: true } | { ok: false; reason: RunRejectionReason };
 
 /**
  * Re-simulates a run using the engine registered for `ctx.engineVersion`
@@ -38,15 +39,15 @@ export function validateRun(
 ): ValidationOutcome {
 	const engine = resolveEngineDefinition(ctx.engineVersion);
 	if (!engine) {
-		return { valid: false, reason: 'unsupported_engine_version' };
+		return { valid: false, reason: RunRejectionReason.UnsupportedEngineVersion };
 	}
 
 	if (finalTick < 0) {
-		return { valid: false, reason: 'invalid_final_tick' };
+		return { valid: false, reason: RunRejectionReason.InvalidFinalTick };
 	}
 
 	if (inputs.length === 0) {
-		return { valid: false, reason: 'no_inputs' };
+		return { valid: false, reason: RunRejectionReason.NoInputs };
 	}
 
 	let prevTick = -1;
@@ -56,17 +57,17 @@ export function validateRun(
 
 		// monotonicidade (estritamente crescente)
 		if (tick <= prevTick) {
-			return { valid: false, reason: 'non_monotonic_ticks' };
+			return { valid: false, reason: RunRejectionReason.NonMonotonicTicks };
 		}
 
 		// input fora do tempo da run
 		if (tick > finalTick) {
-			return { valid: false, reason: 'input_after_final_tick' };
+			return { valid: false, reason: RunRejectionReason.InputAfterFinalTick };
 		}
 
 		// sanity check (evita lixo tipo -999)
 		if (tick < 0) {
-			return { valid: false, reason: 'negative_tick' };
+			return { valid: false, reason: RunRejectionReason.NegativeTick };
 		}
 
 		prevTick = tick;
@@ -90,24 +91,24 @@ export function compareClaimToSimulation(
 	tickRate: number
 ): ClaimMatchOutcome {
 	if (result.reason === EndReason.Finished || result.reason === EndReason.Invalid) {
-		return { ok: false, reason: 'simulation_not_terminal' };
+		return { ok: false, reason: RunRejectionReason.SimulationNotTerminal };
 	}
 
 	if (claim.finalTick !== result.finalTick) {
-		return { ok: false, reason: 'final_tick_mismatch' };
+		return { ok: false, reason: RunRejectionReason.FinalTickMismatch };
 	}
 
 	if (claim.score !== result.score) {
-		return { ok: false, reason: 'score_mismatch' };
+		return { ok: false, reason: RunRejectionReason.ScoreMismatch };
 	}
 
 	if (claim.reason !== result.reason) {
-		return { ok: false, reason: 'reason_mismatch' };
+		return { ok: false, reason: RunRejectionReason.ReasonMismatch };
 	}
 
 	const expectedDurationMs = Math.floor(result.finalTick / tickRate) * 1000;
 	if (claim.durationMs !== expectedDurationMs) {
-		return { ok: false, reason: 'duration_mismatch' };
+		return { ok: false, reason: RunRejectionReason.DurationMismatch };
 	}
 
 	return { ok: true };

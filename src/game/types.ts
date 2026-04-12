@@ -1,6 +1,6 @@
 import type { EngineConfig, InputFrame, RunEndReason } from '../lib/engine/v-1.0.0/types';
 
-export type RunValidationStatus = 'queued' | 'processing' | 'validated';
+export type RunValidationStatus = 'receiving' | 'queued' | 'processing' | 'validated';
 
 // Dados coletados na StartScene e passados para GameScene
 export type StartFormData = {
@@ -55,6 +55,25 @@ export interface SubmitRunPayload {
 		durationMs: number;
 		reason: RunEndReason;
 	};
+}
+
+export interface SubmitRunChunkPayload {
+	runId: string;
+	submitToken: string;
+	chunkIndex: number;
+	fromTick: number;
+	toTick: number;
+	initialButtons: number;
+	inputs: InputFrame[];
+}
+
+export interface SubmitRunChunkResponse {
+	success: boolean;
+	runId?: string;
+	acceptedChunkIndex?: number;
+	lastValidatedTick?: number;
+	validationStatus?: 'receiving' | 'validated';
+	reason?: string;
 }
 
 // Resposta do submit (servidor -> cliente)

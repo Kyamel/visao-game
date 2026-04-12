@@ -2,13 +2,33 @@ import { error } from '@sveltejs/kit';
 import type { Db } from '$lib/server/db/client';
 import { RankingRepository } from '../repositories/ranking-repository';
 import { RunRepository } from '../repositories/run-repository';
-import type { LeaderboardMode, LeaderboardResponse, MyRankResponse } from '../dto/ranking.dto';
+import type {
+	LeaderboardMode,
+	LeaderboardResponse,
+	MyRankResponse,
+	RankingEntry
+} from '../dto/ranking.dto';
 
 const PER_PAGE = 50;
 
 /** Returns the requested version, or `null` to mean "all leaderboard versions". */
 function resolveLeaderboardVersion(version?: string | null): string | null {
 	return version?.trim() || null;
+}
+
+function annotatePlayingEntries(
+	entries: RankingEntry[],
+	currentPlayerId?: string | null,
+	hasReceivingRun = false
+): RankingEntry[] {
+	if (!currentPlayerId || !hasReceivingRun) {
+		return entries.map((entry) => ({ ...entry, isPlaying: false }));
+	}
+
+	return entries.map((entry) => ({
+		...entry,
+		isPlaying: entry.playerId === currentPlayerId && entry.leaderboardKind === 'authenticated'
+	}));
 }
 
 /**
@@ -50,15 +70,22 @@ export async function getLeaderboardService(
 			throw error(400, 'Invalid leaderboard mode.');
 	}
 
+	const RECEIVING_STALE_MS = 10 * 60 * 1000;
+	const activeAfterIso = new Date(Date.now() - RECEIVING_STALE_MS).toISOString();
+
 	const pendingRuns = currentPlayerId
 		? await RunRepository.findPendingByPlayerId(db, currentPlayerId, leaderboardFilter)
 		: [];
-
-	return {
-		mode,
-		version: leaderboardVersion,
-		availableVersions,
-		entries: entries.slice(offset, offset + PER_PAGE).map((entry, index) => ({
+	const hasReceivingRun = currentPlayerId
+		? await RunRepository.hasReceivingRunByPlayerId(
+				db,
+				currentPlayerId,
+				leaderboardFilter,
+				activeAfterIso
+			)
+		: false;
+	const annotatedEntries = annotatePlayingEntries(
+		entries.slice(offset, offset + PER_PAGE).map((entry, index) => ({
 			rank: offset + index + 1,
 			playerId: entry.playerId,
 			name: entry.name,
@@ -70,8 +97,18 @@ export async function getLeaderboardService(
 			engineVersion: entry.engineVersion,
 			leaderboardVersion: entry.leaderboardVersion,
 			leaderboardKind: entry.identityKind,
-			validationStatus: entry.validationStatus
+			validationStatus: entry.validationStatus,
+			isPlaying: false
 		})),
+		currentPlayerId,
+		hasReceivingRun
+	);
+
+	return {
+		mode,
+		version: leaderboardVersion,
+		availableVersions,
+		entries: annotatedEntries,
 		pendingEntries: pendingRuns.map((run) => ({
 			rank: null,
 			playerId: run.account_id ?? null,
@@ -84,7 +121,8 @@ export async function getLeaderboardService(
 			engineVersion: run.engine_version,
 			leaderboardVersion: run.leaderboard_version,
 			leaderboardKind: run.identity_kind as 'anonymous' | 'authenticated',
-			validationStatus: run.status === 'processing' ? 'processing' : 'queued'
+			validationStatus: run.status === 'processing' ? 'processing' : 'queued',
+			isPlaying: false
 		})),
 		total: entries.length,
 		page,

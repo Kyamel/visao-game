@@ -172,3 +172,28 @@ export function writePersistedNumber(key: string, value: number) {
 		});
 	}
 }
+
+export function readPersistedStringSync(key: string, fallback: string): string {
+	return readLocalValue(key) ?? fallback;
+}
+
+export async function readPersistedStringAsync(key: string, fallback: string): Promise<string> {
+	const local = readLocalValue(key);
+	if (local !== null) return local;
+	try {
+		const raw = await idbGet(key);
+		return raw ?? fallback;
+	} catch (err) {
+		logStorageError(`readIdb:${key}`, err);
+		return fallback;
+	}
+}
+
+export function writePersistedString(key: string, value: string) {
+	writeLocalValue(key, value);
+	if (canUseIndexedDb()) {
+		void idbSet(key, value).catch((err) => {
+			logStorageError(`writeIdb:${key}`, err);
+		});
+	}
+}

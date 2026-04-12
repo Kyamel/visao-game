@@ -6,6 +6,7 @@ import { hashIp, hashToken, generateSeed } from '../antiabuse/fingerprint';
 import type { CreateRunInput } from '../antiabuse/create-run.schema';
 import type { CreateRunResponse } from '../dto/run.dto';
 import type { EngineConfig } from '$lib/engine/types';
+import type { CurrentPlayer } from '../auth/current-player';
 
 const MAX_STARTS_PER_MINUTE = 20;
 
@@ -19,6 +20,7 @@ const MAX_STARTS_PER_MINUTE = 20;
 export async function createRunService(
 	db: Db,
 	_input: CreateRunInput,
+	player: CurrentPlayer | null,
 	meta: { ip: string }
 ): Promise<CreateRunResponse> {
 	const engine = getActiveEngineDefinition();
@@ -44,6 +46,9 @@ export async function createRunService(
 		tick_rate: defaultConfig.tickRate,
 		config_json: JSON.stringify(defaultConfig),
 		submit_token_hash: submitTokenHash,
+		status: player ? 'receiving' : 'started',
+		identity_kind: player ? 'authenticated' : 'anonymous',
+		account_id: player?.id ?? null,
 		created_ip_hash: ipHash
 	});
 

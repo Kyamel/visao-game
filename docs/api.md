@@ -4,24 +4,25 @@
 
 ### Runs
 
-| Metodo | Rota                     | Descricao                 |
-| ------ | ------------------------ | ------------------------- |
-| `POST` | `/api/run/start`         | inicia uma run            |
-| `POST` | `/api/run/submit`        | valida e finaliza uma run |
-| `GET`  | `/api/run/:runId/replay` | replay de run validada    |
+| Metodo | Rota                     | Descricao                                             |
+| ------ | ------------------------ | ----------------------------------------------------- |
+| `POST` | `/api/run/start`         | inicia uma run e devolve seed/config/versao           |
+| `POST` | `/api/run/submit`        | salva inputs e enfileira a validacao                  |
+| `GET`  | `/api/run/:runId/status` | consulta o estado da validacao e pode reativar a fila |
+| `GET`  | `/api/run/:runId/replay` | replay de run validada                                |
 
 ### Leaderboard e perfil
 
-| Metodo   | Rota                         | Descricao                                   |
-| -------- | ---------------------------- | ------------------------------------------- |
-| `GET`    | `/api/leaderboard`           | leaderboard arcade, ranked ou institutional |
-| `GET`    | `/api/leaderboard/me`        | rank da run informada                       |
-| `GET`    | `/api/player/:playerId`      | perfil publico                              |
-| `GET`    | `/api/player/:playerId/runs` | historico publico                           |
-| `POST`   | `/api/follow`                | seguir conta                                |
-| `DELETE` | `/api/follow`                | deixar de seguir                            |
-| `GET`    | `/api/following`             | contas seguidas                             |
-| `GET`    | `/api/followed`              | seguidores                                  |
+| Metodo   | Rota                         | Descricao                                             |
+| -------- | ---------------------------- | ----------------------------------------------------- |
+| `GET`    | `/api/leaderboard`           | leaderboard `arcade`, `ranked` ou `institutional`     |
+| `GET`    | `/api/leaderboard/me`        | ranks atuais de uma run validada                      |
+| `GET`    | `/api/player/:playerId`      | perfil publico                                        |
+| `GET`    | `/api/player/:playerId/runs` | historico; inclui pendentes quando o perfil e do dono |
+| `POST`   | `/api/follow`                | seguir conta                                          |
+| `DELETE` | `/api/follow`                | deixar de seguir                                      |
+| `GET`    | `/api/following`             | contas seguidas                                       |
+| `GET`    | `/api/followed`              | seguidores                                            |
 
 ### Auth
 
@@ -53,6 +54,7 @@ Retorna os parametros autoritativos da run:
 - `tickRate`
 - `config`
 - `submitToken`
+- `startedAt`
 
 ### `POST /api/run/submit`
 
@@ -65,17 +67,30 @@ Recebe:
 - `anonymousProfile` quando a run nao e autenticada
 - `clientSummary`
 
-O servidor re-simula a run e decide:
+Comportamento atual:
 
-- score oficial
-- duracao oficial
-- end reason
-- ranks e leaderboard kind
+1. valida payload e token
+2. salva `run_input_chunks`
+3. troca a run para `queued`
+4. retorna rapido
+5. agenda `processRunValidationService(...)` via `waitUntil` quando possivel
+
+A resposta pode vir em dois formatos:
+
+- pendente: `validated = false`, `validationStatus = queued|processing`, `queueDepth`
+- validada: `validated = true`, ranks preenchidos
+
+### `GET /api/run/:runId/status`
+
+Retorna o mesmo shape de submit, mas para consulta posterior.
+
+Se a run estiver em `queued` ou `processing`, o endpoint pode tentar disparar de novo o processador de validacao.
 
 ### `GET /api/run/:runId/replay`
 
 Retorna o necessario para re-simular:
 
+- `runId`
 - `seed`
 - `config`
 - `engineVersion`
@@ -83,9 +98,47 @@ Retorna o necessario para re-simular:
 - `finalTick`
 - `score`
 - `endReason`
+- `playerName`
+- `course`
+
+Regras:
+
+- 404 se a run nao existir
+- 404 se a run ainda nao estiver `validated`
+- 409 se a versao da engine nao suportar replay
+
+### `GET /api/leaderboard`
+
+Query params usados hoje:
+
+- `mode=arcade|ranked|institutional`
+- `page`
+- `version` opcional
+- `course` opcional, para `institutional`
+
+Resposta:
+
+- `entries`: apenas runs validadas
+- `pendingEntries`: runs `queued` ou `processing` do usuario autenticado atual
+- `availableVersions`: versoes observadas nas runs validadas
+
+### `GET /api/leaderboard/me`
+
+Recebe `runId` e devolve:
+
+- `arcadeRank`
+- `rankedRank`
+- `institutionalRank`
+
+A run precisa estar validada. O calculo de rank atual nao filtra por `version`.
+
+### `GET /api/player/:playerId/runs`
+
+- para terceiros: so runs `validated`
+- para o proprio usuario autenticado: tambem inclui `queued` e `processing`
 
 ## Observacoes
 
-- A identidade autenticada vem da sessao do servidor, nao do payload do cliente.
-- A autoridade do score sempre e server-side.
-- O contrato exato de DTO pode mudar com a UI, mas essas rotas sao as superficies reais que o projeto usa hoje.
+- A identidade autenticada vem da sessao do servidor, nunca do payload do cliente.
+- A autoridade do score e sempre server-side.
+- O projeto nao usa fila externa hoje; a fila de validacao vive no estado da tabela `runs`.

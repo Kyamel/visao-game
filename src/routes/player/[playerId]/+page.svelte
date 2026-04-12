@@ -158,10 +158,9 @@
 				<p class="course">
 					{COURSE_LABELS[profile.course as keyof typeof COURSE_LABELS] ?? profile.course}
 				</p>
-				<StatusChip variant="verified">Conta autenticada</StatusChip>
-				{#if profile.institutional}
-					<StatusChip variant="verified">UFOP</StatusChip>
-				{/if}
+				<StatusChip variant={profile.institutional ? 'verified' : 'default'}>
+					{profile.institutional ? 'Conta UFOP' : 'Conta'}
+				</StatusChip>
 			</div>
 
 			<StatGrid {stats} />

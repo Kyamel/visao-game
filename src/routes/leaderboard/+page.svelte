@@ -64,7 +64,8 @@
 				engineVersion: entry.engineVersion,
 				leaderboardVersion: entry.leaderboardVersion,
 				leaderboardKind: entry.leaderboardKind,
-				validationStatus: entry.validationStatus
+				validationStatus: entry.validationStatus,
+				isPlaying: entry.isPlaying
 			}));
 			pendingRows = data.pendingEntries.map((entry) => ({
 				rank: entry.rank,
@@ -78,7 +79,8 @@
 				engineVersion: entry.engineVersion,
 				leaderboardVersion: entry.leaderboardVersion,
 				leaderboardKind: entry.leaderboardKind,
-				validationStatus: entry.validationStatus
+				validationStatus: entry.validationStatus,
+				isPlaying: entry.isPlaying
 			}));
 		} catch (err) {
 			if (requestId === latestRequestId) {

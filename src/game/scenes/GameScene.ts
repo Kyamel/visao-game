@@ -13,35 +13,45 @@ import type { EngineSession } from '$lib/engine/registry';
 import type { EngineFrame, EngineEvent, RunContext } from '$lib/engine/types';
 import { TICK_RATE, KAMIKAZE_AIM_TICKS, KAMIKAZE_LOCK_TICKS } from '$lib/engine/constants';
 import type { StartRunResponse, GameOverData } from '../types';
-import { startRun } from '../api/runClient';
+import { startRun, uploadRunChunk } from '../api/runClient';
 import { uiFont, uiPx } from '../ui';
 import { saveOfflineReplay } from '../stores/offlineReplayStore';
 import type { HudScene } from './HudScene';
 import type { PauseScene } from './PauseScene';
 import type { JoystickScene } from './JoystickScene';
+import type { AreaControlScene } from './AreaControlScene';
 import type { WorldScene } from './WorldScene';
 import {
 	readPersistedBoolAsync,
 	readPersistedBoolSync,
 	readPersistedNumberSync,
+	readPersistedStringSync,
 	writePersistedBool,
-	writePersistedNumber
+	writePersistedNumber,
+	writePersistedString
 } from '../stores/gameStore';
 
 const LS_DEBUG_KEY = 'vj_debug_collision';
 const LS_FPS_KEY = 'vj_show_fps';
 const LS_MUSIC_VOL_KEY = 'vj_music_volume';
 const LS_SFX_VOL_KEY = 'vj_sfx_volume';
+const LS_CONTROL_SCHEME_KEY = 'vj_control_scheme';
 const GHOST_SONAR_MIN_INTERVAL_MS = 160;
 const GHOST_SONAR_MAX_INTERVAL_MS = 900;
 const GHOST_SONAR_MIN_RATE = 0.85;
 const GHOST_SONAR_MAX_RATE = 1.45;
+const RUN_CHUNK_SECONDS = 60;
+const RUN_CHUNK_RETRY_SECONDS = 5;
 
 const clamp01 = (value: number) => Math.max(0, Math.min(1, value));
+const defaultConfigTickRate = (runMeta: StartRunResponse | null) => runMeta?.tickRate ?? TICK_RATE;
 
 export class GameScene extends Phaser.Scene {
 	// Engine - fonte de verdade do jogo
 	private session: EngineSession | null = null;
+
+	// Flag de destruição para blindar contra corrida de ciclo de vida
+	private destroyed = false;
 
 	// Estado da cena
 	private isWaitingForRun = true;
@@ -79,11 +89,20 @@ export class GameScene extends Phaser.Scene {
 		down: false
 	};
 
-	// Virtual joystick (mobile)
+	// Controles touch (mobile)
+	private controlScheme: 'joystick' | 'areas' = 'joystick';
 	private joystickScene?: JoystickScene;
+	private areaControlScene?: AreaControlScene;
 
 	// Dados da run
 	private runMeta: StartRunResponse | null = null;
+	private lastUploadedChunkIndex = -1;
+	private lastUploadedInputIndex = 0;
+	private lastUploadedTick = 0;
+	private lastChunkSentWallTime = 0;
+	private nextChunkFlushTick = 0;
+	private nextChunkRetryTick = 0;
+	private chunkUploadInFlight = false;
 
 	// UI transiente (loading / erro)
 	private loadingText?: Phaser.GameObjects.Text;
@@ -106,8 +125,9 @@ export class GameScene extends Phaser.Scene {
 		}
 	};
 	private onWasdKeyDown = (event: KeyboardEvent) => {
-		if (!this.scene.isActive()) return;
+		if (this.destroyed) return;
 		if (this.isEditableTarget(event.target)) return;
+		if (this.isWaitingForRun || this.isGameOver) return;
 
 		switch (event.code) {
 			case 'KeyA':
@@ -129,6 +149,7 @@ export class GameScene extends Phaser.Scene {
 		}
 	};
 	private onWasdKeyUp = (event: KeyboardEvent) => {
+		if (this.destroyed) return;
 		if (this.isEditableTarget(event.target)) return;
 
 		switch (event.code) {
@@ -156,6 +177,7 @@ export class GameScene extends Phaser.Scene {
 	}
 
 	create() {
+		this.destroyed = false;
 		this.isWaitingForRun = true;
 		this.isGameOver = false;
 		this.isPaused = false;
@@ -212,14 +234,12 @@ export class GameScene extends Phaser.Scene {
 			onPauseToggle: () => this.togglePause()
 		});
 		this.hudScene = this.scene.get('hud') as HudScene;
-		this.scene.launch('joystick', {
-			getEnabled: () => !this.isPaused && !this.isGameOver && !this.isWaitingForRun,
-			isBlocked: (x: number, y: number) => this.hudScene?.isOverPauseButton(x, y) ?? false
-		});
-		this.joystickScene = this.scene.get('joystick') as JoystickScene;
+		this.controlScheme =
+			readPersistedStringSync(LS_CONTROL_SCHEME_KEY, 'joystick') === 'areas' ? 'areas' : 'joystick';
+		this.launchControlScene();
 		this.scene.sendToBack('world');
 		this.scene.bringToTop('hud');
-		this.scene.bringToTop('joystick');
+		this.scene.bringToTop(this.controlScheme === 'areas' ? 'areacontrol' : 'joystick');
 		this.hudScene.setPaused(this.isPaused);
 		this.worldScene?.setCollisionDebug(this.showCollisionDebug);
 
@@ -247,6 +267,7 @@ export class GameScene extends Phaser.Scene {
 		window.addEventListener('keydown', this.onWasdKeyDown, { capture: true });
 		window.addEventListener('keyup', this.onWasdKeyUp, { capture: true });
 		this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+			this.destroyed = true;
 			document.removeEventListener('visibilitychange', this.onVisibilityChange);
 			window.removeEventListener('keydown', this.onWasdKeyDown, { capture: true });
 			window.removeEventListener('keyup', this.onWasdKeyUp, { capture: true });
@@ -254,6 +275,7 @@ export class GameScene extends Phaser.Scene {
 			if (this.scene.isActive('pause')) this.scene.stop('pause');
 			if (this.scene.isActive('hud')) this.scene.stop('hud');
 			if (this.scene.isActive('joystick')) this.scene.stop('joystick');
+			if (this.scene.isActive('areacontrol')) this.scene.stop('areacontrol');
 			if (this.scene.isActive('world')) this.scene.stop('world');
 		});
 
@@ -308,6 +330,12 @@ export class GameScene extends Phaser.Scene {
 			this.session = engine.createSession(ctx);
 			this.debugInvincible = false;
 			this.debugRunInvalid = false;
+			this.lastUploadedChunkIndex = -1;
+			this.lastUploadedInputIndex = 0;
+			this.lastUploadedTick = 0;
+			this.nextChunkFlushTick = defaultConfigTickRate(this.runMeta) * RUN_CHUNK_SECONDS;
+			this.nextChunkRetryTick = 0;
+			this.chunkUploadInFlight = false;
 			this.registry.set('__debugRun', false);
 			this.session.setDebugInvincible(false);
 			this.bossBgmStarted = false;
@@ -365,6 +393,8 @@ export class GameScene extends Phaser.Scene {
 			this.renderFrame(frame);
 			if (this.isGameOver) {
 				this.doGameOver(frame);
+			} else {
+				this.maybeUploadRunChunk();
 			}
 		}
 
@@ -381,7 +411,10 @@ export class GameScene extends Phaser.Scene {
 
 		this.isPaused = !this.isPaused;
 		this.hudScene?.setPaused(this.isPaused);
-		if (this.isPaused) this.joystickScene?.reset();
+		if (this.isPaused) {
+			this.joystickScene?.reset();
+			this.areaControlScene?.reset();
+		}
 		this.worldScene?.setPaused(this.isPaused);
 		if (this.isPaused) this.tickAccumulator = 0;
 
@@ -392,6 +425,15 @@ export class GameScene extends Phaser.Scene {
 			if (bgm?.isPlaying) bgm.pause();
 			if (bossBgm?.isPlaying) bossBgm.pause();
 			this.scene.launch('pause', {
+				getRunExpiryInfo: () => {
+					if (!this.runMeta || this.registry.get('__offline') === true) return null;
+					const STALE_MS = 10 * 60 * 1000;
+					const base =
+						this.lastChunkSentWallTime > 0
+							? this.lastChunkSentWallTime
+							: new Date(this.runMeta.startedAt).getTime();
+					return { expiresAt: base + STALE_MS };
+				},
 				getFlags: () => ({
 					showCollisionDebug: this.showCollisionDebug,
 					showFps: this.showFps,
@@ -399,8 +441,13 @@ export class GameScene extends Phaser.Scene {
 					sfxVolume: this.sfxVolume,
 					debugInvincible: this.debugInvincible,
 					debugRunInvalid: this.debugRunInvalid,
-					debugScore: this.lastScore
+					debugScore: this.lastScore,
+					controlScheme: this.controlScheme
 				}),
+				onToggleControlScheme: () => {
+					this.toggleControlScheme();
+					this.getPauseScene()?.refreshLabels();
+				},
 				onTogglePause: () => this.togglePause(),
 				onToggleCollision: () => {
 					this.showCollisionDebug = !this.showCollisionDebug;
@@ -469,13 +516,110 @@ export class GameScene extends Phaser.Scene {
 		if (this.cursors.down.isDown || this.wasdKeys.down.isDown || this.wasdState.down)
 			b |= InputBits.Down;
 		b |= this.joystickScene?.getInputBits() ?? 0;
+		b |= this.areaControlScene?.getInputBits() ?? 0;
 		return b;
+	}
+
+	private launchControlScene() {
+		const sceneData = {
+			getEnabled: () => !this.isPaused && !this.isGameOver && !this.isWaitingForRun,
+			isBlocked: (x: number, y: number) => this.hudScene?.isOverPauseButton(x, y) ?? false
+		};
+		if (this.controlScheme === 'areas') {
+			this.scene.launch('areacontrol', sceneData);
+			this.areaControlScene = this.scene.get('areacontrol') as AreaControlScene;
+			this.joystickScene = undefined;
+		} else {
+			this.scene.launch('joystick', sceneData);
+			this.joystickScene = this.scene.get('joystick') as JoystickScene;
+			this.areaControlScene = undefined;
+		}
+	}
+
+	private toggleControlScheme() {
+		const next: 'joystick' | 'areas' = this.controlScheme === 'joystick' ? 'areas' : 'joystick';
+		// Para a cena atual
+		if (this.controlScheme === 'areas') {
+			this.areaControlScene?.reset();
+			if (this.scene.isActive('areacontrol')) this.scene.stop('areacontrol');
+			this.areaControlScene = undefined;
+		} else {
+			this.joystickScene?.reset();
+			if (this.scene.isActive('joystick')) this.scene.stop('joystick');
+			this.joystickScene = undefined;
+		}
+		this.controlScheme = next;
+		writePersistedString(LS_CONTROL_SCHEME_KEY, next);
+		this.launchControlScene();
+		this.scene.bringToTop(next === 'areas' ? 'areacontrol' : 'joystick');
 	}
 
 	private isEditableTarget(target: EventTarget | null): boolean {
 		if (!(target instanceof HTMLElement)) return false;
 		const tag = target.tagName;
 		return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || target.isContentEditable;
+	}
+
+	private maybeUploadRunChunk() {
+		if (
+			this.registry.get('__offline') === true ||
+			!this.runMeta ||
+			!this.session ||
+			this.isWaitingForRun ||
+			this.isGameOver ||
+			this.chunkUploadInFlight
+		) {
+			return;
+		}
+
+		const currentTick = this.session.getTick();
+		if (currentTick < this.nextChunkFlushTick || currentTick < this.nextChunkRetryTick) {
+			return;
+		}
+
+		const inputs = this.session.getInputLog().slice(this.lastUploadedInputIndex);
+		const chunkIndex = this.lastUploadedChunkIndex + 1;
+		const fromTick = this.lastUploadedTick;
+		const toTick = currentTick;
+		const initialButtons =
+			this.lastUploadedInputIndex > 0
+				? (this.session.getInputLog()[this.lastUploadedInputIndex - 1]?.buttons ?? 0)
+				: 0;
+		const uploadedInputIndexSnapshot = this.session.getInputLog().length;
+		const retryDelayTicks = defaultConfigTickRate(this.runMeta) * RUN_CHUNK_RETRY_SECONDS;
+		const nextBoundaryTick = toTick + defaultConfigTickRate(this.runMeta) * RUN_CHUNK_SECONDS;
+
+		this.chunkUploadInFlight = true;
+
+		void uploadRunChunk({
+			runId: this.runMeta.runId,
+			submitToken: this.runMeta.submitToken,
+			chunkIndex,
+			fromTick,
+			toTick,
+			initialButtons,
+			inputs
+		})
+			.then((result) => {
+				if (!result.success || result.acceptedChunkIndex !== chunkIndex) {
+					this.nextChunkRetryTick = this.session?.getTick() ?? toTick + retryDelayTicks;
+					return;
+				}
+
+				this.lastUploadedChunkIndex = chunkIndex;
+				this.lastUploadedInputIndex = uploadedInputIndexSnapshot;
+				this.lastUploadedTick = result.lastValidatedTick ?? toTick;
+				this.nextChunkFlushTick = Math.max(nextBoundaryTick, this.lastUploadedTick + 1);
+				this.nextChunkRetryTick = 0;
+				this.lastChunkSentWallTime = Date.now();
+			})
+			.catch((err) => {
+				console.warn('Nao foi possivel enviar chunk da run.', err);
+				this.nextChunkRetryTick = (this.session?.getTick() ?? toTick) + retryDelayTicks;
+			})
+			.finally(() => {
+				this.chunkUploadInFlight = false;
+			});
 	}
 
 	// Rendering

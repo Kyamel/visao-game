@@ -1,6 +1,7 @@
 import { error, json } from '@sveltejs/kit';
 import { RunRepository } from '$lib/server/repositories/run-repository';
 import { processRunValidationService } from '$lib/server/services/process-run-validation.service';
+import { RunRejectionReason } from '$lib/types';
 import {
 	buildPendingSubmitResponse,
 	buildValidatedSubmitResponse
@@ -14,6 +15,10 @@ export async function GET({ params, locals, platform }) {
 		return json(await buildValidatedSubmitResponse(locals.db, run));
 	}
 
+	if (run.status === 'receiving') {
+		return json(buildPendingSubmitResponse(run, 0));
+	}
+
 	if (run.status === 'queued' || run.status === 'processing') {
 		platform?.ctx.waitUntil(processRunValidationService(locals.db, run.id));
 		const queueDepth = await RunRepository.countPendingValidation(locals.db);
@@ -24,7 +29,7 @@ export async function GET({ params, locals, platform }) {
 		{
 			success: false,
 			validated: false,
-			reason: run.validation_error ?? 'run_rejected'
+			reason: run.validation_error ?? RunRejectionReason.RunRejected
 		},
 		{ status: 409 }
 	);

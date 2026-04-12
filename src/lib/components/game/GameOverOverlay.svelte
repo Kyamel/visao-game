@@ -9,6 +9,7 @@
 	import type { AuthPlayer } from '$lib/types';
 	import { formatScore } from '$lib/client/format';
 	import ShareButton from '$lib/components/ui/ShareButton.svelte';
+	import { RunRejectionReason } from '$lib/types';
 
 	let {
 		data,
@@ -51,7 +52,9 @@
 
 	let isInvalidRun = $derived(data.invalidRun === true);
 	let isPendingValidation = $derived(
-		submitResult?.validationStatus === 'queued' || submitResult?.validationStatus === 'processing'
+		submitResult?.validationStatus === 'receiving' ||
+			submitResult?.validationStatus === 'queued' ||
+			submitResult?.validationStatus === 'processing'
 	);
 
 	function ghostBonusCount(): number {
@@ -92,7 +95,39 @@
 		}
 	});
 
-	function queueStatusLabel(status: 'queued' | 'processing' | 'validated' | undefined) {
+	function rejectReasonLabel(reason: string | undefined): string {
+		switch (reason) {
+			case RunRejectionReason.Abandoned:
+				return 'Partida expirou por inatividade.';
+			case RunRejectionReason.RunExpired:
+				return 'Partida expirou (iniciada há mais de 2 horas).';
+			case RunRejectionReason.DurationTooLong:
+				return 'Duração da partida acima do limite.';
+			case RunRejectionReason.InvalidChunkSimulation:
+				return 'Simulação de inputs inválida.';
+			case RunRejectionReason.ChunkFinalTickMismatch:
+				return 'Inconsistência nos dados da partida.';
+			case RunRejectionReason.RunEndedBeforeFinalSubmit:
+				return 'Partida terminou antes do envio final.';
+			case RunRejectionReason.UnsupportedEngineVersion:
+				return 'Versão do jogo não suportada.';
+			case RunRejectionReason.MissingPrevalidatedInputs:
+				return 'Inputs incompletos para validação.';
+			case RunRejectionReason.RunFinalizeFailed:
+				return 'Falha ao finalizar a partida no servidor.';
+			case RunRejectionReason.NoInputs:
+				return 'Nenhum input registrado na partida.';
+			case RunRejectionReason.RunRejected:
+				return 'Partida rejeitada pelo servidor.';
+			default:
+				return 'Score não aceito pelo servidor.';
+		}
+	}
+
+	function queueStatusLabel(
+		status: 'receiving' | 'queued' | 'processing' | 'validated' | undefined
+	) {
+		if (status === 'receiving') return 'Sua run ainda está enviando chunks.';
 		if (status === 'processing') return 'Validando sua partida...';
 		return 'Sua partida entrou na fila de validação.';
 	}
@@ -113,7 +148,7 @@
 			const result = (await response.json()) as SubmitRunResponse;
 
 			if (!response.ok || !result.success || !result.result) {
-				saveError = result.reason ?? 'Score não aceito pelo servidor.';
+				saveError = rejectReasonLabel(result.reason);
 				return;
 			}
 
@@ -163,7 +198,7 @@
 			});
 
 			if (!result.success || !result.result) {
-				saveError = 'Score não aceito pelo servidor.';
+				saveError = rejectReasonLabel(result.reason);
 				return;
 			}
 
@@ -294,7 +329,7 @@
 					<Button size="xl" onclick={() => void handleSubmit()} disabled={isSaving || authLoading}>
 						{isSaving ? 'Salvando score...' : 'Salvar score'}
 					</Button>
-				{:else}
+				{:else if !saveError}
 					<p class="meta-copy autosave-status">
 						{isSaving
 							? 'Salvando score automaticamente...'

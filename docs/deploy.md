@@ -9,25 +9,44 @@ Repositorio
   -> Cloudflare D1
 ```
 
-Dominio atual esperado: `desafio.visaojunior.com.br`
+Dominio esperado: `desafio.visaojunior.com.br`
+
+## Modos de build usados hoje
+
+### App principal
+
+- rotas em `src/routes`
+- adapter Cloudflare
+- usa D1
+
+### Build standalone
+
+- rotas em `src/routes-standalone`
+- adapter static
+- publica apenas `/game`
+- nao usa backend nem D1
 
 ## Comandos principais
 
 ```bash
-# desenvolvimento
+# desenvolvimento principal
 npm run dev
 
 # build cloudflare
 npm run build
 
-# preview via wrangler
+# preview cloudflare via wrangler
 npm run preview
 
-# deploy
+# deploy cloudflare
 npm run deploy
-```
 
-O modo padrao de build e `DEPLOY_TARGET=cloudflare`. Os outros modos existentes sao `node` e `standalone`.
+# build standalone
+npm run build:standalone
+
+# preview standalone
+npm run preview:standalone
+```
 
 ## Migrations D1
 
@@ -62,10 +81,10 @@ RESEND_API_KEY
 RESEND_FROM_EMAIL
 ```
 
-`APP_BASE_URL` nao e `base_path` do SvelteKit. Aqui ele so serve para montar links absolutos de email com um dominio canonico; se estiver ausente, o servidor usa `url.origin`.
+`APP_BASE_URL` e usado para montar links absolutos em email. Se estiver ausente, o servidor usa `url.origin`.
 
 ## Observacoes
 
-- O ambiente local do Wrangler usa `.wrangler/state/v3/d1`.
+- O desenvolvimento local usa o ambiente do Wrangler e o D1 persistido em `.wrangler/state/v3/d1`.
 - Se voce importar um dump em um banco local ja inicializado, pode bater erro em `d1_migrations already exists`.
-- Para deploy em Node/VPS, veja `docs/deploy-vps.md`.
+- Nao existe hoje um fluxo documentado e suportado de deploy Node/VPS dentro deste repo.

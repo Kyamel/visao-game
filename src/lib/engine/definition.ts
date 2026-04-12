@@ -8,10 +8,16 @@
 
 import type { ReplaySession } from './replay';
 import type { EngineSession } from './session';
-import type { EngineConfig, InputFrame, RunContext, SimulationResult } from './types';
+import type {
+	ChunkSimulationResult,
+	EngineConfig,
+	InputFrame,
+	RunContext,
+	SimulationResult
+} from './types';
 
 /** Self-contained descriptor for a single engine version. */
-export type EngineDefinition = {
+export type EngineDefinition<TCheckpoint = unknown> = {
 	engineVersion: string;
 	leaderboardVersion: string;
 	displayName: string;
@@ -20,4 +26,24 @@ export type EngineDefinition = {
 	createSession: (ctx: RunContext) => EngineSession;
 	createReplaySession: (ctx: RunContext, inputs: InputFrame[], finalTick: number) => ReplaySession;
 	simulate: (ctx: RunContext, inputs: InputFrame[], finalTick: number) => SimulationResult;
+	createSessionFromCheckpoint?: (ctx: RunContext, checkpoint: TCheckpoint) => EngineSession;
+	simulateChunk?: (
+		ctx: RunContext,
+		checkpoint: TCheckpoint | null,
+		inputs: InputFrame[],
+		toTick: number,
+		initialButtons?: number
+	) => ChunkSimulationResult;
 };
+
+export function defineEngine<TCheckpoint>(
+	definition: EngineDefinition<TCheckpoint>
+): EngineDefinition<TCheckpoint> {
+	return definition;
+}
+
+export function eraseEngineCheckpointType<TCheckpoint>(
+	definition: EngineDefinition<TCheckpoint>
+): EngineDefinition {
+	return definition as EngineDefinition;
+}

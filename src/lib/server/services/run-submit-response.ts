@@ -16,7 +16,12 @@ function buildPendingResult(run: Run, queueDepth: number): SubmitRunResult {
 		verified: false,
 		leaderboardKind: run.identity_kind === 'authenticated' ? 'authenticated' : 'anonymous',
 		playerId: run.account_id ?? null,
-		validationStatus: run.status === 'processing' ? 'processing' : 'queued',
+		validationStatus:
+			run.status === 'receiving'
+				? 'receiving'
+				: run.status === 'processing'
+					? 'processing'
+					: 'queued',
 		queueDepth
 	};
 }

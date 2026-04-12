@@ -15,6 +15,7 @@ export type RankingEntry = {
 	leaderboardVersion: string;
 	leaderboardKind: 'anonymous' | 'authenticated';
 	validationStatus: RunValidationStatus;
+	isPlaying: boolean;
 };
 
 export type LeaderboardResponse = {
@@ -62,6 +63,7 @@ export type RunHistoryEntry = {
 	leaderboardVersion: string;
 	leaderboardKind: 'anonymous' | 'authenticated';
 	validationStatus: RunValidationStatus;
+	institutional: boolean;
 };
 
 export type PaginatedRuns = {

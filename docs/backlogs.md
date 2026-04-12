@@ -1,28 +1,24 @@
-# Backlog (Atualizado)
+# Backlog
 
-Este documento substitui o backlog antigo do jogo Bridge Builder.
-O jogo atual e o **Space Runner** e a lista abaixo reflete o que ja foi entregue e o que ainda pode evoluir.
+## Entregue
 
----
+- Engine deterministica compartilhada entre cliente, replay e servidor
+- Registry de multiplas versoes da engine
+- Replay por input log em `/api/run/:runId/replay`
+- Submit assincrono com fila no proprio banco (`queued`/`processing`)
+- Polling de status em `/api/run/:runId/status`
+- Leaderboard com indicacao de run pendente
+- Historico do proprio usuario com runs pendentes
+- Perfis de jogador, follow e followers
+- Auth com sessao, verificacao de email e reset de senha
+- Badge institucional por email principal verificado `@ufop.edu.br`
+- Build standalone para `/game`
 
-## Entregues
+## Proximas evolucoes sugeridas
 
-- Engine deterministica compartilhada (cliente + servidor)
-- Gameplay Space Runner (inimigos, boss, power-ups, score passivo)
-- HUD com score, vidas, tempo e buffs
-- Replay via input log (`/api/run/:runId/replay`)
-- Modo offline `/game` com replays e recorde local
-- Leaderboard geral e verificado, ranking por curso
-- Perfis de jogador e historico de runs
-- Sistema de follow entre jogadores
-- Joystick virtual dinamico para mobile
-- Menu de pause com mute e debug de colisao
-
----
-
-## Proximos passos (sugestoes)
-
-- Rate limit server-side para start/submit
-- Versionamento de replays quando a engine mudar
+- Validacao incremental por chunk com checkpoint autoritativo no D1
 - Compressao ou chunking real do input log no D1
-- Painel administrativo para export de dados
+- Observabilidade da fila de validacao (tempo medio, rejeicoes, stale claims)
+- Fila externa dedicada se o volume justificar sair de `waitUntil` + D1
+- Painel administrativo para moderacao, export e suporte
+- Separar no futuro `leaderboard_version` de temporadas/regras competitivas, se isso deixar de acompanhar a `engine_version`

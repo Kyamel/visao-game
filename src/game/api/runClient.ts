@@ -1,4 +1,10 @@
-import type { StartRunResponse, SubmitRunPayload, SubmitRunResponse } from '../types';
+import type {
+	StartRunResponse,
+	SubmitRunChunkPayload,
+	SubmitRunChunkResponse,
+	SubmitRunPayload,
+	SubmitRunResponse
+} from '../types';
 
 export async function startRun(): Promise<StartRunResponse> {
 	const response = await fetch('/api/run/start', {
@@ -24,6 +30,25 @@ export async function submitRun(payload: SubmitRunPayload): Promise<SubmitRunRes
 	if (!response.ok) {
 		throw new Error('Falha ao salvar o score');
 	}
+
+	return response.json();
+}
+
+export async function uploadRunChunk(
+	payload: SubmitRunChunkPayload
+): Promise<SubmitRunChunkResponse> {
+	const response = await fetch(`/api/run/${payload.runId}/chunks`, {
+		method: 'POST',
+		headers: { 'content-type': 'application/json' },
+		body: JSON.stringify({
+			submitToken: payload.submitToken,
+			chunkIndex: payload.chunkIndex,
+			fromTick: payload.fromTick,
+			toTick: payload.toTick,
+			initialButtons: payload.initialButtons,
+			inputs: payload.inputs
+		})
+	});
 
 	return response.json();
 }

@@ -16,6 +16,7 @@ import {
 	type KillStats,
 	type RunContext,
 	type RunEndReason,
+	type ChunkSimulationResult,
 	type SimulationReason,
 	type SimulationResult
 } from '../types';
@@ -33,6 +34,7 @@ export type {
 	KillStats,
 	RunContext,
 	RunEndReason,
+	ChunkSimulationResult,
 	SimulationReason,
 	SimulationResult
 };

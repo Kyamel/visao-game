@@ -3,6 +3,7 @@ import { resolveEngineDefinition } from '$lib/engine/registry';
 import { EndReason, type EngineConfig, type RunEndReason } from '$lib/engine/types';
 import { checkScoreSanity } from '../antiabuse/score-rules';
 import { compareClaimToSimulation, validateRun } from '../antiabuse/run-validator';
+import { RunRejectionReason } from '$lib/types';
 import { logRunValidation, summarizeInputs } from '../debug/run-validation-log';
 import { AccountKillStatsRepository } from '../repositories/account-kill-stats-repository';
 import { RunRepository } from '../repositories/run-repository';
@@ -33,7 +34,11 @@ export async function processRunValidationService(db: Db, runId: string): Promis
 
 	const engine = resolveEngineDefinition(run.engine_version);
 	if (!engine) {
-		await RunRepository.markRejectedIfAwaitingValidation(db, runId, 'unsupported_engine_version');
+		await RunRepository.markRejectedIfAwaitingValidation(
+			db,
+			runId,
+			RunRejectionReason.UnsupportedEngineVersion
+		);
 		return;
 	}
 

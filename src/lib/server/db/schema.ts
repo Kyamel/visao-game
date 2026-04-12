@@ -184,6 +184,9 @@ export const runs = sqliteTable(
 		started_at: text('started_at').notNull().$defaultFn(nowIso),
 		submitted_at: text('submitted_at'),
 		validation_started_at: text('validation_started_at'),
+		last_chunk_received_at: text('last_chunk_received_at'),
+		last_validated_chunk_index: integer('last_validated_chunk_index'),
+		last_validated_tick: integer('last_validated_tick'),
 		finished_at: text('finished_at'),
 		final_tick: integer('final_tick'),
 		official_score: integer('official_score'),
@@ -241,6 +244,33 @@ export const runInputChunks = sqliteTable(
 			table.run_id,
 			table.chunk_index
 		)
+	})
+);
+
+export const runValidationCheckpoints = sqliteTable(
+	'run_validation_checkpoints',
+	{
+		id: text('id')
+			.primaryKey()
+			.$defaultFn(() => crypto.randomUUID()),
+		run_id: text('run_id')
+			.notNull()
+			.references(() => runs.id),
+		chunk_index: integer('chunk_index').notNull(),
+		from_tick: integer('from_tick').notNull(),
+		to_tick: integer('to_tick').notNull(),
+		score: integer('score').notNull(),
+		end_reason: text('end_reason').notNull(),
+		final_state_hash: text('final_state_hash').notNull(),
+		world_snapshot_json: text('world_snapshot_json').notNull(),
+		created_at: text('created_at').notNull().$defaultFn(nowIso)
+	},
+	(table) => ({
+		runChunkUnique: uniqueIndex('run_validation_checkpoints_run_chunk_unique').on(
+			table.run_id,
+			table.chunk_index
+		),
+		runIdIndex: index('run_validation_checkpoints_run_id_index').on(table.run_id)
 	})
 );
 
