@@ -324,10 +324,8 @@ export class PauseScene extends Phaser.Scene {
 		this.pauseDebugLabel = debugBtn?.btnLabel;
 		this.pauseDebugNote = debugNote;
 
-		const expiryInfo = this.sceneData.getRunExpiryInfo?.();
 		const expiryObjects: Phaser.GameObjects.GameObject[] = [];
-
-		if (expiryInfo) {
+		if (this.sceneData.getRunExpiryInfo) {
 			const expiryText = this.add
 				.text(panelCenterX, expiryTextY, '', {
 					fontFamily: 'Aquire',
@@ -344,7 +342,14 @@ export class PauseScene extends Phaser.Scene {
 			const updateExpiry = () => {
 				if (!this.expiryText) return;
 
-				const msLeft = expiryInfo.expiresAt - Date.now();
+				const currentExpiryInfo = this.sceneData.getRunExpiryInfo?.();
+				if (!currentExpiryInfo) {
+					this.expiryText.setText('');
+					return;
+				}
+
+				const msLeft = currentExpiryInfo.expiresAt - Date.now();
+
 				if (msLeft <= 0) {
 					this.expiryText.setText('Partida expirada por inatividade');
 				} else {
