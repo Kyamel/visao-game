@@ -25,7 +25,8 @@ function parseRegisteredVersions(registrySource) {
 		.split(',')
 		.map((entry) => entry.trim())
 		.filter(Boolean)
-		.map((definitionName) => {
+		.map((entry) => {
+			const definitionName = entry.match(/^eraseEngineCheckpointType\((\w+)\)$/)?.[1] ?? entry;
 			const version = importMap.get(definitionName);
 			if (!version) {
 				throw new Error(`Registered engine "${definitionName}" is missing an import mapping`);
