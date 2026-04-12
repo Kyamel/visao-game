@@ -269,7 +269,7 @@ export class ReplayScene extends Phaser.Scene {
 
 		this.endScreenObjects = [];
 
-		const panel = this.add.rectangle(cx, cy, panelW, panelH, 0x07111f, 1).setDepth(50);
+		const panel = this.add.rectangle(cx, cy, panelW, panelH, 0x07111f, 0.55).setDepth(50);
 		this.endScreenObjects.push(panel);
 
 		const title = this.add
