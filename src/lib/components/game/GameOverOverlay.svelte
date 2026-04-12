@@ -114,6 +114,8 @@
 				return 'Inputs incompletos para validação.';
 			case 'run_finalize_failed':
 				return 'Falha ao finalizar a partida no servidor.';
+			case 'no_inputs':
+				return 'Nenhum input registrado na partida.';
 			case 'run_rejected':
 				return 'Partida rejeitada pelo servidor.';
 			default:

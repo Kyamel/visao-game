@@ -1,8 +1,8 @@
 import { error } from '@sveltejs/kit';
-import { EndReason } from '$lib/engine/types';
 import { resolveEngineDefinition } from '$lib/engine/registry';
 import type { Db } from '$lib/server/db/client';
 import { hashIp, hashToken } from '../antiabuse/fingerprint';
+import { validateChunkSubmit } from '../antiabuse/run-chunk-validator';
 import { compareClaimToSimulation } from '../antiabuse/run-validator';
 import { checkScoreSanity } from '../antiabuse/score-rules';
 import { logRunValidation, summarizeInputs } from '../debug/run-validation-log';
@@ -122,23 +122,6 @@ export async function submitRunService(
 		};
 	}
 
-	const latestCheckpoint = await RunRepository.findLatestCheckpoint(db, runId);
-	const storedInputCount = await RunRepository.countStoredInputFrames(db, runId);
-	if (storedInputCount > inputs.length) {
-		await RunRepository.markRejected(db, runId, 'missing_prevalidated_inputs');
-		return {
-			success: false,
-			validated: false,
-			reason: 'missing_prevalidated_inputs'
-		};
-	}
-
-	const tailInputs = inputs.slice(storedInputCount);
-	const chunkIndex = (latestCheckpoint?.chunk_index ?? -1) + 1;
-	const fromTick = latestCheckpoint?.to_tick ?? 0;
-	const tailInitialButtons =
-		storedInputCount > 0 ? (inputs[storedInputCount - 1]?.buttons ?? 0) : 0;
-
 	const ctx = {
 		runId,
 		seed: run.seed,
@@ -146,43 +129,19 @@ export async function submitRunService(
 		config: JSON.parse(run.config_json)
 	} as const;
 
-	const tailSimulation =
-		latestCheckpoint != null
-			? engine.simulateChunk?.(
-					ctx,
-					JSON.parse(latestCheckpoint.world_snapshot_json) as unknown,
-					tailInputs,
-					finalTick,
-					tailInitialButtons
-				)
-			: null;
+	const latestCheckpoint = await RunRepository.findLatestCheckpoint(db, runId);
+	const storedInputCount = await RunRepository.countStoredInputFrames(db, runId);
 
-	if (latestCheckpoint && !tailSimulation) {
-		await RunRepository.markRejected(db, runId, 'chunk_resume_not_supported');
-		return {
-			success: false,
-			validated: false,
-			reason: 'chunk_resume_not_supported'
-		};
+	const validation = validateChunkSubmit(engine, ctx, inputs, storedInputCount, latestCheckpoint, finalTick);
+	if (!validation.valid) {
+		await RunRepository.markRejected(db, runId, validation.reason);
+		return { success: false, validated: false, reason: validation.reason };
 	}
 
-	const rawResult =
-		tailSimulation ??
-		(() => {
-			const result = engine.simulate(ctx, inputs, finalTick);
-			return {
-				...result,
-				checkpoint: null
-			};
-		})();
-
-	const result = {
-		finalTick: rawResult.finalTick,
-		score: rawResult.score,
-		reason: rawResult.reason === EndReason.Running ? EndReason.Finished : rawResult.reason,
-		hash: rawResult.hash,
-		killStats: rawResult.killStats
-	};
+	const result = validation.result;
+	const { tailInputs } = result;
+	const chunkIndex = (latestCheckpoint?.chunk_index ?? -1) + 1;
+	const fromTick = latestCheckpoint?.to_tick ?? 0;
 
 	const claimMatch = compareClaimToSimulation(
 		{
@@ -221,7 +180,7 @@ export async function submitRunService(
 		await RunRepository.saveInputChunk(db, runId, tailInputs, chunkIndex, fromTick, finalTick);
 	}
 
-	if (rawResult.checkpoint) {
+	if (result.checkpoint) {
 		await RunRepository.saveCheckpoint(db, {
 			run_id: runId,
 			chunk_index: chunkIndex,
@@ -230,7 +189,7 @@ export async function submitRunService(
 			score: result.score,
 			end_reason: result.reason,
 			final_state_hash: result.hash,
-			world_snapshot_json: JSON.stringify(rawResult.checkpoint)
+			world_snapshot_json: JSON.stringify(result.checkpoint)
 		});
 		await RunRepository.markChunkValidatedProgress(db, runId, chunkIndex, result.finalTick);
 	}
