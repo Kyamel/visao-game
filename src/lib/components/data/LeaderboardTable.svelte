@@ -124,7 +124,14 @@
 										{statusLabel(row)}
 									</StatusChip>
 								</td>
-								<td><strong>{formatScore(row.score)}</strong></td>
+								<td>
+									<div class="score-cell">
+										<strong>{formatScore(row.score)}</strong>
+										{#if row.isPlaying}
+											<span class="playing-badge">playing</span>
+										{/if}
+									</div>
+								</td>
 								<td class="muted sm">{row.leaderboardVersion}</td>
 								<td>
 									{#if row.validationStatus === 'validated'}
@@ -228,6 +235,25 @@
 	}
 	td.sm {
 		font-size: var(--text-sm);
+	}
+
+	.score-cell {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--space-xs);
+	}
+
+	.playing-badge {
+		display: inline-flex;
+		align-items: center;
+		height: 24px;
+		padding: 0 8px;
+		border-radius: var(--radius-sm);
+		background: color-mix(in srgb, var(--color-success, #22c55e) 14%, white);
+		color: #166534;
+		font-size: var(--text-sm);
+		font-weight: var(--fw-bold);
+		line-height: 1;
 	}
 
 	.player-link {

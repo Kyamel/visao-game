@@ -8,7 +8,9 @@ export async function POST({ request, getClientAddress, locals }) {
 	try {
 		const body = await readJsonBodyWithinLimit(request, 4 * 1024);
 		const input = createRunSchema.parse(body);
-		const result = await createRunService(locals.db, input, { ip: getClientAddress() });
+		const result = await createRunService(locals.db, input, locals.player, {
+			ip: getClientAddress()
+		});
 		return json(result);
 	} catch (err) {
 		if (err instanceof z.ZodError) throw error(400, 'Invalid input');

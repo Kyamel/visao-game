@@ -44,11 +44,13 @@ export async function GET({ params, url, locals, platform }) {
 			leaderboardVersion: run.leaderboard_version,
 			leaderboardKind: run.identity_kind as 'anonymous' | 'authenticated',
 			validationStatus:
-				run.status === 'processing'
-					? 'processing'
-					: run.status === 'queued'
-						? 'queued'
-						: 'validated'
+				run.status === 'receiving'
+					? 'receiving'
+					: run.status === 'processing'
+						? 'processing'
+						: run.status === 'queued'
+							? 'queued'
+							: 'validated'
 		})),
 		total,
 		page,

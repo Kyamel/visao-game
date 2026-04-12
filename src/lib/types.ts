@@ -17,6 +17,7 @@ export interface LeaderboardEntry {
 	leaderboardVersion: string;
 	leaderboardKind: LeaderboardKind;
 	validationStatus: RunValidationStatus;
+	isPlaying: boolean;
 }
 
 export interface LeaderboardResponse {
@@ -103,4 +104,5 @@ export interface TableRow {
 	leaderboardVersion: string;
 	leaderboardKind: LeaderboardKind;
 	validationStatus: RunValidationStatus;
+	isPlaying: boolean;
 }

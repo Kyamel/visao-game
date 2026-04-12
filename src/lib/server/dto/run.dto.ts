@@ -11,7 +11,7 @@ export type CreateRunResponse = {
 	startedAt: string;
 };
 
-export type RunValidationStatus = 'queued' | 'processing' | 'validated';
+export type RunValidationStatus = 'receiving' | 'queued' | 'processing' | 'validated';
 
 export type RunChunkResponse =
 	| {

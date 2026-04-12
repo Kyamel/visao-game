@@ -50,6 +50,7 @@
 	}
 
 	function statusLabel(run: PaginatedRuns['runs'][number]) {
+		if (run.validationStatus === 'receiving') return 'Em andamento';
 		if (run.validationStatus === 'processing') return 'Validando';
 		if (run.validationStatus === 'queued') return 'Na fila';
 		return run.leaderboardKind === 'authenticated' ? 'Conta' : 'Anonima';

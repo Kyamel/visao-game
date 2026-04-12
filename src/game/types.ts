@@ -1,6 +1,6 @@
 import type { EngineConfig, InputFrame, RunEndReason } from '../lib/engine/v-1.0.0/types';
 
-export type RunValidationStatus = 'queued' | 'processing' | 'validated';
+export type RunValidationStatus = 'receiving' | 'queued' | 'processing' | 'validated';
 
 // Dados coletados na StartScene e passados para GameScene
 export type StartFormData = {

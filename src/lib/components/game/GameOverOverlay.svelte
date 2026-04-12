@@ -51,7 +51,9 @@
 
 	let isInvalidRun = $derived(data.invalidRun === true);
 	let isPendingValidation = $derived(
-		submitResult?.validationStatus === 'queued' || submitResult?.validationStatus === 'processing'
+		submitResult?.validationStatus === 'receiving' ||
+			submitResult?.validationStatus === 'queued' ||
+			submitResult?.validationStatus === 'processing'
 	);
 
 	function ghostBonusCount(): number {
@@ -92,7 +94,10 @@
 		}
 	});
 
-	function queueStatusLabel(status: 'queued' | 'processing' | 'validated' | undefined) {
+	function queueStatusLabel(
+		status: 'receiving' | 'queued' | 'processing' | 'validated' | undefined
+	) {
+		if (status === 'receiving') return 'Sua run ainda está enviando chunks.';
 		if (status === 'processing') return 'Validando sua partida...';
 		return 'Sua partida entrou na fila de validação.';
 	}

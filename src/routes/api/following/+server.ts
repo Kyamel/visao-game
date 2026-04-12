@@ -31,6 +31,7 @@ export async function GET({ locals }) {
 		leaderboardVersion: player.leaderboardVersion,
 		leaderboardKind: player.identityKind,
 		validationStatus: player.validationStatus,
+		isPlaying: false,
 		followedAt: followedAtMap.get(player.playerId ?? '') ?? ''
 	}));
 

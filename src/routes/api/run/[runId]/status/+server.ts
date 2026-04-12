@@ -14,6 +14,10 @@ export async function GET({ params, locals, platform }) {
 		return json(await buildValidatedSubmitResponse(locals.db, run));
 	}
 
+	if (run.status === 'receiving') {
+		return json(buildPendingSubmitResponse(run, 0));
+	}
+
 	if (run.status === 'queued' || run.status === 'processing') {
 		platform?.ctx.waitUntil(processRunValidationService(locals.db, run.id));
 		const queueDepth = await RunRepository.countPendingValidation(locals.db);

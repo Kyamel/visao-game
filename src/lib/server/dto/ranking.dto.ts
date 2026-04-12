@@ -15,6 +15,7 @@ export type RankingEntry = {
 	leaderboardVersion: string;
 	leaderboardKind: 'anonymous' | 'authenticated';
 	validationStatus: RunValidationStatus;
+	isPlaying: boolean;
 };
 
 export type LeaderboardResponse = {

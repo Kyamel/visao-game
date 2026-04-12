@@ -15,6 +15,8 @@ export type CreateRunData = {
 	tick_rate: number;
 	config_json: string;
 	submit_token_hash: string;
+	status?: string;
+	identity_kind?: 'anonymous' | 'authenticated';
 	account_id?: string | null;
 	created_ip_hash?: string;
 	user_agent?: string;
@@ -331,7 +333,7 @@ export const RunRepository = {
 			.where(
 				and(
 					eq(runs.account_id, playerId),
-					inArray(runs.status, ['validated', 'queued', 'processing'])
+					inArray(runs.status, ['receiving', 'validated', 'queued', 'processing'])
 				)
 			)
 			.orderBy(
@@ -350,7 +352,7 @@ export const RunRepository = {
 			runs,
 			and(
 				eq(runs.account_id, playerId),
-				inArray(runs.status, ['validated', 'queued', 'processing'])
+				inArray(runs.status, ['receiving', 'validated', 'queued', 'processing'])
 			)
 		);
 	},
@@ -413,5 +415,18 @@ export const RunRepository = {
 			.where(and(...where))
 			.orderBy(desc(runs.submitted_at), desc(runs.started_at))
 			.limit(limit);
+	},
+
+	async hasReceivingRunByPlayerId(
+		db: Db,
+		playerId: string,
+		leaderboardVersion?: string
+	): Promise<boolean> {
+		const where = [eq(runs.account_id, playerId), eq(runs.status, 'receiving')];
+		if (leaderboardVersion) {
+			where.push(eq(runs.leaderboard_version, leaderboardVersion));
+		}
+
+		return (await db.$count(runs, and(...where))) > 0;
 	}
 };
