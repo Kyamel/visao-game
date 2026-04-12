@@ -15,8 +15,7 @@
 	let replayData = $state<ReplayData | null>(null);
 
 	const runId = $derived(page.params.runId);
-	const imageUrl = `https://visao-game.lucascamelo03.workers.dev/assets/visao/share-preview.png`;
-	//${page.url.origin}
+	const imageUrl = $derived(new URL('/assets/share-preview.png', page.url.origin).toString());
 
 	function bindGameCanvas(node: HTMLDivElement) {
 		container = node;

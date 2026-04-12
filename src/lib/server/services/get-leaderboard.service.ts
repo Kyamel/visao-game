@@ -71,7 +71,12 @@ export async function getLeaderboardService(
 			? RunRepository.findPendingByPlayerId(db, currentPlayerId, leaderboardFilter)
 			: Promise.resolve([]),
 		currentPlayerId
-			? RunRepository.hasReceivingRunByPlayerId(db, currentPlayerId, leaderboardFilter, activeAfterIso)
+			? RunRepository.hasReceivingRunByPlayerId(
+					db,
+					currentPlayerId,
+					leaderboardFilter,
+					activeAfterIso
+				)
 			: Promise.resolve(false)
 	]);
 

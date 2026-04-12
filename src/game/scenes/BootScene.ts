@@ -1,5 +1,6 @@
 // $lib/game/scenes/BootScene.ts
 import Phaser from 'phaser';
+import { logoUrl } from '$lib/assets/visao';
 import { GAME_HEIGHT, GAME_WIDTH } from '../config';
 import { AudioKey, ImageKey, TextureKey } from '../enums';
 
@@ -102,7 +103,7 @@ export class BootScene extends Phaser.Scene {
 		this.load.audio(AudioKey.RailgunFire, assetUrl('audio/railgun_fire.wav'));
 
 		// opcional, se existir
-		this.load.image(ImageKey.Logo, assetUrl('visao/logo.png'));
+		this.load.image(ImageKey.Logo, logoUrl);
 	}
 
 	create() {
@@ -111,11 +112,14 @@ export class BootScene extends Phaser.Scene {
 		this.scene.start(next ?? 'start', data);
 	}
 
-	private resolveAssetUrl(path: string) {
+	private resolveAssetUrl(path: string): string {
+		const manifest = this.registry.get('__assetManifest') as Record<string, string> | undefined;
+		const hashed = manifest?.[path];
+		if (hashed) return hashed;
+
 		const configuredBase = this.registry.get('__assetBaseUrl') as string | undefined;
 		const fallbackBase = new URL('/assets/', window.location.origin).toString();
 		const baseUrl = configuredBase ?? fallbackBase;
-
 		return new URL(path, baseUrl).toString();
 	}
 

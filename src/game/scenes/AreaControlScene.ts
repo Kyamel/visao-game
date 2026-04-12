@@ -13,15 +13,7 @@ const CX = GAME_WIDTH / 2;
 const CY = GAME_HEIGHT * 0.75;
 const DEAD_ZONE_RADIUS = uiPx(32);
 
-type ArrowDir =
-	| 'left'
-	| 'right'
-	| 'up'
-	| 'down'
-	| 'upLeft'
-	| 'upRight'
-	| 'downLeft'
-	| 'downRight';
+type ArrowDir = 'left' | 'right' | 'up' | 'down' | 'upLeft' | 'upRight' | 'downLeft' | 'downRight';
 
 type DirectionSector = {
 	bits: number;

@@ -4,6 +4,7 @@ import { ensureGameFontsLoaded } from './loadGameFonts';
 import type { ReplayHandle, ReplayHostOptions } from './types';
 import { TICK_RATE } from '$lib/engine/constants';
 import type { ReplayScene } from '../scenes/ReplayScene';
+import { assetManifest } from '../assetManifest';
 
 export async function createReplayRunner(
 	container: HTMLElement,
@@ -41,6 +42,7 @@ export async function createReplayRunner(
 	// BootScene lê __nextScene para redirecionar para 'replay' em vez de 'start'
 	game.registry.set('__nextScene', 'replay');
 	game.registry.set('__nextSceneData', data);
+	game.registry.set('__assetManifest', assetManifest);
 	if (options.assetBaseUrl) {
 		game.registry.set('__assetBaseUrl', options.assetBaseUrl);
 	}

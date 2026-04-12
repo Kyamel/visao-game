@@ -1,5 +1,6 @@
 import { createPhaserGame } from './createPhaserGame';
 import { ensureGameFontsLoaded } from './loadGameFonts';
+import { assetManifest } from '../assetManifest';
 import type { GameHandle, GameHostOptions } from './types';
 
 export async function createGameRunner(
@@ -59,6 +60,8 @@ export async function createGameRunner(
 	if (options.onGameOver) {
 		game.registry.set('__hostOnGameOver', options.onGameOver);
 	}
+
+	game.registry.set('__assetManifest', assetManifest);
 
 	if (options.assetBaseUrl) {
 		game.registry.set('__assetBaseUrl', options.assetBaseUrl);

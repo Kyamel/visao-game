@@ -1,4 +1,5 @@
 import { dev } from '$app/environment';
+import { logoTextUrl } from '$lib/assets/visao';
 
 function ctaButton(href: string, label: string): string {
 	return `
@@ -108,7 +109,7 @@ export async function sendVerificationEmail(input: {
 }): Promise<void> {
 	const confirmUrl = new URL('/api/auth/confirm', input.baseUrl);
 	confirmUrl.searchParams.set('token', input.token);
-	const logoUrl = new URL('/assets/visao/logo-texto.png', input.baseUrl).toString();
+	const logoUrl = new URL(logoTextUrl, input.baseUrl).toString();
 
 	await sendEmail({
 		apiKey: input.apiKey,
@@ -144,7 +145,7 @@ export async function sendPasswordResetEmail(input: {
 }): Promise<void> {
 	const resetUrl = new URL('/recover', input.baseUrl);
 	resetUrl.searchParams.set('token', input.token);
-	const logoUrl = new URL('/assets/visao/logo-texto.png', input.baseUrl).toString();
+	const logoUrl = new URL(logoTextUrl, input.baseUrl).toString();
 
 	await sendEmail({
 		apiKey: input.apiKey,
@@ -181,7 +182,7 @@ export async function sendNewDeviceLoginEmail(input: {
 	occurredAt: string;
 }): Promise<void> {
 	const accountUrl = new URL('/recover', input.baseUrl);
-	const logoUrl = new URL('/assets/visao/logo-texto.png', input.baseUrl).toString();
+	const logoUrl = new URL(logoTextUrl, input.baseUrl).toString();
 
 	await sendEmail({
 		apiKey: input.apiKey,

@@ -87,8 +87,8 @@
 						<tr>
 							<th>#</th>
 							<th>Jogador</th>
-              <th>Pontuação</th>
-              <th>Versão</th>
+							<th>Pontuação</th>
+							<th>Versão</th>
 							<th>Curso</th>
 							<th></th>
 							<th></th>
@@ -115,8 +115,8 @@
 										{/if}
 									</div>
 								</td>
-                <td class="muted sm">{row.leaderboardVersion}</td>
-                <td class="muted sm">{row.course}</td>
+								<td class="muted sm">{row.leaderboardVersion}</td>
+								<td class="muted sm">{row.course}</td>
 								<td>
 									{#if row.validationStatus === 'validated'}
 										<a href={resolve(`/replay/${row.runId}`)} class="replay-link" title="Ver replay"

@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
+	import { footerLogoUrl } from '$lib/assets/visao';
 	import Container from './Container.svelte';
 
 	// @ts-expect-error __APP_VERSION__ is defined by Vite during build
@@ -11,7 +12,7 @@
 		<div class="footer__content">
 			<div class="footer__brand">
 				<a href="https://www.visaojunior.com.br/" target="_blank" rel="noopener noreferrer">
-					<img src="/assets/visao/footer-logo.webp" alt="Visão Júnior" class="footer__logo" />
+					<img src={footerLogoUrl} alt="Visão Júnior" class="footer__logo" />
 				</a>
 				<p class="footer__copy">
 					Empresa júnior de tecnologia da UFOP. Campanha gamificada de recrutamento.

@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { onDestroy, onMount } from 'svelte';
+	import { SvelteURLSearchParams } from 'svelte/reactivity';
 	import Button from '$lib/components/ui/Button.svelte';
 	import { COURSE_LABELS } from '$lib/constants';
 	import { fetchAuthSession } from '$lib/client/auth';
@@ -10,6 +11,7 @@
 	import { formatScore } from '$lib/client/format';
 	import ShareButton from '$lib/components/ui/ShareButton.svelte';
 	import { RunRejectionReason } from '$lib/types';
+	import ghostIconUrl from '../../../game/assets/sprites/animations/ghost/ghost_0.svg?url';
 
 	let {
 		data,
@@ -260,7 +262,7 @@
 			targetRank = r.arcadeRank;
 		}
 
-		const params = new URLSearchParams({ mode: targetMode });
+		const params = new SvelteURLSearchParams({ mode: targetMode });
 		if (r.validationStatus === 'validated' && targetRank && targetRank > LEADERBOARD_PER_PAGE) {
 			params.set('page', String(Math.ceil(targetRank / LEADERBOARD_PER_PAGE)));
 		}
@@ -287,12 +289,7 @@
 				<div class="ghost-bonus-label">Ghosts Capturados:</div>
 				<div class="ghost-bonus-icons">
 					{#each ghostBonusIcons() as index (index)}
-						<img
-							class="ghost-icon"
-							src="/assets/sprites/animations/ghost/ghost_0.svg"
-							alt=""
-							aria-hidden="true"
-						/>
+						<img class="ghost-icon" src={ghostIconUrl} alt="" aria-hidden="true" />
 					{/each}
 				</div>
 				<div class="ghost-bonus-score">+{formatScore(ghostBonusScore())}</div>

@@ -22,6 +22,22 @@ export type RankedEntry = BaseRun & {
 	validationStatus: 'validated';
 };
 
+export type AuthenticatedBestRunGrouping = 'account';
+
+export function buildAuthenticatedBestRunKey(
+	accountId: string,
+	_leaderboardVersion: string,
+	grouping: AuthenticatedBestRunGrouping
+): string {
+	return grouping === 'account' ? accountId : accountId;
+}
+
+export function resolveAuthenticatedBestRunGrouping(
+	_leaderboardVersion?: string
+): AuthenticatedBestRunGrouping {
+	return 'account';
+}
+
 function sortLeaderboardEntries<T extends { score: number; finishedAt: string | null }>(
 	entries: T[]
 ): T[] {
@@ -62,7 +78,8 @@ function mapPageRow(row: LeaderboardPageRow): RankedEntry {
 		identityKind: row.identity_kind,
 		validationStatus: 'validated',
 		verified,
-		institutional: verified && !!row.email_normalized && isUfopInstitutionalEmail(row.email_normalized)
+		institutional:
+			verified && !!row.email_normalized && isUfopInstitutionalEmail(row.email_normalized)
 	};
 }
 
@@ -159,7 +176,8 @@ async function getAuthenticatedBestRuns(
 			identityKind: 'authenticated' as const,
 			validationStatus: 'validated' as const,
 			verified,
-			institutional: verified && !!row.email_normalized && isUfopInstitutionalEmail(row.email_normalized)
+			institutional:
+				verified && !!row.email_normalized && isUfopInstitutionalEmail(row.email_normalized)
 		};
 	});
 }

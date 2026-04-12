@@ -2,6 +2,7 @@
 	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
+	import { logoUrl } from '$lib/assets/visao';
 	import Container from './Container.svelte';
 	import { logout } from '$lib/client/auth';
 	import { authState } from '$lib/client/auth-state.svelte';
@@ -42,7 +43,7 @@
 	<Container>
 		<div class="site-nav__inner">
 			<a href={resolve('/')} class="logo-link">
-				<img src="/assets/visao/logo.png" alt="Visão Tecnologia e Sistemas" class="logo-image" />
+				<img src={logoUrl} alt="Visão Tecnologia e Sistemas" class="logo-image" />
 				<span class="logo-text">Visão Júnior</span>
 			</a>
 

@@ -1,21 +1,22 @@
 <script lang="ts">
+	import { disputeUrl, jogueUrl, pontueUrl } from '$lib/assets/images';
 	import Container from '$lib/components/layout/Container.svelte';
 	import HeroPanel from '$lib/components/layout/HeroPanel.svelte';
 	import SectionHeading from '$lib/components/layout/SectionHeading.svelte';
 
 	const campaignSteps = [
 		{
-			icon: '/assets/images/jogue.svg',
+			icon: jogueUrl,
 			title: 'Jogue',
 			desc: 'Use as setas do teclado para mover sua nave e destrua inimigos. O jogo fica progressivamente mais difícil.'
 		},
 		{
-			icon: '/assets/images/pontue.svg',
+			icon: pontueUrl,
 			title: 'Pontue',
 			desc: 'Acumule pontos destruindo inimigos e sobrevivendo. Colete power-ups para multiplicar seu score.'
 		},
 		{
-			icon: '/assets/images/dispute.svg',
+			icon: disputeUrl,
 			title: 'Dispute',
 			desc: 'Salve seu score no leaderboard e compare com outros estudantes. Verifique seu e-mail UFOP para o leaderboard institucional.'
 		}

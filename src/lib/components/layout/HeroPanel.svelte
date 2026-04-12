@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { bgGalaxyUrl } from '$lib/assets/images';
 	import Button from '../ui/Button.svelte';
 	import Container from './Container.svelte';
 
@@ -21,7 +22,7 @@
 	];
 </script>
 
-<section class="hero">
+<section class="hero" style:--hero-bg-image={`url(${bgGalaxyUrl})`}>
 	<div class="hero__overlay"></div>
 
 	<Container width="wide">
@@ -61,7 +62,7 @@
 		background-color: var(--color-bg);
 		background-image:
 			linear-gradient(135deg, rgba(12, 17, 10, 0.84) 0%, rgba(13, 26, 6, 0.42) 100%),
-			url('/assets/images/bg-galaxy.png');
+			var(--hero-bg-image);
 		background-size: cover;
 		background-position: 90% 60%;
 	}

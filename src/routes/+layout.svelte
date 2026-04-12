@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { page } from '$app/state';
+	import { faviconUrl } from '$lib/assets/visao';
 	import { locales, localizeHref } from '$lib/paraglide/runtime';
 	import '$lib/styles.css';
 	import Header from '$lib/components/layout/Header.svelte';
@@ -7,7 +8,7 @@
 	let { children } = $props();
 </script>
 
-<svelte:head><link rel="icon" href="/assets/visao/favicon.png" type="image/png" /></svelte:head>
+<svelte:head><link rel="icon" href={faviconUrl} type="image/png" /></svelte:head>
 
 <Header current={page.url.pathname} />
 
