@@ -13,6 +13,26 @@ export default defineConfig({
 		host: '0.0.0.0',
 		allowedHosts: ['compaq.taild281b3.ts.net']
 	},
+	build: {
+		rollupOptions: {
+			output: {
+				manualChunks(id) {
+					if (!id.includes('node_modules')) return;
+					if (id.includes('/node_modules/phaser/')) return 'phaser';
+					if (id.includes('/node_modules/svelte/') || id.includes('/node_modules/@sveltejs/')) {
+						return 'svelte-vendor';
+					}
+					if (
+						id.includes('/node_modules/@inlang/') ||
+						id.includes('/node_modules/zod/') ||
+						id.includes('/node_modules/devalue/')
+					) {
+						return 'app-vendor';
+					}
+				}
+			}
+		}
+	},
 	define: {
 		__APP_VERSION__: JSON.stringify(pkg.version)
 	},
