@@ -92,7 +92,7 @@
 				<a
 					href="https://www.visaojunior.com.br/"
 					target="_blank"
-					rel="noopener noreferrer"
+					rel="noopener"
 					class="footer__link"
 				>
 					visaojunior.com.br ↗
