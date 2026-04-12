@@ -2,26 +2,25 @@
 
 ## Principio central
 
-O cliente nao e autoridade sobre score, colisao, duracao ou fim da run. Ele apenas envia input log; o servidor reexecuta a simulacao usando a mesma engine versionada.
+O cliente nao e autoridade sobre score, colisao, duracao ou fim da run. O cliente joga, grava input log e envia o resumo final; o servidor reexecuta a mesma simulacao usando a `engine_version` salva na run.
 
-## Visao geral
+## Stack e superficies
 
 ```text
 SvelteKit
-  -> UI do site, auth, leaderboard e replay
+  -> app principal, paginas, APIs, auth e leaderboard
 
-Phaser
-  -> renderiza o estado produzido pela engine
+Phaser 3
+  -> renderer do jogo e do replay
 
-Engine compartilhada
-  -> simula gameplay, replay e validacao
+Engine compartilhada em TypeScript
+  -> gameplay, replay e validacao deterministica
 
-Backend SvelteKit
-  -> start, submit, auth, leaderboard, perfil e social
+Cloudflare Workers + D1
+  -> runtime principal e persistencia
 
-Banco
-  -> D1 no deploy principal
-  -> SQLite/libsql no deploy Node
+Build standalone estatico
+  -> /game offline, sem backend
 ```
 
 ## Regra de responsabilidade
@@ -33,62 +32,235 @@ API orquestra
 Banco persiste
 ```
 
+## Fluxo real de uma run
+
+```text
+1. Cliente chama POST /api/run/start
+2. Servidor cria a run em status `started` com seed, config e versao da engine
+3. Cliente roda a engine localmente e grava apenas mudancas de input
+4. Cliente chama POST /api/run/submit
+5. Servidor salva input log, marca a run como `queued` e retorna rapido
+6. waitUntil e/ou polling chamam o processador de validacao
+7. A run passa para `processing`
+8. Servidor re-simula e compara claim x simulacao
+9. Run vira `validated` ou `rejected`
+10. Replay, ranks e leaderboard passam a usar o resultado validado
+```
+
+## Estados da run
+
+```text
+started -> queued -> processing -> validated
+                             \-> rejected
+```
+
+- `started`: run criada, ainda sem submit
+- `queued`: submit aceito, aguardando validacao
+- `processing`: validacao em andamento
+- `validated`: resultado oficial persistido
+- `rejected`: submit recusado com `validation_error`
+
+`validation_started_at` existe para permitir reprocessar jobs presos em `processing`.
+
 ## Camadas do codigo
 
 ### `src/lib/engine`
 
-- estado do mundo
-- loop deterministico
-- sessions ao vivo e de replay
-- registry por versao
+- runtime deterministico versionado
+- `EngineDefinition`, `registry.ts` e `current.ts`
+- sessoes de gameplay, replay e simulacao pura
+- multiplas versoes historicas convivendo no repo
 
-Hoje existem multiplas versoes historicas no repo e a ativa e resolvida por `current.ts` e `registry.ts`.
+Hoje novas runs usam a versao ativa definida em `src/lib/engine/current.ts`. Runs antigas continuam resolvendo a implementacao exata pelo registro.
 
 ### `src/game`
 
-- scenes do Phaser
-- sprites, HUD, menus e audio
-- sincronizacao visual com `EngineFrame`
+- cenas do Phaser
+- HUD, pause, audio, sprites e overlays
+- leitura do `EngineFrame` produzido pela engine
+
+Phaser nao calcula score nem colisao. Ele so renderiza o frame atual e dispara efeitos visuais/sonoros.
 
 ### `src/lib/server`
 
-- auth e sessoes
-- email
-- schema e acesso ao banco
-- repositorios e servicos
-- validacao de payload e antiabuse
+- auth, sessao e identidade atual
+- antiabuse e validacao de payload
+- repositorios Drizzle/D1
+- servicos de start, submit, leaderboard e validacao
+- email e camada social
 
-### `src/routes/api`
+### `src/routes` e `src/routes/api`
 
-- parse de request
-- limites e erros HTTP
-- chamada aos servicos
+- paginas da aplicacao principal
+- endpoints HTTP consumidos pela UI e pelo jogo
 
-## Engine e replay
+### `src/routes-standalone`
 
-O replay nao e video salvo. Ele e re-simulacao. Para uma run ser reproduzivel, o sistema precisa de:
+- build estatico para `/game`
+- usa `adapter-static`
+- nao depende de backend nem D1
+
+## Runtime deterministico versionado
+
+O contrato central da engine fica em `src/lib/engine/definition.ts`.
+
+Cada versao registrada expoe:
+
+- `engineVersion`
+- `leaderboardVersion`
+- `displayName`
+- `replaySupported`
+- `defaultConfig`
+- `createSession(...)`
+- `createReplaySession(...)`
+- `simulate(...)`
+
+Hoje a engine ativa para novas runs e `1.2.1`, mas o registro tambem mantem versoes antigas (`1.0.0`, `1.0.1`, `1.1.0`, `1.2.0`, `1.2.1`) para replay e validacao historica.
+
+### O que torna a simulacao reproduzivel
+
+Uma run reproduzivel depende de:
 
 - `seed`
 - `config`
 - `engine_version`
 - `inputs`
 
-## Versionamento da engine
+O cliente e o servidor executam a mesma regra de jogo. O servidor nao "corrige" o resultado do cliente com heuristica; ele re-simula do zero.
 
-Cada run salva a versao da engine usada na validacao. Isso permite:
+## Replay
 
-- manter replays antigos validos
-- evoluir balanceamento sem sobrescrever o passado
-- usar o mesmo runtime no cliente, no replay e no servidor
+Replay nao e video salvo. E re-simulacao deterministica.
 
-## Auth e identidade
+### Como funciona
 
-O modelo atual separa:
+1. `GET /api/run/:runId/replay` busca a run validada
+2. o endpoint resolve a engine pela `engine_version` salva
+3. o endpoint devolve `seed`, `config`, `engineVersion`, `inputs`, `finalTick`, `score` e metadados publicos
+4. `ReplayScene` resolve a mesma engine no cliente
+5. o cliente re-simula localmente e renderiza o resultado
+
+### Garantias
+
+- replay so existe para run `validated`
+- replay so abre se `replaySupported = true`
+- uma versao antiga pode continuar reproduzivel mesmo que nao seja mais a engine ativa
+
+## Validacao assincrona da run
+
+O projeto nao usa Cloudflare Queues nem Workers KV para a fila de validacao.
+
+A fila atual e o proprio estado da tabela `runs`, com estes mecanismos:
+
+- `POST /api/run/submit` salva input log e troca a run para `queued`
+- `platform?.ctx.waitUntil(...)` tenta iniciar o processamento em background
+- `GET /api/run/:runId/status` pode disparar novo processamento
+- `GET /api/leaderboard` e `GET /api/player/:playerId/runs` tambem podem dar um "empurrao" nas runs pendentes exibidas ao usuario
+
+### O que o processador faz
+
+`processRunValidationService(...)`:
+
+1. tenta dar claim atomico da run (`queued` ou `processing` stale)
+2. carrega inputs de `run_input_chunks`
+3. resolve a engine pela `engine_version`
+4. roda checks de sanidade do score e duracao
+5. re-simula a run
+6. compara o claim do cliente com a simulacao oficial
+7. persiste score oficial, duracao oficial, hash final e kill stats
+8. marca a run como `validated` ou `rejected`
+
+### Persistencia de inputs
+
+Os inputs ficam em `run_input_chunks`.
+
+Hoje o submit grava tudo no `chunk_index = 0`, mas o schema ja suporta multiplos chunks no futuro.
+
+### Antiabuse atual
+
+- limite de `20` starts por minuto por IP hash
+- limite de `20` submits por minuto por IP hash
+- hash do token de submit
+- comparacao deterministica do resultado final
+
+## Leaderboards e ranking
+
+### Modos competitivos
+
+- `arcade`: runs anonimas validadas + melhor run validada de cada conta autenticada
+- `ranked`: melhor run validada por conta autenticada
+- `institutional`: subconjunto autenticado com email principal verificado `@ufop.edu.br`
+
+### Regras atuais
+
+- so runs `validated` contam para ranking
+- o ranking autenticado deduplica por conta, nao por versao
+- o endpoint `/api/leaderboard` ainda aceita filtro opcional por `version` para listar recortes
+- o calculo de rank em `/api/leaderboard/me` usa a posicao atual da run/conta sem filtrar por versao
+
+### Pendencias visiveis na UI
+
+O usuario autenticado pode ver as proprias runs `queued` ou `processing` em:
+
+- leaderboard (`pendingEntries`)
+- historico em `/player/:playerId/runs`, quando o perfil e o proprio usuario
+- tela de fim de partida, que faz polling em `/api/run/:runId/status`
+
+Runs pendentes nao expoem replay nem compartilhamento.
+
+## Auth, identidade e camada social
+
+O modelo atual separa claramente:
+
+- conta autenticada (`accounts`, `account_credentials`, `account_emails`, `auth_sessions`)
+- run anonima
+- perfil publico e sistema de follow
+
+Isso permite:
+
+- jogar sem login no modo arcade
+- manter perfil, historico e ranking por conta
+- adicionar badge institucional a partir do email principal verificado
+
+## Persistencia
+
+### Banco principal
+
+O runtime principal usa `Cloudflare D1`, tanto em producao quanto no desenvolvimento local via `wrangler` proxy.
+
+### Tabelas principais
 
 - `accounts`
 - `account_credentials`
 - `account_emails`
 - `auth_sessions`
+- `known_login_devices`
+- `email_verification_tokens`
+- `password_reset_tokens`
 - `runs`
+- `run_input_chunks`
+- `account_follows`
+- `account_kill_stats`
+- `failed_login_attempts`
+- `rate_limit_attempts`
 
-Isso permite runs anonimas no `arcade` sem criar conta, ao mesmo tempo em que preserva ranking, perfil e follow para contas autenticadas.
+### Fonte de verdade do schema
+
+- `src/lib/server/db/schema.ts`
+- `drizzle/`
+
+## Rotas tecnicas mais importantes
+
+- `POST /api/run/start`
+- `POST /api/run/submit`
+- `GET /api/run/:runId/status`
+- `GET /api/run/:runId/replay`
+- `GET /api/leaderboard`
+- `GET /api/leaderboard/me`
+- `GET /api/player/:playerId/runs`
+
+## Leituras relacionadas
+
+- `docs/api.md`
+- `docs/database.md`
+- `docs/leaderboards.md`
