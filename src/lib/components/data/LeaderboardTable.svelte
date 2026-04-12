@@ -2,7 +2,6 @@
 	import { resolve } from '$app/paths';
 	import Panel from '../ui/Panel.svelte';
 	import Pagination from '../ui/Pagination.svelte';
-	import StatusChip from '../ui/StatusChip.svelte';
 	import ShareButton from '../ui/ShareButton.svelte';
 	import type { TableRow } from '$lib/types';
 	import { formatScore } from '$lib/client/format';
@@ -26,18 +25,6 @@
 	}>();
 
 	const totalPages = $derived(perPage > 0 ? Math.ceil(total / perPage) : 1);
-
-	function statusLabel(row: TableRow) {
-		if (row.validationStatus !== 'validated') return 'Validacao pendente';
-		if (row.leaderboardKind === 'anonymous') return 'Run anonima';
-		if (row.institutional) return 'Conta UFOP';
-		return 'Conta';
-	}
-
-	function statusVariant(row: TableRow) {
-		if (row.validationStatus !== 'validated') return 'pending';
-		return row.institutional ? 'verified' : 'default';
-	}
 </script>
 
 <Panel>
@@ -64,18 +51,13 @@
 									<td>
 										{#if row.playerId}
 											<a href={resolve(`/player/${row.playerId}`)} class="player-link">
-												<strong>{row.playerName}</strong>
+												<strong class="player-name--auth">{row.playerName}</strong>
 											</a>
 										{:else}
-											<strong>{row.playerName}</strong>
+											<strong class="player-name--anon">{row.playerName}</strong>
 										{/if}
 									</td>
 									<td class="muted sm">{row.course}</td>
-									<td>
-										<StatusChip variant={statusVariant(row)}>
-											{statusLabel(row)}
-										</StatusChip>
-									</td>
 									<td><strong>{formatScore(row.score)}</strong></td>
 									<td class="muted sm">{row.leaderboardVersion}</td>
 									<td class="muted sm">—</td>
@@ -97,10 +79,9 @@
 						<tr>
 							<th>#</th>
 							<th>Jogador</th>
+              <th>Pontuação</th>
+              <th>Versão</th>
 							<th>Curso</th>
-							<th>Tipo</th>
-							<th>Pontuação</th>
-							<th>Versão</th>
 							<th></th>
 							<th></th>
 						</tr>
@@ -112,17 +93,11 @@
 								<td>
 									{#if row.playerId}
 										<a href={resolve(`/player/${row.playerId}`)} class="player-link">
-											<strong>{row.playerName}</strong>
+											<strong class="player-name--auth">{row.playerName}</strong>
 										</a>
 									{:else}
-										<strong>{row.playerName}</strong>
+										<strong class="player-name--anon">{row.playerName}</strong>
 									{/if}
-								</td>
-								<td class="muted sm">{row.course}</td>
-								<td>
-									<StatusChip variant={statusVariant(row)}>
-										{statusLabel(row)}
-									</StatusChip>
 								</td>
 								<td>
 									<div class="score-cell">
@@ -132,7 +107,8 @@
 										{/if}
 									</div>
 								</td>
-								<td class="muted sm">{row.leaderboardVersion}</td>
+                <td class="muted sm">{row.leaderboardVersion}</td>
+                <td class="muted sm">{row.course}</td>
 								<td>
 									{#if row.validationStatus === 'validated'}
 										<a href={resolve(`/replay/${row.runId}`)} class="replay-link" title="Ver replay"
@@ -256,12 +232,17 @@
 		line-height: 1;
 	}
 
+	.player-name--auth {
+		color: var(--color-brand);
+	}
+	.player-name--anon {
+		color: var(--color-muted);
+	}
+
 	.player-link {
-		color: inherit;
 		text-decoration: none;
 	}
-	.player-link:hover strong {
-		color: var(--color-brand);
+	.player-link:hover .player-name--auth {
 		text-decoration: underline;
 	}
 
