@@ -74,7 +74,7 @@ export class PauseScene extends Phaser.Scene {
 
 	create() {
 		const panelCenterX = GAME_WIDTH / 2;
-		const panelCenterY = GAME_HEIGHT / 2 - uiPx(12);
+		const panelCenterY = GAME_HEIGHT / 2;
 
 		// Tudo deriva dessa âncora vertical.
 		// Se quiser subir/descer o conjunto inteiro, mexe aqui.
@@ -85,7 +85,7 @@ export class PauseScene extends Phaser.Scene {
 		const r = uiPx(44);
 
 		const bg = this.add
-			.rectangle(panelCenterX, panelCenterY, GAME_WIDTH, GAME_HEIGHT, 0x040a14, 0.55)
+			.rectangle(GAME_WIDTH / 2, GAME_HEIGHT / 2, GAME_WIDTH, GAME_HEIGHT, 0x040a14, 0.55)
 			.setDepth(40);
 
 		const circle = this.add.graphics().setAlpha(0.4).setDepth(41);
@@ -252,23 +252,33 @@ export class PauseScene extends Phaser.Scene {
 			}
 		);
 
-		const controlBtn = makeButton(btnStartY, this.getControlLabel(), () => {
-			this.sceneData.onToggleControlScheme?.();
-			this.refreshLabels();
-		});
+		const controlBtn = this.sceneData.onToggleControlScheme
+			? makeButton(btnStartY, this.getControlLabel(), () => {
+					this.sceneData.onToggleControlScheme?.();
+					this.refreshLabels();
+				})
+			: null;
 
-		const hitboxBtn = makeButton(btnStartY + btnStep, this.getHitboxLabel(), () => {
+		const hitboxBtn = makeButton(
+			btnStartY + (controlBtn ? btnStep : 0),
+			this.getHitboxLabel(),
+			() => {
 			this.sceneData.onToggleCollision?.();
 			this.refreshLabels();
-		});
+			}
+		);
 
-		const fpsBtn = makeButton(btnStartY + btnStep * 2, this.getFpsLabel(), () => {
+		const fpsBtn = makeButton(
+			btnStartY + (controlBtn ? btnStep * 2 : btnStep),
+			this.getFpsLabel(),
+			() => {
 			this.sceneData.onToggleFps?.();
 			this.refreshLabels();
-		});
+			}
+		);
 
 		const debugBtn = this.sceneData.onToggleDebugInvincible
-			? makeButton(btnStartY + btnStep * 3, this.getDebugLabel(), () => {
+			? makeButton(btnStartY + (controlBtn ? btnStep * 3 : btnStep * 2), this.getDebugLabel(), () => {
 					this.sceneData.onToggleDebugInvincible?.();
 					this.refreshLabels();
 				})
@@ -318,7 +328,7 @@ export class PauseScene extends Phaser.Scene {
 
 		this.musicSlider = musicSlider;
 		this.sfxSlider = sfxSlider;
-		this.pauseControlLabel = controlBtn.btnLabel;
+		this.pauseControlLabel = controlBtn?.btnLabel;
 		this.pauseHitboxLabel = hitboxBtn.btnLabel;
 		this.pauseFpsLabel = fpsBtn.btnLabel;
 		this.pauseDebugLabel = debugBtn?.btnLabel;
@@ -376,9 +386,7 @@ export class PauseScene extends Phaser.Scene {
 				sfxSlider.track,
 				sfxSlider.fill,
 				sfxSlider.knob,
-				controlBtn.btnBg,
-				controlBtn.btnLabel,
-				controlBtn.btnZone,
+				...(controlBtn ? [controlBtn.btnBg, controlBtn.btnLabel, controlBtn.btnZone] : []),
 				hitboxBtn.btnBg,
 				hitboxBtn.btnLabel,
 				hitboxBtn.btnZone,
