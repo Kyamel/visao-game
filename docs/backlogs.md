@@ -16,6 +16,7 @@
 
 ## Proximas evolucoes sugeridas
 
+- Validacao incremental por chunk com checkpoint autoritativo no D1
 - Compressao ou chunking real do input log no D1
 - Observabilidade da fila de validacao (tempo medio, rejeicoes, stale claims)
 - Fila externa dedicada se o volume justificar sair de `waitUntil` + D1

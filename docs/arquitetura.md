@@ -262,5 +262,6 @@ O runtime principal usa `Cloudflare D1`, tanto em producao quanto no desenvolvim
 ## Leituras relacionadas
 
 - `docs/api.md`
+- `docs/chunked-validation.md`
 - `docs/database.md`
 - `docs/leaderboards.md`
