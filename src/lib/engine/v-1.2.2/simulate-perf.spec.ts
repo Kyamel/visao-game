@@ -1,0 +1,159 @@
+/**
+ * Benchmark: custo de simular uma partida no servidor.
+ *
+ * Duas medições:
+ *
+ * 1. Custo por tick com entity accumulation (debugInvincible):
+ *    Mostra como o step() fica mais caro conforme inimigos acumulam.
+ *    Medimos em janelas fixas de tempo para não travar.
+ *
+ * 2. Custo real de simulate() com gameplay normal (jogador morre):
+ *    Usa a função exata do servidor. Extrapola para 1h.
+ */
+
+import { describe, it, expect } from 'vitest';
+import { step } from './step';
+import { createInitialWorld } from './world';
+import { EndReason } from './types';
+import { TICK_RATE } from './constants';
+import { simulate } from './core';
+import { createEngineSession } from './session';
+import type { RunContext } from './types';
+
+const CF_CPU_LIMIT_MS = 30_000;
+const ONE_HOUR_TICKS = 60 * 60 * TICK_RATE; // 216 000
+
+const BASE_CTX: RunContext = {
+	runId: 'perf-test',
+	seed: '8a91d4c2',
+	engineVersion: '1.2.1',
+	config: { tickRate: TICK_RATE, worldWidth: 940, worldHeight: 640, playerLives: 3 }
+};
+
+// ─── 1. Custo por tick em janelas de 2s (com acúmulo de entidades) ────────────
+
+describe('simulate perf — custo por tick ao longo do tempo', () => {
+	it('mede µs/tick em 5 janelas de 2 segundos cada', { timeout: 60_000 }, () => {
+		const world = createInitialWorld(BASE_CTX.seed);
+		world.debugInvincible = true;
+
+		const WINDOW_MS = 2_000;
+		const WINDOWS = 5;
+
+		console.log('\n--- custo por tick (janelas de 2s) ---');
+		console.log(
+			`${'Janela'.padEnd(8)} ${'Ticks completados'.padEnd(20)} ${'µs/tick'.padEnd(10)} ${'Equiv. gameplay em CF 30s'}`
+		);
+
+		for (let w = 0; w < WINDOWS; w++) {
+			const t0 = performance.now();
+			let ticks = 0;
+
+			while (performance.now() - t0 < WINDOW_MS) {
+				if (world.endReason !== EndReason.Running) break;
+				step(world, 0);
+				ticks++;
+			}
+
+			const elapsed = performance.now() - t0;
+			const usPerTick = (elapsed / ticks) * 1000;
+			const gameplaySecIn30sCF = (CF_CPU_LIMIT_MS / (usPerTick / 1000) / TICK_RATE).toFixed(1);
+
+			console.log(
+				`#${w + 1}`.padEnd(8) +
+					`${ticks.toLocaleString()} (tick ${world.tick.toLocaleString()})`.padEnd(20) +
+					`${usPerTick.toFixed(2)}`.padEnd(10) +
+					`~${gameplaySecIn30sCF}s`
+			);
+
+			if (world.endReason !== EndReason.Running) break;
+		}
+
+		expect(world.tick).toBeGreaterThan(0);
+	});
+});
+
+// ─── 2. simulate() com 10 minutos de gameplay (debugInvincible) ──────────────
+
+describe('simulate perf — 10 minutos de partida', () => {
+	it('mede o tempo real de simular 10 min e extrapola para 1h', { timeout: 300_000 }, () => {
+		const TEN_MIN_TICKS = 10 * 60 * TICK_RATE; // 36 000
+
+		const world = createInitialWorld(BASE_CTX.seed);
+		world.debugInvincible = true;
+
+		const t0 = performance.now();
+
+		while (world.endReason === EndReason.Running && world.tick < TEN_MIN_TICKS) {
+			step(world, 0);
+		}
+
+		const elapsedMs = performance.now() - t0;
+		const finalTick = world.tick;
+		const usPerTick = (elapsedMs / finalTick) * 1000;
+		const projectedMs1h = (usPerTick / 1000) * ONE_HOUR_TICKS;
+
+		console.log('\n--- 10 minutos de partida ---');
+		console.log(
+			`Ticks simulados   : ${finalTick.toLocaleString()} / ${TEN_MIN_TICKS.toLocaleString()}`
+		);
+		console.log(`Tempo real        : ${(elapsedMs / 1000).toFixed(2)} s`);
+		console.log(`µs/tick (média)   : ${usPerTick.toFixed(2)}`);
+		console.log(
+			`Projeção 1h (linear extrapolation): ${(projectedMs1h / 1000 / 60).toFixed(1)} min de CPU`
+		);
+		console.log(
+			`CF Workers (30s)  : ${elapsedMs > CF_CPU_LIMIT_MS ? '✗ 10min já excede' : projectedMs1h > CF_CPU_LIMIT_MS ? '✗ 1h excederia' : '✓ ok'}`
+		);
+
+		expect(finalTick).toBe(TEN_MIN_TICKS);
+	});
+});
+
+// ─── 3. simulate() real com jogador que morre naturalmente ───────────────────
+
+describe('simulate perf — função exata do servidor', () => {
+	it(
+		'mede o tempo de simulate() com gameplay real e extrapola para 1h',
+		{ timeout: 30_000 },
+		() => {
+			// Gera input log até o jogador morrer (com botões para sobreviver mais)
+			const session = createEngineSession(BASE_CTX);
+			const BUTTON_LEFT = 4;
+			const BUTTON_RIGHT = 8;
+
+			let buttons = BUTTON_LEFT;
+			while (!session.isOver()) {
+				// Alterna direções para evitar morrer muito cedo
+				if (session.getTick() % 120 === 0) {
+					buttons = buttons === BUTTON_LEFT ? BUTTON_RIGHT : BUTTON_LEFT;
+				}
+				session.step(buttons);
+			}
+
+			const naturalFinalTick = session.getTick();
+			const inputLog = session.getInputLog();
+
+			// Usa a mesma função que o servidor usa
+			const t0 = performance.now();
+			const result = simulate(BASE_CTX, inputLog, naturalFinalTick);
+			const simulateMs = performance.now() - t0;
+
+			const usPerTick = (simulateMs / naturalFinalTick) * 1000;
+			const projectedMsFor1h = (usPerTick / 1000) * ONE_HOUR_TICKS;
+
+			console.log('\n--- simulate() real ---');
+			console.log(
+				`Final tick (jogo natural) : ${naturalFinalTick.toLocaleString()} (${(naturalFinalTick / TICK_RATE).toFixed(1)}s de gameplay)`
+			);
+			console.log(`Tempo de simulate()       : ${simulateMs.toFixed(2)} ms`);
+			console.log(`Média por tick            : ${usPerTick.toFixed(2)} µs`);
+			console.log(`Projeção para 1h (linear) : ${(projectedMsFor1h / 1000).toFixed(1)} s de CPU`);
+			console.log(
+				`CF Workers Paid (30s)     : ${projectedMsFor1h > CF_CPU_LIMIT_MS ? '✗ EXCEDERIA' : '✓ ok'}`
+			);
+
+			expect(result.finalTick).toBe(naturalFinalTick);
+		}
+	);
+});

@@ -14,6 +14,7 @@ import type { EngineFrame, EngineEvent, RunContext } from '$lib/engine/types';
 import { TICK_RATE, KAMIKAZE_AIM_TICKS, KAMIKAZE_LOCK_TICKS } from '$lib/engine/constants';
 import type { StartRunResponse, GameOverData } from '../types';
 import { startRun, uploadRunChunk } from '../api/runClient';
+import { RUN_CHUNK_SECONDS } from '$lib/run-chunks';
 import { uiFont, uiPx } from '../ui';
 import { saveOfflineReplay } from '../stores/offlineReplayStore';
 import type { HudScene } from './HudScene';
@@ -40,7 +41,6 @@ const GHOST_SONAR_MIN_INTERVAL_MS = 160;
 const GHOST_SONAR_MAX_INTERVAL_MS = 900;
 const GHOST_SONAR_MIN_RATE = 0.85;
 const GHOST_SONAR_MAX_RATE = 1.45;
-const RUN_CHUNK_SECONDS = 60;
 const RUN_CHUNK_RETRY_SECONDS = 5;
 
 const clamp01 = (value: number) => Math.max(0, Math.min(1, value));

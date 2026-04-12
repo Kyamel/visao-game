@@ -134,6 +134,7 @@ export enum RunRejectionReason {
 	DuplicateChunk = 'duplicate_chunk',
 	OutOfOrderChunk = 'out_of_order_chunk',
 	ChunkGap = 'chunk_gap',
+	ChunkTooLarge = 'chunk_too_large',
 	ChunkResumeNotSupported = 'chunk_resume_not_supported',
 	MissingPrevalidatedInputs = 'missing_prevalidated_inputs',
 	InvalidChunkSimulation = 'invalid_chunk_simulation',

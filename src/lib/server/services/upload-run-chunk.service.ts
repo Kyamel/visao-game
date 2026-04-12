@@ -7,6 +7,7 @@ import type { SubmitRunChunkInput } from '../antiabuse/submit-run-chunk.schema';
 import type { RunChunkResponse } from '../dto/run.dto';
 import { RunRepository } from '../repositories/run-repository';
 import { RunRejectionReason } from '$lib/types';
+import { isRunChunkWithinTickLimit } from '$lib/run-chunks';
 
 function validateChunkInputs(
 	inputs: SubmitRunChunkInput['inputs'],
@@ -78,6 +79,13 @@ export async function uploadRunChunkService(
 		return {
 			success: false,
 			reason: RunRejectionReason.ChunkGap
+		};
+	}
+
+	if (!isRunChunkWithinTickLimit(input.fromTick, input.toTick, run.tick_rate)) {
+		return {
+			success: false,
+			reason: RunRejectionReason.ChunkTooLarge
 		};
 	}
 

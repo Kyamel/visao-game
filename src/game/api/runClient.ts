@@ -50,5 +50,18 @@ export async function uploadRunChunk(
 		})
 	});
 
-	return response.json();
+	const contentType = response.headers.get('content-type') ?? '';
+	if (contentType.includes('application/json')) {
+		const body = (await response.json()) as SubmitRunChunkResponse;
+		if (!response.ok && !body.reason) {
+			throw new Error(`Falha ao enviar chunk da run (${response.status})`);
+		}
+		return body;
+	}
+
+	if (!response.ok) {
+		throw new Error(`Falha ao enviar chunk da run (${response.status})`);
+	}
+
+	throw new Error('Resposta inesperada ao enviar chunk da run');
 }
