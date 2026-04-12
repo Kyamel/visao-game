@@ -22,6 +22,28 @@
 	const perPage = 50;
 	let latestRequestId = 0;
 
+	const VALID_MODES: LeaderboardMode[] = ['arcade', 'ranked', 'institutional'];
+
+	function readUrlParams() {
+		const params = new SvelteURLSearchParams(window.location.search);
+		const modeParam = params.get('mode') as LeaderboardMode;
+		if (modeParam && VALID_MODES.includes(modeParam)) mode = modeParam;
+		const pageParam = parseInt(params.get('page') ?? '1', 10);
+		if (pageParam > 0) page = pageParam;
+		const versionParam = params.get('version');
+		if (versionParam) version = versionParam;
+		const courseParam = params.get('course');
+		if (courseParam) course = courseParam;
+	}
+
+	function syncUrl() {
+		const params = new SvelteURLSearchParams({ mode });
+		if (page > 1) params.set('page', String(page));
+		if (version) params.set('version', version);
+		if (course) params.set('course', course);
+		history.replaceState({}, '', '?' + params.toString());
+	}
+
 	async function load() {
 		const requestId = ++latestRequestId;
 		loading = true;
@@ -97,27 +119,33 @@
 	function setMode(nextMode: LeaderboardMode) {
 		mode = nextMode;
 		page = 1;
+		if (nextMode !== 'institutional') course = '';
+		syncUrl();
 		void load();
 	}
 
 	function handlePageChange(nextPage: number) {
 		page = nextPage;
+		syncUrl();
 		void load();
 	}
 
 	function handleVersionChange(nextVersion: string) {
 		version = nextVersion;
 		page = 1;
+		syncUrl();
 		void load();
 	}
 
 	function handleCourseChange(nextCourse: string) {
 		course = nextCourse;
 		page = 1;
+		syncUrl();
 		void load();
 	}
 
 	onMount(() => {
+		readUrlParams();
 		void load();
 	});
 </script>
@@ -195,7 +223,7 @@
 					? version
 						? `Placares autenticadas (${version})`
 						: 'Placares autenticadas'
-					: `${version ? `Placares UFOP verificadas (${version})` : 'Placares UFOP verificadas'}${course ? ` • ${COURSE_LABELS[course as keyof typeof COURSE_LABELS] ?? course}` : ''}`}
+					: `${version ? `Placares UFOP verificadas (${version})` : 'Placares UFOP verificadas'}${course ? ` - ${COURSE_LABELS[course as keyof typeof COURSE_LABELS] ?? course}` : ''}`}
 		/>
 	{/if}
 </PageSection>

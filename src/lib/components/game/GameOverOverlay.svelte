@@ -237,6 +237,35 @@
 				? `${playerName.trim()} fez ${formatScore(data.score)} pts no Visão Game Challenge!`
 				: `Fiz ${formatScore(data.score)} pts no Visão Game Challenge!`
 	);
+
+	const LEADERBOARD_PER_PAGE = 50;
+
+	let leaderboardHref = $derived.by(() => {
+		const r = submitResult;
+		if (!r) return '/leaderboard';
+
+		let targetMode: string;
+		let targetRank: number | null;
+
+		if (r.leaderboardKind === 'authenticated') {
+			if (r.institutionalRank) {
+				targetMode = 'institutional';
+				targetRank = r.institutionalRank;
+			} else {
+				targetMode = 'ranked';
+				targetRank = r.rankedRank;
+			}
+		} else {
+			targetMode = 'arcade';
+			targetRank = r.arcadeRank;
+		}
+
+		const params = new URLSearchParams({ mode: targetMode });
+		if (r.validationStatus === 'validated' && targetRank && targetRank > LEADERBOARD_PER_PAGE) {
+			params.set('page', String(Math.ceil(targetRank / LEADERBOARD_PER_PAGE)));
+		}
+		return '/leaderboard?' + params;
+	});
 </script>
 
 <div class="overlay">
@@ -394,7 +423,7 @@
 				{/if}
 
 				<div class="actions">
-					<Button href="/leaderboard" size="xl">Ver leaderboard</Button>
+					<Button href={leaderboardHref} size="xl">Ver leaderboard</Button>
 					{#if submitResult.playerId}
 						<Button href="/me" variant="secondary">Minha conta</Button>
 					{/if}
