@@ -7,6 +7,7 @@ import { readFileSync } from 'fs';
 import { resolve } from 'path';
 
 const pkg = JSON.parse(readFileSync(resolve('./package.json'), 'utf-8'));
+const isStandaloneBuild = process.env.STANDALONE_BUILD === '1';
 
 export default defineConfig({
 	server: {
@@ -23,9 +24,10 @@ export default defineConfig({
 						return 'svelte-vendor';
 					}
 					if (
-						id.includes('/node_modules/@inlang/') ||
-						id.includes('/node_modules/zod/') ||
-						id.includes('/node_modules/devalue/')
+						!isStandaloneBuild &&
+						(id.includes('/node_modules/@inlang/') ||
+							id.includes('/node_modules/zod/') ||
+							id.includes('/node_modules/devalue/'))
 					) {
 						return 'app-vendor';
 					}

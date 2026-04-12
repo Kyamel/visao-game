@@ -19,7 +19,6 @@ const config = {
 			: adapterCloudflare(),
 		prerender: isStandalone
 			? {
-					entries: ['/game'],
 					crawl: false
 				}
 			: undefined,
