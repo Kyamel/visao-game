@@ -1,6 +1,7 @@
 import { error, json } from '@sveltejs/kit';
 import { RunRepository } from '$lib/server/repositories/run-repository';
 import { processRunValidationService } from '$lib/server/services/process-run-validation.service';
+import { RunRejectionReason } from '$lib/types';
 import {
 	buildPendingSubmitResponse,
 	buildValidatedSubmitResponse
@@ -28,7 +29,7 @@ export async function GET({ params, locals, platform }) {
 		{
 			success: false,
 			validated: false,
-			reason: run.validation_error ?? 'run_rejected'
+			reason: run.validation_error ?? RunRejectionReason.RunRejected
 		},
 		{ status: 409 }
 	);

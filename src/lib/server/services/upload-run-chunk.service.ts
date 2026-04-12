@@ -6,17 +6,18 @@ import { hashToken } from '../antiabuse/fingerprint';
 import type { SubmitRunChunkInput } from '../antiabuse/submit-run-chunk.schema';
 import type { RunChunkResponse } from '../dto/run.dto';
 import { RunRepository } from '../repositories/run-repository';
+import { RunRejectionReason } from '$lib/types';
 
 function validateChunkInputs(
 	inputs: SubmitRunChunkInput['inputs'],
 	fromTick: number,
 	toTick: number
-): string | null {
+): RunRejectionReason | null {
 	let prevTick = fromTick - 1;
 	for (const frame of inputs) {
-		if (frame.tick < fromTick) return 'input_before_chunk_start';
-		if (frame.tick > toTick) return 'input_after_chunk_end';
-		if (frame.tick <= prevTick) return 'non_monotonic_ticks';
+		if (frame.tick < fromTick) return RunRejectionReason.InputBeforeChunkStart;
+		if (frame.tick > toTick) return RunRejectionReason.InputAfterChunkEnd;
+		if (frame.tick <= prevTick) return RunRejectionReason.NonMonotonicTicks;
 		prevTick = frame.tick;
 	}
 
@@ -42,7 +43,7 @@ export async function uploadRunChunkService(
 	if (run.status === 'rejected') {
 		return {
 			success: false,
-			reason: run.validation_error ?? 'run_rejected'
+			reason: run.validation_error ?? RunRejectionReason.RunRejected
 		};
 	}
 
@@ -65,7 +66,10 @@ export async function uploadRunChunkService(
 	if (input.chunkIndex !== expectedChunkIndex) {
 		return {
 			success: false,
-			reason: input.chunkIndex < expectedChunkIndex ? 'duplicate_chunk' : 'out_of_order_chunk'
+			reason:
+				input.chunkIndex < expectedChunkIndex
+					? RunRejectionReason.DuplicateChunk
+					: RunRejectionReason.OutOfOrderChunk
 		};
 	}
 
@@ -73,7 +77,7 @@ export async function uploadRunChunkService(
 	if (input.fromTick !== expectedFromTick) {
 		return {
 			success: false,
-			reason: 'chunk_gap'
+			reason: RunRejectionReason.ChunkGap
 		};
 	}
 
@@ -89,7 +93,7 @@ export async function uploadRunChunkService(
 	if (!engine?.simulateChunk) {
 		return {
 			success: false,
-			reason: 'chunk_resume_not_supported'
+			reason: RunRejectionReason.ChunkResumeNotSupported
 		};
 	}
 
@@ -110,26 +114,26 @@ export async function uploadRunChunkService(
 	);
 
 	if (result.reason === EndReason.Invalid) {
-		await RunRepository.markRejected(db, runId, 'invalid_chunk_simulation');
+		await RunRepository.markRejected(db, runId, RunRejectionReason.InvalidChunkSimulation);
 		return {
 			success: false,
-			reason: 'invalid_chunk_simulation'
+			reason: RunRejectionReason.InvalidChunkSimulation
 		};
 	}
 
 	if (result.finalTick !== input.toTick) {
-		await RunRepository.markRejected(db, runId, 'chunk_final_tick_mismatch');
+		await RunRepository.markRejected(db, runId, RunRejectionReason.ChunkFinalTickMismatch);
 		return {
 			success: false,
-			reason: 'chunk_final_tick_mismatch'
+			reason: RunRejectionReason.ChunkFinalTickMismatch
 		};
 	}
 
 	if (result.reason !== EndReason.Running) {
-		await RunRepository.markRejected(db, runId, 'run_ended_before_final_submit');
+		await RunRepository.markRejected(db, runId, RunRejectionReason.RunEndedBeforeFinalSubmit);
 		return {
 			success: false,
-			reason: 'run_ended_before_final_submit'
+			reason: RunRejectionReason.RunEndedBeforeFinalSubmit
 		};
 	}
 

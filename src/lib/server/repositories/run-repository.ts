@@ -3,6 +3,7 @@ import { runs, runInputChunks, runValidationCheckpoints } from '$lib/server/db/s
 import type { InferSelectModel } from 'drizzle-orm';
 import { and, asc, desc, eq, gt, gte, inArray, isNotNull, isNull, lt, or, sql } from 'drizzle-orm';
 import type { InputFrame } from '$lib/engine/types';
+import { RunRejectionReason } from '$lib/types';
 
 export type Run = InferSelectModel<typeof runs>;
 export type RunValidationCheckpoint = InferSelectModel<typeof runValidationCheckpoints>;
@@ -441,7 +442,7 @@ export const RunRepository = {
 			.update(runs)
 			.set({
 				status: 'rejected',
-				validation_error: 'abandoned',
+				validation_error: RunRejectionReason.Abandoned,
 				finished_at: new Date().toISOString()
 			})
 			.where(

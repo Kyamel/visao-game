@@ -9,6 +9,7 @@
 	import type { AuthPlayer } from '$lib/types';
 	import { formatScore } from '$lib/client/format';
 	import ShareButton from '$lib/components/ui/ShareButton.svelte';
+	import { RunRejectionReason } from '$lib/types';
 
 	let {
 		data,
@@ -96,30 +97,30 @@
 
 	function rejectReasonLabel(reason: string | undefined): string {
 		switch (reason) {
-			case 'abandoned':
+			case RunRejectionReason.Abandoned:
 				return 'Partida expirou por inatividade.';
-			case 'run_expired':
+			case RunRejectionReason.RunExpired:
 				return 'Partida expirou (iniciada há mais de 2 horas).';
-			case 'duration_too_long':
+			case RunRejectionReason.DurationTooLong:
 				return 'Duração da partida acima do limite.';
-			case 'invalid_chunk_simulation':
+			case RunRejectionReason.InvalidChunkSimulation:
 				return 'Simulação de inputs inválida.';
-			case 'chunk_final_tick_mismatch':
+			case RunRejectionReason.ChunkFinalTickMismatch:
 				return 'Inconsistência nos dados da partida.';
-			case 'run_ended_before_final_submit':
+			case RunRejectionReason.RunEndedBeforeFinalSubmit:
 				return 'Partida terminou antes do envio final.';
-			case 'unsupported_engine_version':
+			case RunRejectionReason.UnsupportedEngineVersion:
 				return 'Versão do jogo não suportada.';
-			case 'missing_prevalidated_inputs':
+			case RunRejectionReason.MissingPrevalidatedInputs:
 				return 'Inputs incompletos para validação.';
-			case 'run_finalize_failed':
+			case RunRejectionReason.RunFinalizeFailed:
 				return 'Falha ao finalizar a partida no servidor.';
-			case 'no_inputs':
+			case RunRejectionReason.NoInputs:
 				return 'Nenhum input registrado na partida.';
-			case 'run_rejected':
+			case RunRejectionReason.RunRejected:
 				return 'Partida rejeitada pelo servidor.';
 			default:
-				return reason ? `Score não aceito: ${reason}` : 'Score não aceito pelo servidor.';
+				return 'Score não aceito pelo servidor.';
 		}
 	}
 
@@ -328,7 +329,7 @@
 					<Button size="xl" onclick={() => void handleSubmit()} disabled={isSaving || authLoading}>
 						{isSaving ? 'Salvando score...' : 'Salvar score'}
 					</Button>
-				{:else}
+				{:else if !saveError}
 					<p class="meta-copy autosave-status">
 						{isSaving
 							? 'Salvando score automaticamente...'

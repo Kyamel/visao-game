@@ -107,3 +107,43 @@ export interface TableRow {
 	validationStatus: RunValidationStatus;
 	isPlaying: boolean;
 }
+
+export enum RunRejectionReason {
+	// Lifecycle
+	Abandoned = 'abandoned',
+	RunRejected = 'run_rejected',
+	RunFinalizeFailed = 'run_finalize_failed',
+
+	// Score sanity
+	DurationTooLong = 'duration_too_long',
+	RunExpired = 'run_expired',
+
+	// Engine
+	UnsupportedEngineVersion = 'unsupported_engine_version',
+
+	// Input validation (full run)
+	NoInputs = 'no_inputs',
+	InvalidFinalTick = 'invalid_final_tick',
+	NegativeTick = 'negative_tick',
+	InputAfterFinalTick = 'input_after_final_tick',
+	NonMonotonicTicks = 'non_monotonic_ticks',
+
+	// Input validation (chunks)
+	InputBeforeChunkStart = 'input_before_chunk_start',
+	InputAfterChunkEnd = 'input_after_chunk_end',
+	DuplicateChunk = 'duplicate_chunk',
+	OutOfOrderChunk = 'out_of_order_chunk',
+	ChunkGap = 'chunk_gap',
+	ChunkResumeNotSupported = 'chunk_resume_not_supported',
+	MissingPrevalidatedInputs = 'missing_prevalidated_inputs',
+	InvalidChunkSimulation = 'invalid_chunk_simulation',
+	ChunkFinalTickMismatch = 'chunk_final_tick_mismatch',
+	RunEndedBeforeFinalSubmit = 'run_ended_before_final_submit',
+
+	// Claim vs simulation
+	SimulationNotTerminal = 'simulation_not_terminal',
+	FinalTickMismatch = 'final_tick_mismatch',
+	ScoreMismatch = 'score_mismatch',
+	ReasonMismatch = 'reason_mismatch',
+	DurationMismatch = 'duration_mismatch',
+}

@@ -13,6 +13,7 @@ import { EndReason } from '$lib/engine/types';
 import type { InputFrame, KillStats, RunContext, SimulationReason } from '$lib/engine/types';
 import type { EngineDefinition } from '$lib/engine/registry';
 import type { RunValidationCheckpoint } from '../repositories/run-repository';
+import { RunRejectionReason } from '$lib/types';
 
 export type ChunkSubmitResult = {
 	finalTick: number;
@@ -28,7 +29,7 @@ export type ChunkSubmitResult = {
 
 export type ChunkSubmitOutcome =
 	| { valid: true; result: ChunkSubmitResult }
-	| { valid: false; reason: string };
+	| { valid: false; reason: RunRejectionReason };
 
 /**
  * Validates and simulates the final submission of a run.
@@ -49,11 +50,11 @@ export function validateChunkSubmit(
 	finalTick: number
 ): ChunkSubmitOutcome {
 	if (inputs.length === 0) {
-		return { valid: false, reason: 'no_inputs' };
+		return { valid: false, reason: RunRejectionReason.NoInputs };
 	}
 
 	if (storedInputCount > inputs.length) {
-		return { valid: false, reason: 'missing_prevalidated_inputs' };
+		return { valid: false, reason: RunRejectionReason.MissingPrevalidatedInputs };
 	}
 
 	const tailInputs = inputs.slice(storedInputCount);
@@ -62,7 +63,7 @@ export function validateChunkSubmit(
 
 	if (latestCheckpoint != null) {
 		if (!engine.simulateChunk) {
-			return { valid: false, reason: 'chunk_resume_not_supported' };
+			return { valid: false, reason: RunRejectionReason.ChunkResumeNotSupported };
 		}
 
 		const checkpoint = JSON.parse(latestCheckpoint.world_snapshot_json) as unknown;

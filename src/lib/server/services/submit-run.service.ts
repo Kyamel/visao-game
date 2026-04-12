@@ -5,6 +5,7 @@ import { hashIp, hashToken } from '../antiabuse/fingerprint';
 import { validateChunkSubmit } from '../antiabuse/run-chunk-validator';
 import { compareClaimToSimulation } from '../antiabuse/run-validator';
 import { checkScoreSanity } from '../antiabuse/score-rules';
+import { RunRejectionReason } from '$lib/types';
 import { logRunValidation, summarizeInputs } from '../debug/run-validation-log';
 import { RunRepository } from '../repositories/run-repository';
 import type { SubmitRunInput } from '../antiabuse/submit-run.schema';
@@ -93,7 +94,7 @@ export async function submitRunService(
 		return {
 			success: false,
 			validated: false,
-			reason: run.validation_error ?? 'run_rejected'
+			reason: run.validation_error ?? RunRejectionReason.RunRejected
 		};
 	}
 
@@ -114,11 +115,11 @@ export async function submitRunService(
 
 	const engine = resolveEngineDefinition(run.engine_version);
 	if (!engine) {
-		await RunRepository.markRejected(db, runId, 'unsupported_engine_version');
+		await RunRepository.markRejected(db, runId, RunRejectionReason.UnsupportedEngineVersion);
 		return {
 			success: false,
 			validated: false,
-			reason: 'unsupported_engine_version'
+			reason: RunRejectionReason.UnsupportedEngineVersion
 		};
 	}
 
@@ -214,7 +215,7 @@ export async function submitRunService(
 		return {
 			success: false,
 			validated: false,
-			reason: 'run_finalize_failed'
+			reason: RunRejectionReason.RunFinalizeFailed
 		};
 	}
 
