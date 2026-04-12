@@ -177,10 +177,7 @@ export function readPersistedStringSync(key: string, fallback: string): string {
 	return readLocalValue(key) ?? fallback;
 }
 
-export async function readPersistedStringAsync(
-	key: string,
-	fallback: string
-): Promise<string> {
+export async function readPersistedStringAsync(key: string, fallback: string): Promise<string> {
 	const local = readLocalValue(key);
 	if (local !== null) return local;
 	try {

@@ -104,10 +104,19 @@ export class AreaControlScene extends Phaser.Scene {
 
 		type Zone = { bits: number; pts: [number, number][] };
 		const zones: Zone[] = [
-			{ bits: InputBits.Left,  pts: [deadZoneEdgeLeft as [number, number], [left, top], [left, bot]] },
-			{ bits: InputBits.Right, pts: [deadZoneEdgeRight as [number, number], [right, top], [right, bot]] },
-			{ bits: InputBits.Up,    pts: [deadZoneEdgeUp as [number, number], [left, top], [right, top]] },
-			{ bits: InputBits.Down,  pts: [deadZoneEdgeDown as [number, number], [left, bot], [right, bot]] }
+			{
+				bits: InputBits.Left,
+				pts: [deadZoneEdgeLeft as [number, number], [left, top], [left, bot]]
+			},
+			{
+				bits: InputBits.Right,
+				pts: [deadZoneEdgeRight as [number, number], [right, top], [right, bot]]
+			},
+			{ bits: InputBits.Up, pts: [deadZoneEdgeUp as [number, number], [left, top], [right, top]] },
+			{
+				bits: InputBits.Down,
+				pts: [deadZoneEdgeDown as [number, number], [left, bot], [right, bot]]
+			}
 		];
 
 		for (const z of zones) {
@@ -136,10 +145,42 @@ export class AreaControlScene extends Phaser.Scene {
 		const arrowColor = (bits: number) => (activeBits & bits ? 0xb8de6b : 0xffffff);
 		const arrowAlpha = (bits: number) => (activeBits & bits ? 0.7 : 0.18);
 
-		this.drawArrow(g, cx - GAME_WIDTH * 0.28, cy, 'left',  s, arrowColor(InputBits.Left),  arrowAlpha(InputBits.Left));
-		this.drawArrow(g, cx + GAME_WIDTH * 0.28, cy, 'right', s, arrowColor(InputBits.Right), arrowAlpha(InputBits.Right));
-		this.drawArrow(g, cx, top + (cy - top) * 0.5, 'up',   s, arrowColor(InputBits.Up),    arrowAlpha(InputBits.Up));
-		this.drawArrow(g, cx, cy + (bot - cy) * 0.5,  'down', s, arrowColor(InputBits.Down),  arrowAlpha(InputBits.Down));
+		this.drawArrow(
+			g,
+			cx - GAME_WIDTH * 0.28,
+			cy,
+			'left',
+			s,
+			arrowColor(InputBits.Left),
+			arrowAlpha(InputBits.Left)
+		);
+		this.drawArrow(
+			g,
+			cx + GAME_WIDTH * 0.28,
+			cy,
+			'right',
+			s,
+			arrowColor(InputBits.Right),
+			arrowAlpha(InputBits.Right)
+		);
+		this.drawArrow(
+			g,
+			cx,
+			top + (cy - top) * 0.5,
+			'up',
+			s,
+			arrowColor(InputBits.Up),
+			arrowAlpha(InputBits.Up)
+		);
+		this.drawArrow(
+			g,
+			cx,
+			cy + (bot - cy) * 0.5,
+			'down',
+			s,
+			arrowColor(InputBits.Down),
+			arrowAlpha(InputBits.Down)
+		);
 	}
 
 	private drawArrow(
@@ -194,7 +235,7 @@ export class AreaControlScene extends Phaser.Scene {
 		if (!this.activePointers.has(pointer.id)) return;
 		const x = pointer.worldX;
 		const y = pointer.worldY;
-		const bits = (y < BOTTOM_Y || isInDeadZone(x, y)) ? 0 : directionFromPoint(x, y);
+		const bits = y < BOTTOM_Y || isInDeadZone(x, y) ? 0 : directionFromPoint(x, y);
 		this.activePointers.set(pointer.id, bits);
 		this.drawZones(this.getInputBits());
 	}

@@ -50,6 +50,9 @@ export class GameScene extends Phaser.Scene {
 	// Engine - fonte de verdade do jogo
 	private session: EngineSession | null = null;
 
+	// Flag de destruição para blindar contra corrida de ciclo de vida
+	private destroyed = false;
+
 	// Estado da cena
 	private isWaitingForRun = true;
 	private isGameOver = false;
@@ -121,30 +124,32 @@ export class GameScene extends Phaser.Scene {
 			this.togglePause();
 		}
 	};
-  private onWasdKeyDown = (event: KeyboardEvent) => {
-    if (this.isEditableTarget(event.target)) return;
-    if (this.isWaitingForRun || this.isGameOver) return;
+	private onWasdKeyDown = (event: KeyboardEvent) => {
+		if (this.destroyed) return;
+		if (this.isEditableTarget(event.target)) return;
+		if (this.isWaitingForRun || this.isGameOver) return;
 
-    switch (event.code) {
-      case 'KeyA':
-        this.wasdState.left = true;
-        event.preventDefault();
-        break;
-      case 'KeyD':
-        this.wasdState.right = true;
-        event.preventDefault();
-        break;
-      case 'KeyW':
-        this.wasdState.up = true;
-        event.preventDefault();
-        break;
-      case 'KeyS':
-        this.wasdState.down = true;
-        event.preventDefault();
-        break;
-    }
-  };
+		switch (event.code) {
+			case 'KeyA':
+				this.wasdState.left = true;
+				event.preventDefault();
+				break;
+			case 'KeyD':
+				this.wasdState.right = true;
+				event.preventDefault();
+				break;
+			case 'KeyW':
+				this.wasdState.up = true;
+				event.preventDefault();
+				break;
+			case 'KeyS':
+				this.wasdState.down = true;
+				event.preventDefault();
+				break;
+		}
+	};
 	private onWasdKeyUp = (event: KeyboardEvent) => {
+		if (this.destroyed) return;
 		if (this.isEditableTarget(event.target)) return;
 
 		switch (event.code) {
@@ -172,6 +177,7 @@ export class GameScene extends Phaser.Scene {
 	}
 
 	create() {
+		this.destroyed = false;
 		this.isWaitingForRun = true;
 		this.isGameOver = false;
 		this.isPaused = false;
@@ -228,9 +234,8 @@ export class GameScene extends Phaser.Scene {
 			onPauseToggle: () => this.togglePause()
 		});
 		this.hudScene = this.scene.get('hud') as HudScene;
-		this.controlScheme = readPersistedStringSync(LS_CONTROL_SCHEME_KEY, 'joystick') === 'areas'
-			? 'areas'
-			: 'joystick';
+		this.controlScheme =
+			readPersistedStringSync(LS_CONTROL_SCHEME_KEY, 'joystick') === 'areas' ? 'areas' : 'joystick';
 		this.launchControlScene();
 		this.scene.sendToBack('world');
 		this.scene.bringToTop('hud');
@@ -262,6 +267,7 @@ export class GameScene extends Phaser.Scene {
 		window.addEventListener('keydown', this.onWasdKeyDown, { capture: true });
 		window.addEventListener('keyup', this.onWasdKeyUp, { capture: true });
 		this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+			this.destroyed = true;
 			document.removeEventListener('visibilitychange', this.onVisibilityChange);
 			window.removeEventListener('keydown', this.onWasdKeyDown, { capture: true });
 			window.removeEventListener('keyup', this.onWasdKeyUp, { capture: true });
