@@ -413,9 +413,10 @@ export class GameScene extends Phaser.Scene {
 				getRunExpiryInfo: () => {
 					if (!this.runMeta || this.registry.get('__offline') === true) return null;
 					const STALE_MS = 10 * 60 * 1000;
-					const base = this.lastChunkSentWallTime > 0
-						? this.lastChunkSentWallTime
-						: new Date(this.runMeta.startedAt).getTime();
+					const base =
+						this.lastChunkSentWallTime > 0
+							? this.lastChunkSentWallTime
+							: new Date(this.runMeta.startedAt).getTime();
 					return { expiresAt: base + STALE_MS };
 				},
 				getFlags: () => ({

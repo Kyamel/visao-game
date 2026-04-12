@@ -96,17 +96,28 @@
 
 	function rejectReasonLabel(reason: string | undefined): string {
 		switch (reason) {
-			case 'abandoned': return 'Partida expirou por inatividade.';
-			case 'run_expired': return 'Partida expirou (iniciada há mais de 2 horas).';
-			case 'duration_too_long': return 'Duração da partida acima do limite.';
-			case 'invalid_chunk_simulation': return 'Simulação de inputs inválida.';
-			case 'chunk_final_tick_mismatch': return 'Inconsistência nos dados da partida.';
-			case 'run_ended_before_final_submit': return 'Partida terminou antes do envio final.';
-			case 'unsupported_engine_version': return 'Versão do jogo não suportada.';
-			case 'missing_prevalidated_inputs': return 'Inputs incompletos para validação.';
-			case 'run_finalize_failed': return 'Falha ao finalizar a partida no servidor.';
-			case 'run_rejected': return 'Partida rejeitada pelo servidor.';
-			default: return reason ? `Score não aceito: ${reason}` : 'Score não aceito pelo servidor.';
+			case 'abandoned':
+				return 'Partida expirou por inatividade.';
+			case 'run_expired':
+				return 'Partida expirou (iniciada há mais de 2 horas).';
+			case 'duration_too_long':
+				return 'Duração da partida acima do limite.';
+			case 'invalid_chunk_simulation':
+				return 'Simulação de inputs inválida.';
+			case 'chunk_final_tick_mismatch':
+				return 'Inconsistência nos dados da partida.';
+			case 'run_ended_before_final_submit':
+				return 'Partida terminou antes do envio final.';
+			case 'unsupported_engine_version':
+				return 'Versão do jogo não suportada.';
+			case 'missing_prevalidated_inputs':
+				return 'Inputs incompletos para validação.';
+			case 'run_finalize_failed':
+				return 'Falha ao finalizar a partida no servidor.';
+			case 'run_rejected':
+				return 'Partida rejeitada pelo servidor.';
+			default:
+				return reason ? `Score não aceito: ${reason}` : 'Score não aceito pelo servidor.';
 		}
 	}
 
