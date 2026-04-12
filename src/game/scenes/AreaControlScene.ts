@@ -26,10 +26,17 @@ function isInDeadZone(x: number, y: number): boolean {
 function directionFromPoint(x: number, y: number): number {
 	const dx = x - CX;
 	const dy = y - CY;
-	if (Math.abs(dx) >= Math.abs(dy)) {
-		return dx >= 0 ? InputBits.Right : InputBits.Left;
-	}
-	return dy >= 0 ? InputBits.Down : InputBits.Up;
+
+	const threshold = DEAD_ZONE_RADIUS * 0.35;
+	let bits = 0;
+
+	if (dx <= -threshold) bits |= InputBits.Left;
+	else if (dx >= threshold) bits |= InputBits.Right;
+
+	if (dy <= -threshold) bits |= InputBits.Up;
+	else if (dy >= threshold) bits |= InputBits.Down;
+
+	return bits;
 }
 
 export class AreaControlScene extends Phaser.Scene {
