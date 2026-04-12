@@ -113,6 +113,10 @@ export function snapshotWorld(world: WorldState): WorldState {
 	};
 }
 
+export function restoreWorld(snapshot: WorldState): WorldState {
+	return snapshotWorld(snapshot);
+}
+
 /** Informações mínimas do mundo necessárias para Phaser descrever o estado */
 export function worldBounds() {
 	return { width: WORLD_W, height: WORLD_H };

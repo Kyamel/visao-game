@@ -218,6 +218,16 @@ export type KillStats = {
 	kamikazeBossKills: number;
 };
 
+export type ChunkSimulationResult = {
+	finalTick: number;
+	score: number;
+	reason: EndReason.Running | SimulationReason;
+	hash: string;
+	checkpoint: unknown;
+	/** Presente apenas em engines >= 1.2.0. */
+	killStats?: KillStats;
+};
+
 export type SimulationResult = {
 	finalTick: number;
 	score: number;

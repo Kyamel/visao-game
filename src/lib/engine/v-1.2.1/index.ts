@@ -1,7 +1,8 @@
 import { PLAYER_LIVES, TICK_RATE, WORLD_H, WORLD_W } from './constants';
-import { simulate } from './core';
+import { simulate, simulateChunk } from './core';
 import { createReplaySession } from './replay';
-import { createEngineSession } from './session';
+import { createEngineSession, createEngineSessionFromCheckpoint } from './session';
+import type { InputFrame, RunContext, WorldState } from './types';
 import type { EngineDefinition } from '../definition';
 import type { EngineConfig } from '../types';
 
@@ -14,6 +15,20 @@ const defaultConfig = {
 	playerLives: PLAYER_LIVES
 } satisfies EngineConfig;
 
+function createSessionFromCheckpointCompat(ctx: RunContext, checkpoint: unknown) {
+	return createEngineSessionFromCheckpoint(ctx, checkpoint as WorldState);
+}
+
+function simulateChunkCompat(
+	ctx: RunContext,
+	checkpoint: unknown | null,
+	inputs: InputFrame[],
+	toTick: number,
+	initialButtons?: number
+) {
+	return simulateChunk(ctx, checkpoint as WorldState | null, inputs, toTick, initialButtons);
+}
+
 export const engineV1_2_1Definition: EngineDefinition = {
 	engineVersion: ENGINE_VERSION,
 	leaderboardVersion: ENGINE_VERSION,
@@ -21,6 +36,8 @@ export const engineV1_2_1Definition: EngineDefinition = {
 	replaySupported: true,
 	defaultConfig,
 	createSession: createEngineSession,
+	createSessionFromCheckpoint: createSessionFromCheckpointCompat,
 	createReplaySession,
-	simulate
+	simulate,
+	simulateChunk: simulateChunkCompat
 };

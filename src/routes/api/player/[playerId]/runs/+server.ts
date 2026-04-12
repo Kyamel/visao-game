@@ -1,4 +1,4 @@
-import { json, error } from '@sveltejs/kit';
+import { json } from '@sveltejs/kit';
 import { z } from 'zod';
 import { RunRepository } from '$lib/server/repositories/run-repository';
 import type { PaginatedRuns } from '$lib/server/dto/ranking.dto';

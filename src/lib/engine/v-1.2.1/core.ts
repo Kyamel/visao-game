@@ -9,9 +9,15 @@
  */
 
 import { step } from './step';
-import { createInitialWorld } from './world';
+import { createInitialWorld, restoreWorld, snapshotWorld } from './world';
 import { EndReason } from './types';
-import type { RunContext, InputFrame, SimulationResult, WorldState } from './types';
+import type {
+	ChunkSimulationResult,
+	RunContext,
+	InputFrame,
+	SimulationResult,
+	WorldState
+} from './types';
 
 /**
  * Simula a partida completa de forma determinística.
@@ -20,16 +26,32 @@ import type { RunContext, InputFrame, SimulationResult, WorldState } from './typ
  * @param inputs    - log de inputs (apenas frames com mudança, ordenados por tick)
  * @param finalTick - tick em que o cliente reportou o fim da partida
  */
-export function simulate(
+export function simulateChunk(
 	ctx: RunContext,
+	checkpoint: WorldState | null,
 	inputs: InputFrame[],
-	finalTick: number
-): SimulationResult {
-	const world = createInitialWorld(ctx.seed);
-	let buttons = 0;
+	toTick: number,
+	initialButtons = 0
+): ChunkSimulationResult {
+	const world = checkpoint ? restoreWorld(checkpoint) : createInitialWorld(ctx.seed);
+	let buttons = initialButtons;
 	let inputIdx = 0;
 
-	while (world.endReason === EndReason.Running && world.tick < finalTick) {
+	if (toTick < world.tick) {
+		return {
+			finalTick: world.tick,
+			score: Math.floor(world.score),
+			reason: EndReason.Invalid,
+			hash: computeStateHash(world),
+			checkpoint: snapshotWorld(world),
+			killStats: {
+				playerKills: { ...world.playerKills },
+				kamikazeBossKills: world.kamikazeBossKills
+			}
+		};
+	}
+
+	while (world.endReason === EndReason.Running && world.tick < toTick) {
 		// Aplica mudanças de input para o tick atual
 		while (inputIdx < inputs.length && inputs[inputIdx].tick <= world.tick) {
 			buttons = inputs[inputIdx].buttons;
@@ -42,12 +64,28 @@ export function simulate(
 	return {
 		finalTick: world.tick,
 		score: Math.floor(world.score),
-		reason: world.endReason === EndReason.Running ? EndReason.Finished : world.endReason,
+		reason: world.endReason,
 		hash: computeStateHash(world),
+		checkpoint: snapshotWorld(world),
 		killStats: {
 			playerKills: { ...world.playerKills },
 			kamikazeBossKills: world.kamikazeBossKills
 		}
+	};
+}
+
+export function simulate(
+	ctx: RunContext,
+	inputs: InputFrame[],
+	finalTick: number
+): SimulationResult {
+	const result = simulateChunk(ctx, null, inputs, finalTick, 0);
+	return {
+		finalTick: result.finalTick,
+		score: result.score,
+		reason: result.reason === EndReason.Running ? EndReason.Finished : result.reason,
+		hash: result.hash,
+		killStats: result.killStats
 	};
 }
 

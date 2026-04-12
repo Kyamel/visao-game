@@ -2,7 +2,7 @@
 
 ## Status
 
-Proposta de evolucao. Este documento descreve uma estrategia para substituir o submit final pesado por validacao incremental baseada em chunks, sem introduzir Cloudflare Queues neste primeiro passo.
+Implementado como caminho principal para novas runs, mantendo o pipeline antigo como fallback de compatibilidade.
 
 ## Problema que queremos resolver
 
@@ -31,7 +31,7 @@ varios requests curtos ao longo da partida
 
 Cada request envia apenas um chunk de inputs, por exemplo 1 minuto de gameplay. O servidor valida somente aquele trecho, persiste um checkpoint autoritativo, e o proximo chunk continua dali.
 
-No ultimo chunk, o cliente marca `isFinal = true` e informa `finalTick`. Se tudo bater, a run vira `validated`. Se algum chunk divergir, a run vira `rejected`.
+No final da run, o cliente ainda chama `POST /api/run/submit`, mas agora esse submit so precisa simular a cauda que ainda nao foi prevalidada.
 
 ## Fluxo alvo
 
@@ -50,13 +50,14 @@ No ultimo chunk, o cliente marca `isFinal = true` e informa `finalTick`. Se tudo
 10. Servidor salva checkpoint 1
 ```
 
-### No ultimo chunk
+### No submit final
 
 ```text
-1. Cliente envia chunk N com isFinal = true e finalTick
-2. Servidor valida o trecho
-3. Servidor confirma que o estado terminal bate com a simulacao oficial
-4. Run vira validated ou rejected
+1. Cliente envia o input log completo e o finalTick em /api/run/submit
+2. Servidor carrega o checkpoint mais recente
+3. Servidor simula apenas o trecho restante
+4. Servidor confirma que o estado terminal bate com a simulacao oficial
+5. Run vira validated ou rejected
 ```
 
 ## Por que essa estrategia encaixa na engine atual
@@ -93,13 +94,14 @@ Hoje o `WorldState` da engine `1.2.1` ja contem praticamente tudo que importa:
 - kill stats
 - `endReason`
 
-O grande ponto aqui e: esse estado precisa virar um contrato de checkpoint suportado oficialmente por cada versao da engine.
+Esse estado virou um contrato suportado pela engine `1.2.1` via `simulateChunk(...)` e `createSessionFromCheckpoint(...)`.
 
 ### 2. Ordem e idempotencia
 
 - chunk `3` nao pode ser aplicado antes do `2`
 - reenviar chunk `2` nao pode duplicar efeito
 - cada chunk precisa ter `chunkIndex`, `fromTick` e `toTick`
+- cada chunk tambem precisa trazer `initialButtons`, que e o estado efetivo dos botoes no `fromTick`
 
 ### 3. Verdade sobre o fim da run
 
@@ -117,9 +119,9 @@ Se o cliente parar de mandar chunks, a run nao pode ficar indefinidamente "em an
 
 ## Estrategia de API
 
-### Opcao recomendada
+### Endpoint incremental
 
-Manter `POST /api/run/start` e introduzir um endpoint incremental, por exemplo:
+O projeto agora usa:
 
 ```text
 POST /api/run/:runId/chunks
@@ -133,13 +135,8 @@ Payload sugerido:
   chunkIndex: number;
   fromTick: number;
   toTick: number;
+  initialButtons: number;
   inputs: InputFrame[];
-  isFinal: boolean;
-  finalTick?: number;
-  anonymousProfile?: {
-    name: string;
-    course?: string;
-  } | null;
 }
 ```
 
@@ -150,32 +147,23 @@ Resposta sugerida:
   success: boolean;
   runId: string;
   acceptedChunkIndex: number;
-  validationStatus: 'receiving' | 'validated' | 'rejected';
+  validationStatus: 'receiving' | 'validated';
   lastValidatedTick: number;
   reason?: string;
 }
 ```
 
-### O que fazer com `POST /api/run/submit`
+### Papel atual de `POST /api/run/submit`
 
-Duas opcoes razoaveis:
+Ele continua existindo por 3 motivos:
 
-#### Opcao A
-
-Descontinuar `submit` e migrar tudo para chunks.
-
-#### Opcao B
-
-Manter `submit` apenas como adaptador de compatibilidade temporaria:
-
-- clientes antigos continuam mandando tudo no final
-- clientes novos passam a usar chunks
-
-Para rollout gradual, a opcao B e mais segura.
+- fechamento oficial da run
+- compatibilidade com clientes antigos
+- fallback caso nem todos os chunks tenham sido enviados
 
 ## Estrategia de persistencia no D1
 
-### Tabelas novas sugeridas
+### Persistencia atual
 
 #### `run_input_chunks`
 
@@ -190,7 +178,7 @@ Campos ja existentes que continuam uteis:
 - `input_count`
 - `payload_json`
 
-#### Nova tabela: `run_validation_checkpoints`
+#### Tabela `run_validation_checkpoints`
 
 Sugestao:
 
@@ -212,37 +200,15 @@ Objetivo:
 - permitir retomar a simulacao sem reprocessar tudo
 - ajudar em debug e auditoria
 
-#### Campos novos em `runs`
-
-Sugestao minima:
+#### Campos adicionados em `runs`
 
 - `last_validated_chunk_index`
 - `last_validated_tick`
 - `last_chunk_received_at`
-- `expires_at` ou algum marcador de stale
 
-Opcional:
+## Status e transicoes
 
-- `client_finished_at`
-- `final_chunk_received_at`
-
-## Estrategia de status da run
-
-O fluxo atual usa:
-
-```text
-started -> queued -> processing -> validated/rejected
-```
-
-Para chunking incremental, a sugestao e separar "run ainda recebendo dados" de "run pronta para fechamento":
-
-```text
-started -> receiving -> finalized -> validated
-                           \-> rejected
-                           \-> expired
-```
-
-Se quiser minimizar mudanca, tambem da para reaproveitar os estados atuais, mas conceitualmente `queued/processing` deixam de representar bem a fase de upload de chunks.
+O schema de status nao ganhou um estado `receiving`. A run continua em `started` enquanto recebe chunks e so muda para `validated` ou `rejected` no fechamento. `queued/processing` continuam reservados para o pipeline legado/fallback.
 
 ## Estrategia de engine
 
@@ -256,7 +222,13 @@ Na `v-1.2.1`, a engine ja expoe:
 
 Isso e um sinal forte de que a engine foi desenhada com um estado deterministico bem definido.
 
-### O que falta refatorar
+### O que foi refatorado
+
+- `EngineDefinition` ganhou suporte opcional a `simulateChunk(...)`
+- a `v-1.2.1` agora consegue retomar a simulacao de um `WorldState`
+- o servidor salva checkpoints por chunk
+- o cliente envia chunks periodicos durante a gameplay
+- o submit final reaproveita checkpoint em vez de sempre recomputar do tick `0`
 
 #### 1. Contrato publico de checkpoint
 

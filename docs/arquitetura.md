@@ -38,11 +38,11 @@ Banco persiste
 1. Cliente chama POST /api/run/start
 2. Servidor cria a run em status `started` com seed, config e versao da engine
 3. Cliente roda a engine localmente e grava apenas mudancas de input
-4. Cliente chama POST /api/run/submit
-5. Servidor salva input log, marca a run como `queued` e retorna rapido
-6. waitUntil e/ou polling chamam o processador de validacao
-7. A run passa para `processing`
-8. Servidor re-simula e compara claim x simulacao
+4. Durante a run, o cliente envia `POST /api/run/:runId/chunks` a cada ~60s
+5. Servidor valida apenas aquele trecho e salva checkpoint autoritativo
+6. O cliente continua jogando e repetindo esse ciclo ate o fim
+7. No game over, o cliente chama POST /api/run/submit com o log completo e o resumo final
+8. Servidor reaproveita o ultimo checkpoint, simula so o trecho restante e compara claim x simulacao
 9. Run vira `validated` ou `rejected`
 10. Replay, ranks e leaderboard passam a usar o resultado validado
 ```
@@ -50,17 +50,21 @@ Banco persiste
 ## Estados da run
 
 ```text
-started -> queued -> processing -> validated
-                             \-> rejected
+started -> validated
+       \-> rejected
+       \-> queued -> processing -> validated
+                              \-> rejected
 ```
 
-- `started`: run criada, ainda sem submit
-- `queued`: submit aceito, aguardando validacao
-- `processing`: validacao em andamento
+- `started`: run criada e ainda recebendo chunks, ou aguardando submit final
 - `validated`: resultado oficial persistido
 - `rejected`: submit recusado com `validation_error`
+- `queued`: submit aceito, aguardando validacao
+- `processing`: validacao em andamento
 
 `validation_started_at` existe para permitir reprocessar jobs presos em `processing`.
+
+Na pratica, novas runs tentam fechar de forma sincrona no `submit` final usando o ultimo checkpoint salvo. `queued/processing` continuam existindo como caminho de compatibilidade e fallback.
 
 ## Camadas do codigo
 
@@ -114,6 +118,7 @@ Cada versao registrada expoe:
 - `createSession(...)`
 - `createReplaySession(...)`
 - `simulate(...)`
+- `simulateChunk(...)` quando a versao suporta retomada por checkpoint
 
 Hoje a engine ativa para novas runs e `1.2.1`, mas o registro tambem mantem versoes antigas (`1.0.0`, `1.0.1`, `1.1.0`, `1.2.0`, `1.2.1`) para replay e validacao historica.
 
@@ -140,26 +145,41 @@ Replay nao e video salvo. E re-simulacao deterministica.
 4. `ReplayScene` resolve a mesma engine no cliente
 5. o cliente re-simula localmente e renderiza o resultado
 
+Os checkpoints de validacao nao substituem o replay. O replay continua sendo reconstruido a partir da concatenacao dos `run_input_chunks` persistidos.
+
 ### Garantias
 
 - replay so existe para run `validated`
 - replay so abre se `replaySupported = true`
 - uma versao antiga pode continuar reproduzivel mesmo que nao seja mais a engine ativa
 
-## Validacao assincrona da run
+## Validacao incremental e fallback assincrono
+
+O projeto agora usa dois caminhos de validacao:
+
+### Caminho principal
+
+- `POST /api/run/:runId/chunks` valida trechos curtos durante a run
+- cada chunk salva:
+  - inputs crus para replay
+  - checkpoint autoritativo em `run_validation_checkpoints`
+  - progresso em `runs.last_validated_chunk_index` e `runs.last_validated_tick`
+- `POST /api/run/submit` reaproveita o checkpoint mais recente e simula apenas a cauda final
+
+Um detalhe importante do contrato incremental: cada chunk informa `initialButtons`, ou seja, o estado efetivo dos botoes no `fromTick`. Isso evita divergencia quando um botao continua pressionado atravessando a fronteira entre dois chunks.
+
+### Caminho legado / fallback
 
 O projeto nao usa Cloudflare Queues nem Workers KV para a fila de validacao.
 
-A fila atual e o proprio estado da tabela `runs`, com estes mecanismos:
+Se a run ainda estiver em fluxo antigo ou algum submit cair no caminho assíncrono, a fila continua sendo o proprio estado da tabela `runs`, com estes mecanismos:
 
-- `POST /api/run/submit` salva input log e troca a run para `queued`
+- `POST /api/run/submit` pode retornar `queued`
 - `platform?.ctx.waitUntil(...)` tenta iniciar o processamento em background
 - `GET /api/run/:runId/status` pode disparar novo processamento
 - `GET /api/leaderboard` e `GET /api/player/:playerId/runs` tambem podem dar um "empurrao" nas runs pendentes exibidas ao usuario
 
-### O que o processador faz
-
-`processRunValidationService(...)`:
+Nesse caso, `processRunValidationService(...)` ainda:
 
 1. tenta dar claim atomico da run (`queued` ou `processing` stale)
 2. carrega inputs de `run_input_chunks`
@@ -169,12 +189,6 @@ A fila atual e o proprio estado da tabela `runs`, com estes mecanismos:
 6. compara o claim do cliente com a simulacao oficial
 7. persiste score oficial, duracao oficial, hash final e kill stats
 8. marca a run como `validated` ou `rejected`
-
-### Persistencia de inputs
-
-Os inputs ficam em `run_input_chunks`.
-
-Hoje o submit grava tudo no `chunk_index = 0`, mas o schema ja suporta multiplos chunks no futuro.
 
 ### Antiabuse atual
 
@@ -239,6 +253,7 @@ O runtime principal usa `Cloudflare D1`, tanto em producao quanto no desenvolvim
 - `password_reset_tokens`
 - `runs`
 - `run_input_chunks`
+- `run_validation_checkpoints`
 - `account_follows`
 - `account_kill_stats`
 - `failed_login_attempts`
@@ -252,6 +267,7 @@ O runtime principal usa `Cloudflare D1`, tanto em producao quanto no desenvolvim
 ## Rotas tecnicas mais importantes
 
 - `POST /api/run/start`
+- `POST /api/run/:runId/chunks`
 - `POST /api/run/submit`
 - `GET /api/run/:runId/status`
 - `GET /api/run/:runId/replay`

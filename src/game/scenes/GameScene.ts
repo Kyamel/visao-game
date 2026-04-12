@@ -13,7 +13,7 @@ import type { EngineSession } from '$lib/engine/registry';
 import type { EngineFrame, EngineEvent, RunContext } from '$lib/engine/types';
 import { TICK_RATE, KAMIKAZE_AIM_TICKS, KAMIKAZE_LOCK_TICKS } from '$lib/engine/constants';
 import type { StartRunResponse, GameOverData } from '../types';
-import { startRun } from '../api/runClient';
+import { startRun, uploadRunChunk } from '../api/runClient';
 import { uiFont, uiPx } from '../ui';
 import { saveOfflineReplay } from '../stores/offlineReplayStore';
 import type { HudScene } from './HudScene';
@@ -36,8 +36,11 @@ const GHOST_SONAR_MIN_INTERVAL_MS = 160;
 const GHOST_SONAR_MAX_INTERVAL_MS = 900;
 const GHOST_SONAR_MIN_RATE = 0.85;
 const GHOST_SONAR_MAX_RATE = 1.45;
+const RUN_CHUNK_SECONDS = 60;
+const RUN_CHUNK_RETRY_SECONDS = 5;
 
 const clamp01 = (value: number) => Math.max(0, Math.min(1, value));
+const defaultConfigTickRate = (runMeta: StartRunResponse | null) => runMeta?.tickRate ?? TICK_RATE;
 
 export class GameScene extends Phaser.Scene {
 	// Engine - fonte de verdade do jogo
@@ -84,6 +87,12 @@ export class GameScene extends Phaser.Scene {
 
 	// Dados da run
 	private runMeta: StartRunResponse | null = null;
+	private lastUploadedChunkIndex = -1;
+	private lastUploadedInputIndex = 0;
+	private lastUploadedTick = 0;
+	private nextChunkFlushTick = 0;
+	private nextChunkRetryTick = 0;
+	private chunkUploadInFlight = false;
 
 	// UI transiente (loading / erro)
 	private loadingText?: Phaser.GameObjects.Text;
@@ -308,6 +317,12 @@ export class GameScene extends Phaser.Scene {
 			this.session = engine.createSession(ctx);
 			this.debugInvincible = false;
 			this.debugRunInvalid = false;
+			this.lastUploadedChunkIndex = -1;
+			this.lastUploadedInputIndex = 0;
+			this.lastUploadedTick = 0;
+			this.nextChunkFlushTick = defaultConfigTickRate(this.runMeta) * RUN_CHUNK_SECONDS;
+			this.nextChunkRetryTick = 0;
+			this.chunkUploadInFlight = false;
 			this.registry.set('__debugRun', false);
 			this.session.setDebugInvincible(false);
 			this.bossBgmStarted = false;
@@ -365,6 +380,8 @@ export class GameScene extends Phaser.Scene {
 			this.renderFrame(frame);
 			if (this.isGameOver) {
 				this.doGameOver(frame);
+			} else {
+				this.maybeUploadRunChunk();
 			}
 		}
 
@@ -476,6 +493,67 @@ export class GameScene extends Phaser.Scene {
 		if (!(target instanceof HTMLElement)) return false;
 		const tag = target.tagName;
 		return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || target.isContentEditable;
+	}
+
+	private maybeUploadRunChunk() {
+		if (
+			this.registry.get('__offline') === true ||
+			!this.runMeta ||
+			!this.session ||
+			this.isWaitingForRun ||
+			this.isGameOver ||
+			this.chunkUploadInFlight
+		) {
+			return;
+		}
+
+		const currentTick = this.session.getTick();
+		if (currentTick < this.nextChunkFlushTick || currentTick < this.nextChunkRetryTick) {
+			return;
+		}
+
+		const inputs = this.session.getInputLog().slice(this.lastUploadedInputIndex);
+		const chunkIndex = this.lastUploadedChunkIndex + 1;
+		const fromTick = this.lastUploadedTick;
+		const toTick = currentTick;
+		const initialButtons =
+			this.lastUploadedInputIndex > 0
+				? (this.session.getInputLog()[this.lastUploadedInputIndex - 1]?.buttons ?? 0)
+				: 0;
+		const uploadedInputIndexSnapshot = this.session.getInputLog().length;
+		const retryDelayTicks = defaultConfigTickRate(this.runMeta) * RUN_CHUNK_RETRY_SECONDS;
+		const nextBoundaryTick = toTick + defaultConfigTickRate(this.runMeta) * RUN_CHUNK_SECONDS;
+
+		this.chunkUploadInFlight = true;
+
+		void uploadRunChunk({
+			runId: this.runMeta.runId,
+			submitToken: this.runMeta.submitToken,
+			chunkIndex,
+			fromTick,
+			toTick,
+			initialButtons,
+			inputs
+		})
+			.then((result) => {
+				if (!result.success || result.acceptedChunkIndex !== chunkIndex) {
+					this.nextChunkRetryTick = this.session?.getTick() ?? toTick + retryDelayTicks;
+					return;
+				}
+
+				this.lastUploadedChunkIndex = chunkIndex;
+				this.lastUploadedInputIndex = uploadedInputIndexSnapshot;
+				this.lastUploadedTick = result.lastValidatedTick ?? toTick;
+				this.nextChunkFlushTick = Math.max(nextBoundaryTick, this.lastUploadedTick + 1);
+				this.nextChunkRetryTick = 0;
+			})
+			.catch((err) => {
+				console.warn('Nao foi possivel enviar chunk da run.', err);
+				this.nextChunkRetryTick = (this.session?.getTick() ?? toTick) + retryDelayTicks;
+			})
+			.finally(() => {
+				this.chunkUploadInFlight = false;
+			});
 	}
 
 	// Rendering

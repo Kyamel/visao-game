@@ -13,6 +13,19 @@ export type CreateRunResponse = {
 
 export type RunValidationStatus = 'queued' | 'processing' | 'validated';
 
+export type RunChunkResponse =
+	| {
+			success: false;
+			reason: string;
+	  }
+	| {
+			success: true;
+			runId: string;
+			acceptedChunkIndex: number;
+			lastValidatedTick: number;
+			validationStatus: 'receiving' | 'validated';
+	  };
+
 export type SubmitRunResult = {
 	runId: string;
 	score: number;

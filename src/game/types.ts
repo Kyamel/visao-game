@@ -57,6 +57,25 @@ export interface SubmitRunPayload {
 	};
 }
 
+export interface SubmitRunChunkPayload {
+	runId: string;
+	submitToken: string;
+	chunkIndex: number;
+	fromTick: number;
+	toTick: number;
+	initialButtons: number;
+	inputs: InputFrame[];
+}
+
+export interface SubmitRunChunkResponse {
+	success: boolean;
+	runId?: string;
+	acceptedChunkIndex?: number;
+	lastValidatedTick?: number;
+	validationStatus?: 'receiving' | 'validated';
+	reason?: string;
+}
+
 // Resposta do submit (servidor -> cliente)
 export interface SubmitRunResponse {
 	success: boolean;
