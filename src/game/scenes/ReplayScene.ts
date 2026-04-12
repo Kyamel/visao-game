@@ -405,6 +405,7 @@ export class ReplayScene extends Phaser.Scene {
 		} else {
 			if (bossBgm?.isPaused) bossBgm.resume();
 			else if (bgm?.isPaused) bgm.resume();
+			else if (!bgm?.isPlaying && !bossBgm?.isPlaying) this.playMusic();
 			if (this.scene.isActive('pause')) this.scene.stop('pause');
 		}
 	}
@@ -671,6 +672,7 @@ export class ReplayScene extends Phaser.Scene {
 		}
 
 		if (bgm) bgm.volume = this.musicVolume;
+		if (bgm && !bgm.isPlaying && !this.isPaused) bgm.play();
 		if (bossBgm?.isPlaying) bossBgm.stop();
 	}
 
