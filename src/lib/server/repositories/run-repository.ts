@@ -362,22 +362,27 @@ export const RunRepository = {
 		db: Db,
 		playerId: string
 	): Promise<{ avgScore: number; totalTicks: number; playCount: number }> {
-		const rows = await db
-			.select()
-			.from(runs)
-			.where(and(eq(runs.account_id, playerId), eq(runs.status, 'validated')));
+		const row = await db.get<{
+			play_count: number;
+			total_score: number;
+			total_ticks: number;
+		}>(sql`
+			select
+				count(*) as play_count,
+				coalesce(sum(official_score), 0) as total_score,
+				coalesce(sum(official_duration_ticks), 0) as total_ticks
+			from runs
+			where account_id = ${playerId}
+			  and status = 'validated'
+		`);
 
-		let totalScore = 0,
-			totalTicks = 0;
-		for (const row of rows) {
-			totalScore += row.official_score ?? 0;
-			totalTicks += row.official_duration_ticks ?? 0;
-		}
+		const playCount = row?.play_count ?? 0;
+		const totalScore = row?.total_score ?? 0;
 
 		return {
-			avgScore: rows.length > 0 ? Math.round(totalScore / rows.length) : 0,
-			totalTicks,
-			playCount: rows.length
+			avgScore: playCount > 0 ? Math.round(totalScore / playCount) : 0,
+			totalTicks: row?.total_ticks ?? 0,
+			playCount
 		};
 	},
 
@@ -392,11 +397,11 @@ export const RunRepository = {
 
 	async listLeaderboardVersions(db: Db): Promise<string[]> {
 		const rows = await db
-			.select()
+			.selectDistinct({ version: runs.leaderboard_version })
 			.from(runs)
 			.where(eq(runs.status, 'validated'))
 			.orderBy(desc(runs.leaderboard_version));
-		return Array.from(new Set(rows.map((row) => row.leaderboard_version)));
+		return rows.map((r) => r.version);
 	},
 
 	async findPendingByPlayerId(

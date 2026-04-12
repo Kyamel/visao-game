@@ -49,43 +49,34 @@ export async function getLeaderboardService(
 	const leaderboardFilter = leaderboardVersion ?? undefined;
 	const courseFilter = course?.trim() || undefined;
 	const offset = (page - 1) * PER_PAGE;
-	const availableVersions = await RunRepository.listLeaderboardVersions(db);
-
-	let entries;
-	switch (mode) {
-		case 'arcade':
-			entries = await RankingRepository.getArcadeEntries(db, leaderboardFilter);
-			break;
-		case 'ranked':
-			entries = await RankingRepository.getRankedEntries(db, leaderboardFilter);
-			break;
-		case 'institutional':
-			entries = await RankingRepository.getInstitutionalEntries(
-				db,
-				leaderboardFilter,
-				courseFilter
-			);
-			break;
-		default:
-			throw error(400, 'Invalid leaderboard mode.');
-	}
-
 	const RECEIVING_STALE_MS = 10 * 60 * 1000;
 	const activeAfterIso = new Date(Date.now() - RECEIVING_STALE_MS).toISOString();
 
-	const pendingRuns = currentPlayerId
-		? await RunRepository.findPendingByPlayerId(db, currentPlayerId, leaderboardFilter)
-		: [];
-	const hasReceivingRun = currentPlayerId
-		? await RunRepository.hasReceivingRunByPlayerId(
-				db,
-				currentPlayerId,
-				leaderboardFilter,
-				activeAfterIso
-			)
-		: false;
+	const [page_data, availableVersions, pendingRuns, hasReceivingRun] = await Promise.all([
+		mode === 'arcade'
+			? RankingRepository.getArcadeEntriesPaginated(db, leaderboardFilter, PER_PAGE, offset)
+			: mode === 'ranked'
+				? RankingRepository.getRankedEntriesPaginated(db, leaderboardFilter, PER_PAGE, offset)
+				: mode === 'institutional'
+					? RankingRepository.getInstitutionalEntriesPaginated(
+							db,
+							leaderboardFilter,
+							courseFilter,
+							PER_PAGE,
+							offset
+						)
+					: Promise.reject(error(400, 'Invalid leaderboard mode.')),
+		RunRepository.listLeaderboardVersions(db),
+		currentPlayerId
+			? RunRepository.findPendingByPlayerId(db, currentPlayerId, leaderboardFilter)
+			: Promise.resolve([]),
+		currentPlayerId
+			? RunRepository.hasReceivingRunByPlayerId(db, currentPlayerId, leaderboardFilter, activeAfterIso)
+			: Promise.resolve(false)
+	]);
+
 	const annotatedEntries = annotatePlayingEntries(
-		entries.slice(offset, offset + PER_PAGE).map((entry, index) => ({
+		page_data.entries.map((entry, index) => ({
 			rank: offset + index + 1,
 			playerId: entry.playerId,
 			name: entry.name,
@@ -124,7 +115,7 @@ export async function getLeaderboardService(
 			validationStatus: run.status === 'processing' ? 'processing' : 'queued',
 			isPlaying: false
 		})),
-		total: entries.length,
+		total: page_data.total,
 		page,
 		perPage: PER_PAGE
 	};

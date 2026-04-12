@@ -1,6 +1,6 @@
 import type { Db } from '$lib/server/db/client';
 import { accounts, accountEmails, runs } from '$lib/server/db/schema';
-import { and, desc, eq, inArray, isNotNull, sql } from 'drizzle-orm';
+import { and, desc, eq, inArray, sql } from 'drizzle-orm';
 import { isUfopInstitutionalEmail } from '$lib/server/auth/institutional-email';
 
 type BaseRun = {
@@ -22,8 +22,6 @@ export type RankedEntry = BaseRun & {
 	validationStatus: 'validated';
 };
 
-type AuthenticatedBestRunGrouping = 'account';
-
 function sortLeaderboardEntries<T extends { score: number; finishedAt: string | null }>(
 	entries: T[]
 ): T[] {
@@ -33,18 +31,39 @@ function sortLeaderboardEntries<T extends { score: number; finishedAt: string | 
 	});
 }
 
-export function buildAuthenticatedBestRunKey(
-	accountId: string,
-	_leaderboardVersion: string,
-	grouping: AuthenticatedBestRunGrouping
-): string {
-	return grouping === 'account' ? accountId : accountId;
-}
+type LeaderboardPageRow = {
+	total: number;
+	id: string;
+	account_id: string | null;
+	leaderboard_name: string | null;
+	leaderboard_course: string | null;
+	official_score: number;
+	engine_version: string;
+	leaderboard_version: string;
+	finished_at: string | null;
+	identity_kind: 'anonymous' | 'authenticated';
+	is_verified: number | null;
+	email_normalized: string | null;
+};
 
-export function resolveAuthenticatedBestRunGrouping(
-	_leaderboardVersion?: string
-): AuthenticatedBestRunGrouping {
-	return 'account';
+type LeaderboardPage = { entries: RankedEntry[]; total: number };
+
+function mapPageRow(row: LeaderboardPageRow): RankedEntry {
+	const verified = row.is_verified === 1;
+	return {
+		runId: row.id,
+		playerId: row.account_id,
+		name: row.leaderboard_name ?? (row.identity_kind === 'authenticated' ? 'Conta' : 'Anonimo'),
+		course: row.leaderboard_course ?? 'desconhecido',
+		score: row.official_score,
+		engineVersion: row.engine_version,
+		leaderboardVersion: row.leaderboard_version,
+		finishedAt: row.finished_at,
+		identityKind: row.identity_kind,
+		validationStatus: 'validated',
+		verified,
+		institutional: verified && !!row.email_normalized && isUfopInstitutionalEmail(row.email_normalized)
+	};
 }
 
 async function getPrimaryEmailMap(db: Db, accountIds: string[]) {
@@ -69,29 +88,66 @@ async function getPrimaryEmailMap(db: Db, accountIds: string[]) {
 
 async function getAuthenticatedBestRuns(
 	db: Db,
-	leaderboardVersion?: string,
-	grouping: AuthenticatedBestRunGrouping = 'account'
+	leaderboardVersion?: string
 ): Promise<RankedEntry[]> {
-	const where = [
-		eq(runs.status, 'validated'),
-		eq(runs.identity_kind, 'authenticated'),
-		isNotNull(runs.account_id)
-	];
-	if (leaderboardVersion) where.push(eq(runs.leaderboard_version, leaderboardVersion));
+	const versionClause = buildVersionClause(leaderboardVersion);
 
-	const rows = await db
-		.select()
-		.from(runs)
-		.where(and(...where))
-		.orderBy(desc(runs.official_score), desc(runs.finished_at));
+	const rows = await db.all<{
+		id: string;
+		account_id: string;
+		leaderboard_name: string | null;
+		leaderboard_course: string | null;
+		official_score: number;
+		engine_version: string;
+		leaderboard_version: string;
+		finished_at: string | null;
+		is_verified: number | null;
+		email_normalized: string | null;
+	}>(sql`
+		with best_auth as (
+			select
+				r.id,
+				r.account_id,
+				r.leaderboard_name,
+				r.leaderboard_course,
+				r.official_score,
+				r.engine_version,
+				r.leaderboard_version,
+				r.finished_at,
+				row_number() over (
+					partition by r.account_id
+					order by r.official_score desc, r.finished_at asc
+				) as rn
+			from runs r
+			where
+				r.status = 'validated'
+				and r.identity_kind = 'authenticated'
+				and r.account_id is not null
+				and r.official_score is not null
+				${versionClause}
+		)
+		select
+			ba.id,
+			ba.account_id,
+			ba.leaderboard_name,
+			ba.leaderboard_course,
+			ba.official_score,
+			ba.engine_version,
+			ba.leaderboard_version,
+			ba.finished_at,
+			ae.is_verified,
+			ae.email_normalized
+		from best_auth ba
+		left join account_emails ae
+			on ae.account_id = ba.account_id
+			and ae.is_primary = true
+		where ba.rn = 1
+		order by ba.official_score desc, ba.finished_at asc
+	`);
 
-	const bestRuns = new Map<string, BaseRun>();
-	for (const row of rows) {
-		if (!row.account_id || row.official_score == null) continue;
-		const key = buildAuthenticatedBestRunKey(row.account_id, row.leaderboard_version, grouping);
-		if (bestRuns.has(key)) continue;
-
-		bestRuns.set(key, {
+	return rows.map((row) => {
+		const verified = row.is_verified === 1;
+		return {
 			runId: row.id,
 			playerId: row.account_id,
 			name: row.leaderboard_name ?? 'Conta',
@@ -100,23 +156,10 @@ async function getAuthenticatedBestRuns(
 			engineVersion: row.engine_version,
 			leaderboardVersion: row.leaderboard_version,
 			finishedAt: row.finished_at,
-			identityKind: 'authenticated',
-			validationStatus: 'validated'
-		});
-	}
-
-	const hydrated = sortLeaderboardEntries(Array.from(bestRuns.values()));
-	const emailMap = await getPrimaryEmailMap(
-		db,
-		hydrated.map((entry) => entry.playerId!).filter(Boolean)
-	);
-
-	return hydrated.map((entry) => {
-		const emailState = entry.playerId ? emailMap.get(entry.playerId) : undefined;
-		return {
-			...entry,
-			verified: emailState?.verified ?? false,
-			institutional: emailState?.institutional ?? false
+			identityKind: 'authenticated' as const,
+			validationStatus: 'validated' as const,
+			verified,
+			institutional: verified && !!row.email_normalized && isUfopInstitutionalEmail(row.email_normalized)
 		};
 	});
 }
@@ -165,21 +208,15 @@ async function getSingleNumber(
 
 export const RankingRepository = {
 	async getArcadeEntries(db: Db, leaderboardVersion?: string): Promise<RankedEntry[]> {
-		const authenticatedGrouping = resolveAuthenticatedBestRunGrouping(leaderboardVersion);
 		const [anonymousRuns, authenticatedRuns] = await Promise.all([
 			getAnonymousRuns(db, leaderboardVersion),
-			getAuthenticatedBestRuns(db, leaderboardVersion, authenticatedGrouping)
+			getAuthenticatedBestRuns(db, leaderboardVersion)
 		]);
-
 		return sortLeaderboardEntries([...anonymousRuns, ...authenticatedRuns]);
 	},
 
 	async getRankedEntries(db: Db, leaderboardVersion?: string): Promise<RankedEntry[]> {
-		return getAuthenticatedBestRuns(
-			db,
-			leaderboardVersion,
-			resolveAuthenticatedBestRunGrouping(leaderboardVersion)
-		);
+		return getAuthenticatedBestRuns(db, leaderboardVersion);
 	},
 
 	async getInstitutionalEntries(
@@ -187,12 +224,143 @@ export const RankingRepository = {
 		leaderboardVersion?: string,
 		course?: string
 	): Promise<RankedEntry[]> {
-		const ranked = await getAuthenticatedBestRuns(
-			db,
-			leaderboardVersion,
-			resolveAuthenticatedBestRunGrouping(leaderboardVersion)
-		);
+		const ranked = await getAuthenticatedBestRuns(db, leaderboardVersion);
 		return ranked.filter((entry) => entry.institutional && (!course || entry.course === course));
+	},
+
+	async getArcadeEntriesPaginated(
+		db: Db,
+		leaderboardVersion?: string,
+		limit = 50,
+		offset = 0
+	): Promise<LeaderboardPage> {
+		const vc = buildVersionClause(leaderboardVersion);
+		const rows = await db.all<LeaderboardPageRow>(sql`
+			with best_auth as (
+				select
+					r.id, r.account_id, r.leaderboard_name, r.leaderboard_course,
+					r.official_score, r.engine_version, r.leaderboard_version, r.finished_at,
+					'authenticated' as identity_kind,
+					row_number() over (
+						partition by r.account_id
+						order by r.official_score desc, r.finished_at asc
+					) as rn
+				from runs r
+				where r.status = 'validated'
+				  and r.identity_kind = 'authenticated'
+				  and r.account_id is not null
+				  and r.official_score is not null
+				  ${vc}
+			),
+			pool as (
+				select r.id, null as account_id, r.leaderboard_name, r.leaderboard_course,
+					r.official_score, r.engine_version, r.leaderboard_version, r.finished_at,
+					'anonymous' as identity_kind
+				from runs r
+				where r.status = 'validated'
+				  and r.identity_kind = 'anonymous'
+				  and r.official_score is not null
+				  ${vc}
+				union all
+				select id, account_id, leaderboard_name, leaderboard_course,
+					official_score, engine_version, leaderboard_version, finished_at, identity_kind
+				from best_auth where rn = 1
+			)
+			select
+				count(*) over () as total,
+				p.id, p.account_id, p.leaderboard_name, p.leaderboard_course,
+				p.official_score, p.engine_version, p.leaderboard_version, p.finished_at,
+				p.identity_kind,
+				ae.is_verified, ae.email_normalized
+			from pool p
+			left join account_emails ae on ae.account_id = p.account_id and ae.is_primary = true
+			order by p.official_score desc, p.finished_at asc
+			limit ${limit} offset ${offset}
+		`);
+		return { entries: rows.map(mapPageRow), total: rows[0]?.total ?? 0 };
+	},
+
+	async getRankedEntriesPaginated(
+		db: Db,
+		leaderboardVersion?: string,
+		limit = 50,
+		offset = 0
+	): Promise<LeaderboardPage> {
+		const vc = buildVersionClause(leaderboardVersion);
+		const rows = await db.all<LeaderboardPageRow>(sql`
+			with best_auth as (
+				select
+					r.id, r.account_id, r.leaderboard_name, r.leaderboard_course,
+					r.official_score, r.engine_version, r.leaderboard_version, r.finished_at,
+					'authenticated' as identity_kind,
+					row_number() over (
+						partition by r.account_id
+						order by r.official_score desc, r.finished_at asc
+					) as rn
+				from runs r
+				where r.status = 'validated'
+				  and r.identity_kind = 'authenticated'
+				  and r.account_id is not null
+				  and r.official_score is not null
+				  ${vc}
+			)
+			select
+				count(*) over () as total,
+				ba.id, ba.account_id, ba.leaderboard_name, ba.leaderboard_course,
+				ba.official_score, ba.engine_version, ba.leaderboard_version, ba.finished_at,
+				ba.identity_kind,
+				ae.is_verified, ae.email_normalized
+			from best_auth ba
+			left join account_emails ae on ae.account_id = ba.account_id and ae.is_primary = true
+			where ba.rn = 1
+			order by ba.official_score desc, ba.finished_at asc
+			limit ${limit} offset ${offset}
+		`);
+		return { entries: rows.map(mapPageRow), total: rows[0]?.total ?? 0 };
+	},
+
+	async getInstitutionalEntriesPaginated(
+		db: Db,
+		leaderboardVersion?: string,
+		course?: string,
+		limit = 50,
+		offset = 0
+	): Promise<LeaderboardPage> {
+		const vc = buildVersionClause(leaderboardVersion);
+		const courseClause = course ? sql`and ba.leaderboard_course = ${course}` : sql.empty();
+		const rows = await db.all<LeaderboardPageRow>(sql`
+			with best_auth as (
+				select
+					r.id, r.account_id, r.leaderboard_name, r.leaderboard_course,
+					r.official_score, r.engine_version, r.leaderboard_version, r.finished_at,
+					'authenticated' as identity_kind,
+					row_number() over (
+						partition by r.account_id
+						order by r.official_score desc, r.finished_at asc
+					) as rn
+				from runs r
+				where r.status = 'validated'
+				  and r.identity_kind = 'authenticated'
+				  and r.account_id is not null
+				  and r.official_score is not null
+				  ${vc}
+			)
+			select
+				count(*) over () as total,
+				ba.id, ba.account_id, ba.leaderboard_name, ba.leaderboard_course,
+				ba.official_score, ba.engine_version, ba.leaderboard_version, ba.finished_at,
+				ba.identity_kind,
+				ae.is_verified, ae.email_normalized
+			from best_auth ba
+			inner join account_emails ae on ae.account_id = ba.account_id and ae.is_primary = true
+			where ba.rn = 1
+			  and ae.is_verified = true
+			  and (ae.email_normalized like '%@ufop.edu.br' or ae.email_normalized like '%.ufop.edu.br')
+			  ${courseClause}
+			order by ba.official_score desc, ba.finished_at asc
+			limit ${limit} offset ${offset}
+		`);
+		return { entries: rows.map(mapPageRow), total: rows[0]?.total ?? 0 };
 	},
 
 	async getTopByIds(db: Db, ids: string[], leaderboardVersion?: string): Promise<RankedEntry[]> {
