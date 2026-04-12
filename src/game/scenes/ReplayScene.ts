@@ -650,7 +650,7 @@ export class ReplayScene extends Phaser.Scene {
 				this.musicVolume * (1 - Math.min(1, Math.max(0, frame.blackHole.progress)));
 			if (bgm) {
 				bgm.volume = nextVolume;
-				if (!bgm.isPlaying) bgm.play();
+				if (!bgm.isPlaying && !this.isPaused) bgm.play();
 			}
 			if (bossBgm?.isPlaying) bossBgm.volume = 0;
 			return;
@@ -666,7 +666,7 @@ export class ReplayScene extends Phaser.Scene {
 			>(AudioKey.BossBgm);
 			if (currentBossBgm) {
 				currentBossBgm.volume = this.musicVolume;
-				if (!currentBossBgm.isPlaying) currentBossBgm.play();
+				if (!currentBossBgm.isPlaying && !this.isPaused) currentBossBgm.play();
 			}
 			return;
 		}
