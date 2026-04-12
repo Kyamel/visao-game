@@ -97,8 +97,17 @@
 				>
 					visaojunior.com.br ↗
 				</a>
-				<span class="footer__meta">(31) 99332-7631</span>
-				<span class="footer__meta">contato@visaojunior.com.br</span>
+				<a
+					href="https://api.whatsapp.com/send?phone=553193327631"
+					target="_blank"
+					rel="noopener noreferrer"
+					class="footer__link"
+				>
+					(31) 99332-7631
+				</a>
+				<a href="mailto:contato@visaojunior.com.br" class="footer__link">
+					contato@visaojunior.com.br
+				</a>
 			</div>
 		</div>
 	</Container>
@@ -190,8 +199,7 @@
 		letter-spacing: 0.16em;
 	}
 
-	.footer__link,
-	.footer__meta {
+	.footer__link {
 		color: var(--color-on-dark-muted);
 	}
 
