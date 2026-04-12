@@ -121,29 +121,29 @@ export class GameScene extends Phaser.Scene {
 			this.togglePause();
 		}
 	};
-	private onWasdKeyDown = (event: KeyboardEvent) => {
-		if (!this.scene.isActive()) return;
-		if (this.isEditableTarget(event.target)) return;
+  private onWasdKeyDown = (event: KeyboardEvent) => {
+    if (this.isEditableTarget(event.target)) return;
+    if (this.isWaitingForRun || this.isGameOver) return;
 
-		switch (event.code) {
-			case 'KeyA':
-				this.wasdState.left = true;
-				event.preventDefault();
-				break;
-			case 'KeyD':
-				this.wasdState.right = true;
-				event.preventDefault();
-				break;
-			case 'KeyW':
-				this.wasdState.up = true;
-				event.preventDefault();
-				break;
-			case 'KeyS':
-				this.wasdState.down = true;
-				event.preventDefault();
-				break;
-		}
-	};
+    switch (event.code) {
+      case 'KeyA':
+        this.wasdState.left = true;
+        event.preventDefault();
+        break;
+      case 'KeyD':
+        this.wasdState.right = true;
+        event.preventDefault();
+        break;
+      case 'KeyW':
+        this.wasdState.up = true;
+        event.preventDefault();
+        break;
+      case 'KeyS':
+        this.wasdState.down = true;
+        event.preventDefault();
+        break;
+    }
+  };
 	private onWasdKeyUp = (event: KeyboardEvent) => {
 		if (this.isEditableTarget(event.target)) return;
 
