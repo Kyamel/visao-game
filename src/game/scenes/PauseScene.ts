@@ -263,8 +263,8 @@ export class PauseScene extends Phaser.Scene {
 			btnStartY + (controlBtn ? btnStep : 0),
 			this.getHitboxLabel(),
 			() => {
-			this.sceneData.onToggleCollision?.();
-			this.refreshLabels();
+				this.sceneData.onToggleCollision?.();
+				this.refreshLabels();
 			}
 		);
 
@@ -272,16 +272,20 @@ export class PauseScene extends Phaser.Scene {
 			btnStartY + (controlBtn ? btnStep * 2 : btnStep),
 			this.getFpsLabel(),
 			() => {
-			this.sceneData.onToggleFps?.();
-			this.refreshLabels();
+				this.sceneData.onToggleFps?.();
+				this.refreshLabels();
 			}
 		);
 
 		const debugBtn = this.sceneData.onToggleDebugInvincible
-			? makeButton(btnStartY + (controlBtn ? btnStep * 3 : btnStep * 2), this.getDebugLabel(), () => {
-					this.sceneData.onToggleDebugInvincible?.();
-					this.refreshLabels();
-				})
+			? makeButton(
+					btnStartY + (controlBtn ? btnStep * 3 : btnStep * 2),
+					this.getDebugLabel(),
+					() => {
+						this.sceneData.onToggleDebugInvincible?.();
+						this.refreshLabels();
+					}
+				)
 			: null;
 
 		let debugNote: Phaser.GameObjects.Text | undefined;
