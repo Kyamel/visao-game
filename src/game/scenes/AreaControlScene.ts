@@ -120,6 +120,8 @@ export class AreaControlScene extends Phaser.Scene {
 	}
 
 	create() {
+		this.input.addPointer(3);
+
 		this.zoneGraphics = this.add.graphics().setDepth(20);
 		this.drawZones(0);
 
@@ -410,14 +412,16 @@ export class AreaControlScene extends Phaser.Scene {
 		if (!bits) return;
 
 		this.touchOrder += 1;
+
 		this.activePointers.set(pointer.id, {
 			bits,
 			touchedAt: this.touchOrder
 		});
 
-		// último dedo tocado assume o controle
+		// último dedo tocado sempre assume
 		this.controllingPointerId = pointer.id;
-		this.drawZones(this.getInputBits());
+
+		this.drawZones(bits);
 	}
 
 	private onMove(pointer: Phaser.Input.Pointer) {
@@ -432,6 +436,7 @@ export class AreaControlScene extends Phaser.Scene {
 		current.bits = bits;
 		this.activePointers.set(pointer.id, current);
 
+		// redesenha usando sempre o dedo controlador atual
 		this.drawZones(this.getInputBits());
 	}
 
