@@ -26,7 +26,7 @@ const ONE_HOUR_TICKS = 60 * 60 * TICK_RATE; // 216 000
 const BASE_CTX: RunContext = {
 	runId: 'perf-test',
 	seed: '8a91d4c2',
-	engineVersion: '1.2.1',
+	engineVersion: '1.2.2',
 	config: { tickRate: TICK_RATE, worldWidth: 940, worldHeight: 640, playerLives: 3 }
 };
 

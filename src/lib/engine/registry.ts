@@ -10,6 +10,7 @@ import { engineV1_0_1Definition } from './v-1.0.1';
 import { engineV1_1_0Definition } from './v-1.1.0';
 import { engineV1_2_0Definition } from './v-1.2.0';
 import { engineV1_2_1Definition } from './v-1.2.1';
+import { engineV1_2_2Definition } from './v-1.2.2';
 import { eraseEngineCheckpointType, type EngineDefinition } from './definition';
 import { CURRENT_ENGINE_VERSION } from './current';
 
@@ -18,7 +19,8 @@ const registeredEngines = [
 	eraseEngineCheckpointType(engineV1_0_1Definition),
 	eraseEngineCheckpointType(engineV1_1_0Definition),
 	eraseEngineCheckpointType(engineV1_2_0Definition),
-	eraseEngineCheckpointType(engineV1_2_1Definition)
+	eraseEngineCheckpointType(engineV1_2_1Definition),
+	eraseEngineCheckpointType(engineV1_2_2Definition)
 ] as const;
 
 function buildEngineMap(definitions: readonly EngineDefinition[]): Map<string, EngineDefinition> {

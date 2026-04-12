@@ -6,7 +6,7 @@ import type { WorldState } from './types';
 import { defineEngine } from '../definition';
 import type { EngineConfig } from '../types';
 
-export const ENGINE_VERSION = '1.2.1';
+export const ENGINE_VERSION = '1.2.2';
 
 const defaultConfig = {
 	tickRate: TICK_RATE,
@@ -15,10 +15,10 @@ const defaultConfig = {
 	playerLives: PLAYER_LIVES
 } satisfies EngineConfig;
 
-export const engineV1_2_1Definition = defineEngine<WorldState>({
+export const engineV1_2_2Definition = defineEngine<WorldState>({
 	engineVersion: ENGINE_VERSION,
 	leaderboardVersion: ENGINE_VERSION,
-	displayName: `Engine v1.2.1 (${ENGINE_VERSION})`,
+	displayName: `Engine v1.2.2 (${ENGINE_VERSION})`,
 	replaySupported: true,
 	defaultConfig,
 	createSession: createEngineSession,

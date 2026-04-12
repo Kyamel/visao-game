@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { getCommonDifficultyMultiplier, getGhostSpawnChance } from './dificultSystem';
 
-describe('engine v1.2.1 difficulty tuning', () => {
+describe('engine v1.2.2 difficulty tuning', () => {
 	it('keeps the common score curve flatter between 50k and 100k', () => {
 		const m10k = getCommonDifficultyMultiplier(10_000);
 		const m50k = getCommonDifficultyMultiplier(50_000);

@@ -1451,7 +1451,12 @@ function stepCleanupOffscreen(world: WorldState): void {
 	w = 0;
 	for (let i = 0; i < world.playerBullets.length; i++) {
 		const b = world.playerBullets[i];
-		if (b.y > -BULLET_OFFSCREEN) {
+		if (
+			b.y < WORLD_H + BULLET_OFFSCREEN &&
+			b.y > -BULLET_OFFSCREEN &&
+			b.x > -BULLET_OFFSCREEN &&
+			b.x < WORLD_W + BULLET_OFFSCREEN
+		) {
 			world.playerBullets[w++] = b;
 		}
 	}

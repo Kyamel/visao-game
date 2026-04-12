@@ -8,7 +8,7 @@ import type { RunContext, WorldState } from './types';
 const BASE_CTX: RunContext = {
 	runId: 'chunk-sim-test',
 	seed: '8a91d4c2',
-	engineVersion: '1.2.1',
+	engineVersion: '1.2.2',
 	config: { tickRate: TICK_RATE, worldWidth: 940, worldHeight: 640, playerLives: 3 }
 };
 

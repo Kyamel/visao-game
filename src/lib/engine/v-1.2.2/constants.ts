@@ -13,7 +13,7 @@ export const GHOST_PROB_M_SCALE = 0.04;
 export const GHOST_PROB_MAX = 0.5;
 
 //  Velocidade máxima de inimigos
-// Em 1.2.1 o teto foi elevado demais e acima de ~120k os inimigos
+// Mantem o ajuste de 1.2.1: o teto anterior foi elevado demais e acima de ~120k os inimigos
 // atravessam a tela antes de realmente pressionar o jogador.
 export const ENEMY_SPEED_MAX = 320 * FEEL_SCALE;
 

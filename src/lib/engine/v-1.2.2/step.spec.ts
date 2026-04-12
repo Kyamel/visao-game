@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { EnemyKind } from '$lib/engine/types';
 import { createInitialWorld } from './world';
 import { step } from './step';
+import { BULLET_OFFSCREEN, WORLD_H, WORLD_W } from './constants';
 
 describe('engine v1.0.1 asteroid gravity', () => {
 	it('curves player bullets around golden asteroids but does not curve enemy bullets', () => {
@@ -127,6 +128,22 @@ describe('engine v1.0.1 asteroid gravity', () => {
 
 		expect(world.enemyBullets).toHaveLength(3);
 		expect(world.enemyBullets.every((bullet) => bullet.orbitAsteroidId === 10)).toBe(true);
+	});
+
+	it('despawns player bullets after they leave any world edge', () => {
+		const world = createInitialWorld('8a91d4c2');
+
+		world.playerBullets = [
+			{ id: 1, x: WORLD_W / 2, y: WORLD_H / 2, vx: 0, vy: 0, damage: 1 },
+			{ id: 2, x: -BULLET_OFFSCREEN - 1, y: WORLD_H / 2, vx: 0, vy: 0, damage: 1 },
+			{ id: 3, x: WORLD_W + BULLET_OFFSCREEN + 1, y: WORLD_H / 2, vx: 0, vy: 0, damage: 1 },
+			{ id: 4, x: WORLD_W / 2, y: -BULLET_OFFSCREEN - 1, vx: 0, vy: 0, damage: 1 },
+			{ id: 5, x: WORLD_W / 2, y: WORLD_H + BULLET_OFFSCREEN + 1, vx: 0, vy: 0, damage: 1 }
+		];
+
+		step(world, 0);
+
+		expect(world.playerBullets.map((bullet) => bullet.id)).toEqual([1]);
 	});
 
 	it('makes fighters loop behind the player and then climb back to the top', () => {
