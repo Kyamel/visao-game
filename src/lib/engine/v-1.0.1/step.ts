@@ -946,8 +946,8 @@ function kamikazeCoordForEdge(world: WorldState, edge: KamikazeEdge): number {
 
 function spawnKamikaze(world: WorldState, edge: KamikazeEdge, coord: number): void {
 	const speed = KAMIKAZE_SPEED / TICK_RATE;
-	let x = coord;
-	let y = coord;
+	let x: number;
+	let y: number;
 	let vx = 0;
 	let vy = 0;
 

@@ -248,9 +248,9 @@ export class WorldScene extends Phaser.Scene {
 		}
 
 		const margin = KAMIKAZE_WARNING_MARGIN;
-		let x = GAME_WIDTH / 2;
-		let y = GAME_HEIGHT / 2;
-		let rotation = 0;
+		let x: number;
+		let y: number;
+		let rotation: number;
 
 		if (warning.edge === 'left') {
 			x = margin;
