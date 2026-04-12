@@ -34,7 +34,11 @@ export async function processRunValidationService(db: Db, runId: string): Promis
 
 	const engine = resolveEngineDefinition(run.engine_version);
 	if (!engine) {
-		await RunRepository.markRejectedIfAwaitingValidation(db, runId, RunRejectionReason.UnsupportedEngineVersion);
+		await RunRepository.markRejectedIfAwaitingValidation(
+			db,
+			runId,
+			RunRejectionReason.UnsupportedEngineVersion
+		);
 		return;
 	}
 

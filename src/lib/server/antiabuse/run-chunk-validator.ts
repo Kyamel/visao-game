@@ -74,9 +74,9 @@ export function validateChunkSubmit(
 			result: {
 				finalTick: raw.finalTick,
 				score: raw.score,
-				reason: (
-					raw.reason === EndReason.Running ? EndReason.Finished : raw.reason
-				) as SimulationReason,
+				reason: (raw.reason === EndReason.Running
+					? EndReason.Finished
+					: raw.reason) as SimulationReason,
 				hash: raw.hash,
 				killStats: raw.killStats,
 				checkpoint: raw.checkpoint,

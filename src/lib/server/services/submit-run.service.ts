@@ -133,7 +133,14 @@ export async function submitRunService(
 	const latestCheckpoint = await RunRepository.findLatestCheckpoint(db, runId);
 	const storedInputCount = await RunRepository.countStoredInputFrames(db, runId);
 
-	const validation = validateChunkSubmit(engine, ctx, inputs, storedInputCount, latestCheckpoint, finalTick);
+	const validation = validateChunkSubmit(
+		engine,
+		ctx,
+		inputs,
+		storedInputCount,
+		latestCheckpoint,
+		finalTick
+	);
 	if (!validation.valid) {
 		await RunRepository.markRejected(db, runId, validation.reason);
 		return { success: false, validated: false, reason: validation.reason };

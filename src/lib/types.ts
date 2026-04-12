@@ -145,5 +145,5 @@ export enum RunRejectionReason {
 	FinalTickMismatch = 'final_tick_mismatch',
 	ScoreMismatch = 'score_mismatch',
 	ReasonMismatch = 'reason_mismatch',
-	DurationMismatch = 'duration_mismatch',
+	DurationMismatch = 'duration_mismatch'
 }
