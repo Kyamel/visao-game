@@ -73,62 +73,65 @@ export class PauseScene extends Phaser.Scene {
 	}
 
 	create() {
-		const cx = GAME_WIDTH / 2;
-		const cy = GAME_HEIGHT / 2;
+		const panelCenterX = GAME_WIDTH / 2;
+		const panelCenterY = GAME_HEIGHT / 2 - uiPx(12);
+
+		// Tudo deriva dessa âncora vertical.
+		// Se quiser subir/descer o conjunto inteiro, mexe aqui.
+		const pauseButtonYOffset = -uiPx(64);
+
+		const pauseCx = panelCenterX;
+		const pauseCy = panelCenterY + pauseButtonYOffset;
 		const r = uiPx(44);
 
-		const bg = this.add.rectangle(cx, cy, GAME_WIDTH, GAME_HEIGHT, 0x040a14, 0.55).setDepth(40);
+		const bg = this.add
+			.rectangle(panelCenterX, panelCenterY, GAME_WIDTH, GAME_HEIGHT, 0x040a14, 0.55)
+			.setDepth(40);
 
 		const circle = this.add.graphics().setAlpha(0.4).setDepth(41);
-		circle.fillStyle(0x1b2a12, 1);
-		circle.lineStyle(2, 0x8db34b, 1);
-		circle.fillCircle(cx, cy, r);
-		circle.strokeCircle(cx, cy, r);
+		const redrawPauseCircle = (hovered: boolean) => {
+			circle.clear();
+			circle.fillStyle(hovered ? 0x2d421b : 0x1b2a12, 1);
+			circle.lineStyle(2, 0x8db34b, 1);
+			circle.fillCircle(pauseCx, pauseCy, r);
+			circle.strokeCircle(pauseCx, pauseCy, r);
+		};
+		redrawPauseCircle(false);
 
 		const triSize = uiPx(22);
-		const triX = cx + uiPx(5);
+		const triX = pauseCx + uiPx(5);
 		const triangle = this.add.graphics().setDepth(41);
 		triangle.fillStyle(0xb8de6b, 1);
 		triangle.fillTriangle(
 			triX - triSize * 0.5,
-			cy - triSize,
+			pauseCy - triSize,
 			triX - triSize * 0.5,
-			cy + triSize,
+			pauseCy + triSize,
 			triX + triSize,
-			cy
+			pauseCy
 		);
 
 		const zone = this.add
-			.zone(cx, cy, r * 2, r * 2)
+			.zone(pauseCx, pauseCy, r * 2, r * 2)
 			.setDepth(42)
 			.setInteractive({ useHandCursor: true });
 
-		zone.on('pointerover', () => {
-			circle.clear();
-			circle.fillStyle(0x2d421b, 1);
-			circle.lineStyle(2, 0x8db34b, 1);
-			circle.fillCircle(cx, cy, r);
-			circle.strokeCircle(cx, cy, r);
-		});
-		zone.on('pointerout', () => {
-			circle.clear();
-			circle.fillStyle(0x1b2a12, 1);
-			circle.lineStyle(2, 0x8db34b, 1);
-			circle.fillCircle(cx, cy, r);
-			circle.strokeCircle(cx, cy, r);
-		});
+		zone.on('pointerover', () => redrawPauseCircle(true));
+		zone.on('pointerout', () => redrawPauseCircle(false));
 		zone.on('pointerup', () => this.sceneData.onTogglePause?.());
 
 		const makeButton = (y: number, label: string, onClick: () => void) => {
 			const w = uiPx(220);
 			const h = uiPx(38);
+
 			const btnBg = this.add
-				.rectangle(cx, y, w, h, 0x0b1426, 1)
+				.rectangle(panelCenterX, y, w, h, 0x0b1426, 1)
 				.setStrokeStyle(1, 0x8db34b, 1)
 				.setAlpha(0.4)
 				.setDepth(41);
+
 			const btnLabel = this.add
-				.text(cx, y, label, {
+				.text(panelCenterX, y, label, {
 					fontFamily: 'Aquire',
 					fontSize: uiFont(13),
 					fontStyle: 'bold',
@@ -136,8 +139,9 @@ export class PauseScene extends Phaser.Scene {
 				})
 				.setOrigin(0.5, 0.5)
 				.setDepth(42);
+
 			const btnZone = this.add
-				.zone(cx, y, w, h)
+				.zone(panelCenterX, y, w, h)
 				.setDepth(43)
 				.setInteractive({ useHandCursor: true });
 
@@ -158,11 +162,11 @@ export class PauseScene extends Phaser.Scene {
 			const w = uiPx(220);
 			const h = uiPx(10);
 			const knobR = uiPx(7);
-			const leftX = cx - w / 2;
+			const leftX = panelCenterX - w / 2;
 			const value = Phaser.Math.Clamp(getValue(), 0, 1);
 
 			const labelText = this.add
-				.text(cx, y - uiPx(26), '', {
+				.text(panelCenterX, y - uiPx(26), '', {
 					fontFamily: 'Aquire',
 					fontSize: uiFont(12),
 					fontStyle: 'bold',
@@ -172,7 +176,7 @@ export class PauseScene extends Phaser.Scene {
 				.setDepth(41);
 
 			const track = this.add
-				.rectangle(cx, y, w, h, 0x0b1426, 1)
+				.rectangle(panelCenterX, y, w, h, 0x0b1426, 1)
 				.setStrokeStyle(1, 0x8db34b, 1)
 				.setAlpha(0.4)
 				.setDepth(41);
@@ -186,7 +190,7 @@ export class PauseScene extends Phaser.Scene {
 			const knob = this.add.circle(leftX + w * value, y, knobR, 0xb8de6b, 1).setDepth(43);
 
 			const zone = this.add
-				.zone(cx, y, w, h * 3)
+				.zone(panelCenterX, y, w, h * 3)
 				.setDepth(44)
 				.setInteractive({ useHandCursor: true });
 
@@ -223,7 +227,8 @@ export class PauseScene extends Phaser.Scene {
 			this.activeSlider = null;
 		});
 
-		const sliderStartY = cy + uiPx(84);
+		const expiryTextY = panelCenterY - uiPx(128);
+		const sliderStartY = panelCenterY + uiPx(10);
 		const sliderGap = uiPx(46);
 		const btnStartY = sliderStartY + sliderGap * 2 + uiPx(8);
 		const btnGap = uiPx(12);
@@ -237,6 +242,7 @@ export class PauseScene extends Phaser.Scene {
 				this.sceneData.onSetMusicVolume?.(value);
 			}
 		);
+
 		const sfxSlider = makeSlider(
 			sliderStartY + sliderGap,
 			'Efeitos',
@@ -250,14 +256,17 @@ export class PauseScene extends Phaser.Scene {
 			this.sceneData.onToggleControlScheme?.();
 			this.refreshLabels();
 		});
+
 		const hitboxBtn = makeButton(btnStartY + btnStep, this.getHitboxLabel(), () => {
 			this.sceneData.onToggleCollision?.();
 			this.refreshLabels();
 		});
+
 		const fpsBtn = makeButton(btnStartY + btnStep * 2, this.getFpsLabel(), () => {
 			this.sceneData.onToggleFps?.();
 			this.refreshLabels();
 		});
+
 		const debugBtn = this.sceneData.onToggleDebugInvincible
 			? makeButton(btnStartY + btnStep * 3, this.getDebugLabel(), () => {
 					this.sceneData.onToggleDebugInvincible?.();
@@ -268,7 +277,7 @@ export class PauseScene extends Phaser.Scene {
 		let debugNote: Phaser.GameObjects.Text | undefined;
 		if (debugBtn) {
 			debugNote = this.add
-				.text(cx, debugBtn.btnLabel.y + uiPx(24), this.getDebugNote(), {
+				.text(panelCenterX, debugBtn.btnLabel.y + uiPx(24), this.getDebugNote(), {
 					fontFamily: 'Aquire',
 					fontSize: uiFont(14),
 					color: '#ff9944',
@@ -279,14 +288,15 @@ export class PauseScene extends Phaser.Scene {
 				.setDepth(42);
 		}
 
-		// Score slider — só aparece quando debug invencível está ativo
 		const DEBUG_SCORE_MAX = 300_000;
 		const flags = this.getFlags();
 		this.debugScoreObjects = [];
+
 		if (flags.debugInvincible && this.sceneData.onSetDebugScore) {
 			const scoreSliderY = debugNote
 				? debugNote.getBounds().bottom + uiPx(36)
 				: btnStartY + btnStep * 3;
+
 			const scoreSlider = makeSlider(
 				scoreSliderY,
 				'Score',
@@ -296,6 +306,7 @@ export class PauseScene extends Phaser.Scene {
 				},
 				(t) => `Score: ${Math.round(t * DEBUG_SCORE_MAX).toLocaleString('pt-BR')}`
 			);
+
 			this.debugScoreSlider = scoreSlider;
 			this.debugScoreObjects.push(
 				scoreSlider.label,
@@ -315,9 +326,10 @@ export class PauseScene extends Phaser.Scene {
 
 		const expiryInfo = this.sceneData.getRunExpiryInfo?.();
 		const expiryObjects: Phaser.GameObjects.GameObject[] = [];
+
 		if (expiryInfo) {
 			const expiryText = this.add
-				.text(cx, cy - uiPx(110), '', {
+				.text(panelCenterX, expiryTextY, '', {
 					fontFamily: 'Aquire',
 					fontSize: uiFont(11),
 					color: '#ffcc44',
@@ -325,19 +337,22 @@ export class PauseScene extends Phaser.Scene {
 				})
 				.setOrigin(0.5, 1)
 				.setDepth(42);
+
 			this.expiryText = expiryText;
 			expiryObjects.push(expiryText);
 
 			const updateExpiry = () => {
 				if (!this.expiryText) return;
+
 				const msLeft = expiryInfo.expiresAt - Date.now();
 				if (msLeft <= 0) {
-					this.expiryText.setText('Partida será cancelada em breve');
+					this.expiryText.setText('Partida expirada por inatividade');
 				} else {
 					const minsLeft = Math.ceil(msLeft / 60_000);
 					this.expiryText.setText(`Partida expira em ${minsLeft} min se inativo`);
 				}
 			};
+
 			updateExpiry();
 			this.time.addEvent({ delay: 10_000, callback: updateExpiry, loop: true });
 		}
