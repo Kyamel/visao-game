@@ -133,8 +133,10 @@ export async function submitRunService(
 		config: JSON.parse(run.config_json)
 	} as const;
 
-	const latestCheckpoint = await RunRepository.findLatestCheckpoint(db, runId);
-	const storedInputCount = await RunRepository.countStoredInputFrames(db, runId);
+	const [latestCheckpoint, storedInputCount] = await Promise.all([
+		RunRepository.findLatestCheckpoint(db, runId),
+		RunRepository.countStoredInputFrames(db, runId)
+	]);
 
 	const validation = validateChunkSubmit(
 		engine,
