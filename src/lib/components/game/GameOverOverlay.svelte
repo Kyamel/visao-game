@@ -245,8 +245,13 @@
 				void fetchRanks(result.result.runId);
 			}
 		} catch (error) {
-			saveError =
-				error instanceof Error ? error.message : 'Falha inesperada ao conectar com o servidor.';
+			if (error instanceof SubmitRunHttpError && error.status === 503) {
+				saveError =
+					'O servidor demorou demais para processar sua partida (503). Clique em "Tentar de novo" para reenviar.';
+			} else {
+				saveError =
+					error instanceof Error ? error.message : 'Falha inesperada ao conectar com o servidor.';
+			}
 			saveErrorRetryable = true;
 
 			if (error instanceof SubmitRunHttpError) {
