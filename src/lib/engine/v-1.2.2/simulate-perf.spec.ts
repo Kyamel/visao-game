@@ -40,6 +40,63 @@ function entityCount(world: WorldState): number {
 	);
 }
 
+function measureEndgameChunk(chunkTicks: number, label: string): void {
+	const ENDGAME_SCORE = 100_000;
+	const WARMUP_TICKS = 30 * TICK_RATE;
+	const ROUNDS = 7;
+
+	const world = createInitialWorld(BASE_CTX.seed);
+	world.debugInvincible = true;
+	world.score = ENDGAME_SCORE;
+
+	for (let i = 0; i < WARMUP_TICKS; i++) {
+		step(world, 0);
+	}
+
+	const checkpoint = snapshotWorld(world);
+	const fromTick = checkpoint.tick;
+	const toTick = fromTick + chunkTicks;
+	const beforeEntities = entityCount(checkpoint);
+
+	const timings: number[] = [];
+	let result = simulateChunk(BASE_CTX, checkpoint, [], toTick, 0);
+	for (let i = 0; i < ROUNDS; i++) {
+		const t0 = performance.now();
+		result = simulateChunk(BASE_CTX, checkpoint, [], toTick, 0);
+		timings.push(performance.now() - t0);
+	}
+
+	const afterEntities = entityCount(result.checkpoint as WorldState);
+	const sortedTimings = [...timings].sort((a, b) => a - b);
+	const bestMs = sortedTimings[0];
+	const worstMs = sortedTimings[sortedTimings.length - 1];
+	const avgMs = timings.reduce((sum, ms) => sum + ms, 0) / timings.length;
+	const usPerTick = (bestMs / chunkTicks) * 1000;
+	const chunksIn30sCpu = CF_CPU_LIMIT_MS / bestMs;
+
+	const stringifyStart = performance.now();
+	const checkpointJson = JSON.stringify(result.checkpoint);
+	const stringifyMs = performance.now() - stringifyStart;
+
+	console.log(`\n--- simulateChunk() endgame ${label} ---`);
+	console.log(`Score inicial       : ${Math.floor(checkpoint.score).toLocaleString('pt-BR')}`);
+	console.log(`Tick inicial        : ${fromTick.toLocaleString('pt-BR')}`);
+	console.log(`Ticks do chunk      : ${chunkTicks.toLocaleString('pt-BR')}`);
+	console.log(`Entidades antes     : ${beforeEntities.toLocaleString('pt-BR')}`);
+	console.log(`Entidades depois    : ${afterEntities.toLocaleString('pt-BR')}`);
+	console.log(`Rodadas             : ${ROUNDS}`);
+	console.log(`CPU do chunk best   : ${bestMs.toFixed(2)} ms`);
+	console.log(`CPU do chunk media  : ${avgMs.toFixed(2)} ms`);
+	console.log(`CPU do chunk worst  : ${worstMs.toFixed(2)} ms`);
+	console.log(`Media por tick      : ${usPerTick.toFixed(2)} us`);
+	console.log(`Chunks em 30s CPU   : ${chunksIn30sCpu.toFixed(1)}`);
+	console.log(`Checkpoint JSON     : ${(checkpointJson.length / 1024).toFixed(1)} KiB`);
+	console.log(`JSON.stringify      : ${stringifyMs.toFixed(2)} ms`);
+
+	expect(result.finalTick).toBe(toTick);
+	expect(result.score).toBeGreaterThanOrEqual(ENDGAME_SCORE);
+}
+
 // ─── 1. Custo por tick em janelas de 2s (com acúmulo de entidades) ────────────
 
 describe('simulate perf — custo por tick ao longo do tempo', () => {
@@ -124,61 +181,11 @@ describe('simulate perf — 10 minutos de partida', () => {
 
 describe('simulateChunk perf — chunk endgame de 10 segundos', () => {
 	it('mede o custo de um chunk de 10s com score acima de 100k', { timeout: 30_000 }, () => {
-		const ENDGAME_SCORE = 100_000;
-		const WARMUP_TICKS = 30 * TICK_RATE;
-		const CHUNK_TICKS = 10 * TICK_RATE;
-		const ROUNDS = 7;
+		measureEndgameChunk(10 * TICK_RATE, '10s');
+	});
 
-		const world = createInitialWorld(BASE_CTX.seed);
-		world.debugInvincible = true;
-		world.score = ENDGAME_SCORE;
-
-		for (let i = 0; i < WARMUP_TICKS; i++) {
-			step(world, 0);
-		}
-
-		const checkpoint = snapshotWorld(world);
-		const fromTick = checkpoint.tick;
-		const toTick = fromTick + CHUNK_TICKS;
-		const beforeEntities = entityCount(checkpoint);
-
-		const timings: number[] = [];
-		let result = simulateChunk(BASE_CTX, checkpoint, [], toTick, 0);
-		for (let i = 0; i < ROUNDS; i++) {
-			const t0 = performance.now();
-			result = simulateChunk(BASE_CTX, checkpoint, [], toTick, 0);
-			timings.push(performance.now() - t0);
-		}
-
-		const afterEntities = entityCount(result.checkpoint as WorldState);
-		const sortedTimings = [...timings].sort((a, b) => a - b);
-		const bestMs = sortedTimings[0];
-		const worstMs = sortedTimings[sortedTimings.length - 1];
-		const avgMs = timings.reduce((sum, ms) => sum + ms, 0) / timings.length;
-		const usPerTick = (bestMs / CHUNK_TICKS) * 1000;
-		const chunksIn30sCpu = CF_CPU_LIMIT_MS / bestMs;
-
-		const stringifyStart = performance.now();
-		const checkpointJson = JSON.stringify(result.checkpoint);
-		const stringifyMs = performance.now() - stringifyStart;
-
-		console.log('\n--- simulateChunk() endgame 10s ---');
-		console.log(`Score inicial       : ${Math.floor(checkpoint.score).toLocaleString('pt-BR')}`);
-		console.log(`Tick inicial        : ${fromTick.toLocaleString('pt-BR')}`);
-		console.log(`Ticks do chunk      : ${CHUNK_TICKS.toLocaleString('pt-BR')}`);
-		console.log(`Entidades antes     : ${beforeEntities.toLocaleString('pt-BR')}`);
-		console.log(`Entidades depois    : ${afterEntities.toLocaleString('pt-BR')}`);
-		console.log(`Rodadas             : ${ROUNDS}`);
-		console.log(`CPU do chunk best   : ${bestMs.toFixed(2)} ms`);
-		console.log(`CPU do chunk media  : ${avgMs.toFixed(2)} ms`);
-		console.log(`CPU do chunk worst  : ${worstMs.toFixed(2)} ms`);
-		console.log(`Media por tick      : ${usPerTick.toFixed(2)} us`);
-		console.log(`Chunks em 30s CPU   : ${chunksIn30sCpu.toFixed(1)}`);
-		console.log(`Checkpoint JSON     : ${(checkpointJson.length / 1024).toFixed(1)} KiB`);
-		console.log(`JSON.stringify      : ${stringifyMs.toFixed(2)} ms`);
-
-		expect(result.finalTick).toBe(toTick);
-		expect(result.score).toBeGreaterThanOrEqual(ENDGAME_SCORE);
+	it('mede o custo de um chunk de 1s com score acima de 100k', { timeout: 30_000 }, () => {
+		measureEndgameChunk(TICK_RATE, '1s');
 	});
 });
 

@@ -397,6 +397,120 @@ Ou, no futuro, pode ate suportar replay parcial por checkpoint. Mas isso e opcio
 - complica um pouco o cliente e o schema
 - exige politica clara para runs abandonadas e chunks fora de ordem
 
+## Nota de CPU no Workers Free
+
+Em 2026-04-13, o projeto estava rodando no plano Cloudflare Workers Free. Esse plano tem limite pratico muito baixo para CPU por request, e a validacao de chunks de 10s ainda fica acima desse limite em cenarios de endgame.
+
+Benchmark local da engine `v-1.2.2`, em um chunk de 10s acima de 100k de score:
+
+```text
+Score inicial       : 108.729
+Tick inicial        : 1.800
+Ticks do chunk      : 600
+Entidades antes     : 101
+Entidades depois    : 113
+Rodadas             : 7
+CPU do chunk best   : 59.55 ms
+CPU do chunk media  : 63.29 ms
+CPU do chunk worst  : 70.44 ms
+Media por tick      : 99.25 us
+Chunks em 30s CPU   : 503.8
+Checkpoint JSON     : 14.0 KiB
+JSON.stringify      : 0.15 ms
+```
+
+Antes da otimizacao headless da engine, o mesmo cenario simples media aproximadamente `99.52 ms` para um chunk de 10s. Depois das otimizacoes, a media caiu para aproximadamente `63 ms`, mas isso ainda e varias vezes maior que o alvo de `10 ms` do Workers Free.
+
+### Maior gargalo
+
+O gargalo principal e a simulacao deterministica tick a tick, nao a serializacao do checkpoint.
+
+Sinais que apontam para isso:
+
+- `JSON.stringify` do checkpoint medido ficou em aproximadamente `0.15 ms`.
+- o checkpoint ficou com cerca de `14 KiB`, pequeno perto do custo total.
+- o custo medio por tick ficou perto de `99 us`.
+- 600 ticks de um chunk de 10s acumulam cerca de `60 ms` so de simulacao.
+
+O servidor nao pode pular ticks de 1s em 1s sem mudar o modelo de validacao. O estado de cada tick depende dos ticks anteriores: movimento, colisao, RNG, cooldowns, buffs, score passivo, boss, railgun, kamikaze, ghosts e destroyer. Se o servidor aceitar snapshots intermediarios enviados pelo cliente, ele deixa de validar autoritativamente a run.
+
+### Otimizacoes ja aplicadas
+
+- `simulateChunk` passou a usar um caminho headless (`stepWorld`) em vez de `step`.
+- o caminho headless nao constroi `EngineFrame` para renderizacao Phaser em cada tick.
+- eventos de renderer/audio nao sao emitidos durante simulacao server-side.
+- raio de colisao de inimigo passou a ser cacheado no estado da entidade.
+- balas orbitais passaram a consultar inimigo por mapa de ids, evitando `find` repetido.
+- gravidade passou a iterar apenas asteroides, nao todos os inimigos.
+
+Essas mudancas reduzem custo sem alterar regras de gameplay, porque a mutacao do `WorldState` continua seguindo a mesma ordem de simulacao.
+
+### Estrategias possiveis a partir daqui
+
+#### 1. Micro-chunks sincronizados
+
+Reduzir `RUN_CHUNK_SECONDS` de `10s` para algo entre `0.5s` e `1s`.
+
+Estimativa grosseira pelo benchmark atual:
+
+- `10s` / 600 ticks: `~63 ms` medio.
+- `1s` / 60 ticks: `~6.3 ms` so de simulacao.
+- `0.5s` / 30 ticks: `~3.1 ms` so de simulacao.
+
+O custo real do request tambem inclui parse JSON, schema, hash do token, consultas D1, inserts e update de checkpoint. Por isso `1s` pode ainda ficar apertado no Free, enquanto `0.5s` tende a ter mais folga.
+
+Trade-off: aumenta muito o numero de requests por run.
+
+#### 2. Endpoint de chunk mais barato
+
+Separar o endpoint em duas responsabilidades:
+
+- request do jogador persiste input bruto e retorna rapido;
+- validacao/checkpoint roda fora do caminho critico.
+
+Mesmo antes de usar Queue, da para reduzir trabalho sincrono do `/chunks` removendo tudo que nao precisa bloquear a resposta. No Free, porem, qualquer validacao de 10s continua grande demais.
+
+#### 3. Cloudflare Queues com micro-validacao
+
+Usar Cloudflare Queues para processar validacao em background. O `/chunks` vira produtor de mensagens e retorna rapido. O consumer valida pedacos pequenos e salva checkpoint.
+
+Importante: Queue nao remove o limite de CPU por execucao do Worker Free. Se o consumer processar 10s de uma vez, o problema reaparece. Para Free, a Queue precisa processar micro-chunks, por exemplo `0.5s` ou `1s`, e reenfileirar o proximo trecho ate alcançar o fim.
+
+Trade-offs:
+
+- adiciona infra e fluxo assincrono;
+- score pode ficar pendente por alguns segundos;
+- exige idempotencia forte no consumer;
+- melhora robustez contra request timeout e conexao ruim do jogador.
+
+#### 4. Workers Paid
+
+Se a meta for manter chunks de `10s`, o caminho mais simples e migrar para Workers Paid e configurar um limite de CPU maior. Nesse caso, o benchmark atual indica que 10s de chunk tem folga ampla contra 30s de CPU, mas ainda vale manter observabilidade para picos de endgame extremo.
+
+Trade-off: custo financeiro, mas reduz complexidade tecnica.
+
+#### 5. Otimizacoes profundas de engine
+
+Ainda existem caminhos de otimizacao, principalmente em colisao, gravidade e estruturas de entidades. Exemplos:
+
+- particionar entidades espacialmente para reduzir comparacoes de colisao;
+- manter listas auxiliares de inimigos por tipo;
+- reduzir uso de `Set`/`Map` nos trechos quentes;
+- revisar gravidade de asteroide e balas orbitais;
+- medir custo de D1 e parse JSON separadamente em ambiente Worker.
+
+Essas mudancas podem ajudar, mas sao mais arriscadas porque aproximam a otimizacao da logica de gameplay. A meta de `10 ms` para 10s de gameplay provavelmente nao e realista so com micro-otimizacoes mantendo a mesma simulacao tick a tick.
+
+### Recomendacao atual
+
+Para continuar no Workers Free, a direcao mais realista e:
+
+1. reduzir chunks para `0.5s` ou `1s`;
+2. medir `/chunks` completo em ambiente Worker, nao so `simulateChunk`;
+3. se `1s` ainda estourar, usar `0.5s`;
+4. depois mover a validacao para Queue, mas mantendo micro-chunks no consumer;
+5. se a quantidade de requests ficar ruim demais, comparar custo/complexidade contra Workers Paid.
+
 ## Ordem recomendada de implementacao
 
 ### Fase 1: preparar a engine
