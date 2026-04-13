@@ -38,6 +38,7 @@ export class HudScene extends Phaser.Scene {
 	private mode: HudSceneMode = 'game';
 	private showFps = false;
 	private ready = false;
+	private destroyed = false;
 
 	private hudScore?: Phaser.GameObjects.Text;
 	private hudLives?: Phaser.GameObjects.Text;
@@ -75,6 +76,7 @@ export class HudScene extends Phaser.Scene {
 	}
 
 	create() {
+		this.destroyed = false;
 		this.ready = false;
 		this.lastHudScore = -1;
 		this.lastHudLives = -1;
@@ -220,6 +222,16 @@ export class HudScene extends Phaser.Scene {
 			this.setPaused(this.pendingPaused);
 			this.pendingPaused = null;
 		}
+
+		this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.cleanupScene());
+		this.events.once(Phaser.Scenes.Events.DESTROY, () => this.cleanupScene());
+	}
+
+	private cleanupScene() {
+		this.destroyed = true;
+		this.ready = false;
+		this.pendingState = undefined;
+		this.pendingPaused = null;
 	}
 
 	private getGhostSlotPosition(slot: number) {
@@ -330,10 +342,12 @@ export class HudScene extends Phaser.Scene {
 	}
 
 	update(_time: number, delta: number) {
+		if (this.destroyed) return;
 		this.updateFpsDisplay(delta);
 	}
 
 	public updateHud(state: HudState) {
+		if (this.destroyed || this.sys.settings.active !== true) return;
 		if (!this.ready || !this.hudScore || !this.hudLives || !this.hudTime || !this.hudStatus) {
 			this.pendingState = state;
 			return;

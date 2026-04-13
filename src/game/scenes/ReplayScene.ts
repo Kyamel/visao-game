@@ -63,8 +63,7 @@ export class ReplayScene extends Phaser.Scene {
 		this.togglePause();
 	};
 	private onReplayHotkey = (event: KeyboardEvent) => {
-		if (this.destroyed || !this.scene?.manager) return;
-		if (!this.scene.isActive()) return;
+		if (!this.isReplaySceneUsable()) return;
 		if (this.isEditableTarget(event.target)) return;
 		if (event.repeat) return;
 
@@ -179,9 +178,17 @@ export class ReplayScene extends Phaser.Scene {
 		window.removeEventListener('keydown', this.onReplayHotkey, { capture: true });
 
 		if (!this.scene?.manager) return;
-		if (this.scene.isActive('pause')) this.scene.stop('pause');
-		if (this.scene.isActive('hud')) this.scene.stop('hud');
-		if (this.scene.isActive('world')) this.scene.stop('world');
+		if (this.isSubSceneActive('pause')) this.scene.stop('pause');
+		if (this.isSubSceneActive('hud')) this.scene.stop('hud');
+		if (this.isSubSceneActive('world')) this.scene.stop('world');
+	}
+
+	private isReplaySceneUsable(): boolean {
+		return !this.destroyed && this.sys.settings.active === true && Boolean(this.scene?.manager);
+	}
+
+	private isSubSceneActive(key: string): boolean {
+		return Boolean(this.scene?.manager) && this.scene.isActive(key);
 	}
 
 	update(_time: number, delta: number) {
@@ -252,23 +259,25 @@ export class ReplayScene extends Phaser.Scene {
 		const status = `Buffs: ${buffs.length ? buffs.join(' · ') : '—'}`;
 		const boss = frame.enemies.find((e) => e.kind === EnemyKind.Boss);
 		const tickRate = this.replayData.config?.tickRate ?? TICK_RATE;
-		this.hudScene?.updateHud({
-			score: Math.floor(frame.score),
-			lives: frame.player.lives,
-			tick: frame.tick,
-			tickRate,
-			status,
-			boss: boss ? { hp: boss.hp, maxHp: boss.maxHp } : null,
-			ghostCount: frame.ghostKillCount ?? 0
-		});
+		if (this.hudScene?.sys.settings.active) {
+			this.hudScene.updateHud({
+				score: Math.floor(frame.score),
+				lives: frame.player.lives,
+				tick: frame.tick,
+				tickRate,
+				status,
+				boss: boss ? { hp: boss.hp, maxHp: boss.maxHp } : null,
+				ghostCount: frame.ghostKillCount ?? 0
+			});
+		}
 	}
 
 	private showReplayEnd() {
 		this.sound.get('bgm')?.stop();
 		this.sound.get(AudioKey.BossBgm)?.stop();
 		this.stopKamikazeCharge();
-		if (this.scene.isActive('pause')) this.scene.stop('pause');
-		if (this.scene.isActive('hud')) this.scene.stop('hud');
+		if (this.isSubSceneActive('pause')) this.scene.stop('pause');
+		if (this.isSubSceneActive('hud')) this.scene.stop('hud');
 		const cx = GAME_WIDTH / 2;
 		const cy = GAME_HEIGHT / 2;
 		const panelW = Math.min(uiPx(320), GAME_WIDTH - uiPx(60));
@@ -351,6 +360,7 @@ export class ReplayScene extends Phaser.Scene {
 
 	/** Seek para um tick específico. Recria a sessão se for necessário retroceder. */
 	seekToTick(targetTick: number) {
+		if (!this.isReplaySceneUsable()) return;
 		if (!this.engineDef || !this.replayData || !this.engineDef.replaySupported) return;
 
 		const clampedTick = Math.max(0, Math.min(targetTick, this.replayData.finalTick));
@@ -403,6 +413,7 @@ export class ReplayScene extends Phaser.Scene {
 
 	/** Pausa/retoma o replay sem abrir o menu de pausa. Usado pelos controles da timeline. */
 	setReplayPaused(paused: boolean) {
+		if (!this.isReplaySceneUsable()) return;
 		this.isPaused = paused;
 		this.hudScene?.setPaused(paused);
 		this.worldScene?.setPaused(paused);
@@ -416,7 +427,7 @@ export class ReplayScene extends Phaser.Scene {
 			if (bossBgm?.isPaused) bossBgm.resume();
 			else if (bgm?.isPaused) bgm.resume();
 			else if (!bgm?.isPlaying && !bossBgm?.isPlaying) this.playMusic();
-			if (this.scene.isActive('pause')) this.scene.stop('pause');
+			if (this.isSubSceneActive('pause')) this.scene.stop('pause');
 		}
 	}
 
@@ -429,6 +440,7 @@ export class ReplayScene extends Phaser.Scene {
 	}
 
 	private skipSeconds(seconds: number) {
+		if (!this.isReplaySceneUsable()) return;
 		const tickRate = this.replayData.config?.tickRate ?? TICK_RATE;
 		const current = this.getCurrentTick();
 		const target = current + Math.round(seconds * tickRate);
@@ -436,12 +448,13 @@ export class ReplayScene extends Phaser.Scene {
 	}
 
 	private restartSubScenes() {
-		if (!this.scene.isActive('world')) {
+		if (!this.isReplaySceneUsable()) return;
+		if (!this.isSubSceneActive('world')) {
 			this.scene.launch('world');
 			this.worldScene = this.scene.get('world') as WorldScene;
 			this.scene.sendToBack('world');
 		}
-		if (!this.scene.isActive('hud')) {
+		if (!this.isSubSceneActive('hud')) {
 			this.scene.launch('hud', {
 				mode: 'replay',
 				showFps: this.showFps,
@@ -458,6 +471,7 @@ export class ReplayScene extends Phaser.Scene {
 	// Pause
 
 	private togglePause() {
+		if (!this.isReplaySceneUsable()) return;
 		this.isPaused = !this.isPaused;
 		this.hudScene?.setPaused(this.isPaused);
 		if (this.isPaused) this.tickAccumulator = 0;
@@ -507,7 +521,7 @@ export class ReplayScene extends Phaser.Scene {
 		} else {
 			if (bossBgm?.isPaused) bossBgm.resume();
 			else if (bgm?.isPaused) bgm.resume();
-			if (this.scene.isActive('pause')) {
+			if (this.isSubSceneActive('pause')) {
 				this.scene.stop('pause');
 			}
 		}
