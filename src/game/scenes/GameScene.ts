@@ -137,6 +137,7 @@ export class GameScene extends Phaser.Scene {
 
 	// Visibility handler (armazenado para poder remover no shutdown)
 	private onVisibilityChange = () => {
+		if (this.destroyed) return;
 		if (document.hidden && !this.isPaused && !this.isGameOver && !this.isWaitingForRun) {
 			this.togglePause();
 		}
