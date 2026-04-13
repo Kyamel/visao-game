@@ -83,6 +83,7 @@ export class WorldScene extends Phaser.Scene {
 
 		this.debugGraphics = this.add.graphics().setDepth(25).setVisible(this.showCollisionDebug);
 		this.railgunGraphics = this.add.graphics().setDepth(12);
+		this.kamikazeWarning = undefined;
 
 		this.ready = true;
 
