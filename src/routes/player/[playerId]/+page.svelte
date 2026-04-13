@@ -144,7 +144,7 @@
 	<SectionHeading
 		eyebrow="Perfil do jogador"
 		title="Perfil público"
-		description="Melhor run autenticada, histórico de partidas e seguidores."
+		description="Estatísticas e histórico de partidas."
 	/>
 
 	{#if profileLoading}
