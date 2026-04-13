@@ -173,7 +173,7 @@ export class ReplayScene extends Phaser.Scene {
 
 	private cleanupSceneListeners() {
 		this.destroyed = true;
-		this.input.keyboard?.removeCapture('SPACE,A,D');
+		this.safeRemoveKeyboardCapture('SPACE,A,D');
 		this.input.keyboard?.off('keydown-SPACE', this.onPauseKey);
 		window.removeEventListener('keydown', this.onReplayHotkey, { capture: true });
 
@@ -189,6 +189,15 @@ export class ReplayScene extends Phaser.Scene {
 
 	private isSubSceneActive(key: string): boolean {
 		return Boolean(this.scene?.manager) && this.scene.isActive(key);
+	}
+
+	private safeRemoveKeyboardCapture(keys: string) {
+		try {
+			if (!this.input.keyboard || !this.input.keyboard.manager) return;
+			this.input.keyboard.removeCapture(keys);
+		} catch (err) {
+			console.warn('Nao foi possivel limpar captura de teclado do replay.', err);
+		}
 	}
 
 	update(_time: number, delta: number) {

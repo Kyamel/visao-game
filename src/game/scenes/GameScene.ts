@@ -288,12 +288,12 @@ export class GameScene extends Phaser.Scene {
 			document.removeEventListener('visibilitychange', this.onVisibilityChange);
 			window.removeEventListener('keydown', this.onWasdKeyDown, { capture: true });
 			window.removeEventListener('keyup', this.onWasdKeyUp, { capture: true });
-			this.input.keyboard?.removeCapture('UP,DOWN,LEFT,RIGHT,SPACE');
-			if (this.scene.isActive('pause')) this.scene.stop('pause');
-			if (this.scene.isActive('hud')) this.scene.stop('hud');
-			if (this.scene.isActive('joystick')) this.scene.stop('joystick');
-			if (this.scene.isActive('areacontrol')) this.scene.stop('areacontrol');
-			if (this.scene.isActive('world')) this.scene.stop('world');
+			this.safeRemoveKeyboardCapture('UP,DOWN,LEFT,RIGHT,SPACE');
+			if (this.isSubSceneActive('pause')) this.scene.stop('pause');
+			if (this.isSubSceneActive('hud')) this.scene.stop('hud');
+			if (this.isSubSceneActive('joystick')) this.scene.stop('joystick');
+			if (this.isSubSceneActive('areacontrol')) this.scene.stop('areacontrol');
+			if (this.isSubSceneActive('world')) this.scene.stop('world');
 		});
 
 		// Expõe pause/resume para o host externo (ex: StandaloneApp)
@@ -577,6 +577,19 @@ export class GameScene extends Phaser.Scene {
 		if (!(target instanceof HTMLElement)) return false;
 		const tag = target.tagName;
 		return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || target.isContentEditable;
+	}
+
+	private safeRemoveKeyboardCapture(keys: string) {
+		try {
+			if (!this.input.keyboard || !this.input.keyboard.manager) return;
+			this.input.keyboard.removeCapture(keys);
+		} catch (err) {
+			console.warn('Nao foi possivel limpar captura de teclado.', err);
+		}
+	}
+
+	private isSubSceneActive(key: string): boolean {
+		return Boolean(this.scene?.manager) && this.scene.isActive(key);
 	}
 
 	private markRunInvalid(reason: string) {
