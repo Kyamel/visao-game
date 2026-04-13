@@ -1,6 +1,11 @@
 import type { Db } from '$lib/server/db/client';
 import { resolveEngineDefinition } from '$lib/engine/registry';
-import { EndReason, type EngineConfig, type RunEndReason } from '$lib/engine/types';
+import {
+	EndReason,
+	type EngineConfig,
+	type RunEndReason,
+	type SimulationResult
+} from '$lib/engine/types';
 import { checkScoreSanity } from '../antiabuse/score-rules';
 import { compareClaimToSimulation, validateRun } from '../antiabuse/run-validator';
 import { RunRejectionReason } from '$lib/types';
@@ -24,7 +29,11 @@ export async function processRunValidationService(db: Db, runId: string): Promis
 	const run = await RunRepository.claimForValidation(db, runId, staleBeforeIso);
 	if (!run) return;
 
-	const inputs = await RunRepository.findReplayInputs(db, runId);
+	const [inputs, latestCheckpoint] = await Promise.all([
+		RunRepository.findReplayInputs(db, runId),
+		RunRepository.findLatestCheckpoint(db, runId)
+	]);
+
 	const claim = {
 		finalTick: run.final_tick ?? 0,
 		score: run.client_score ?? 0,
@@ -54,31 +63,86 @@ export async function processRunValidationService(db: Db, runId: string): Promis
 	}
 
 	const config = JSON.parse(run.config_json) as EngineConfig;
-	const validationStartedAt = performance.now();
-	const validation = validateRun(
-		buildRunContext(runId, run.seed, config, engine.engineVersion),
-		inputs,
-		claim.finalTick
-	);
-	const validationMs = performance.now() - validationStartedAt;
+	const ctx = buildRunContext(runId, run.seed, config, engine.engineVersion);
 
-	if (!validation.valid) {
-		logRunValidation({
-			runId,
-			event: 'run_submit_rejected',
-			engineVersion: run.engine_version,
-			claim,
-			inputs: summarizeInputs(inputs),
-			reason: validation.reason,
-			validationMs
-		});
-		await RunRepository.markRejectedIfAwaitingValidation(db, runId, validation.reason);
-		return;
+	const validationStartedAt = performance.now();
+	let simulationResult: SimulationResult;
+
+	if (latestCheckpoint && engine.simulateChunk) {
+		// Chunk-based run: resume from the latest pre-validated checkpoint so we
+		// only simulate the tail instead of re-running the entire game.
+		const tailFromTick = latestCheckpoint.to_tick;
+		const tailInputs = inputs.filter((f) => f.tick > tailFromTick);
+
+		let tailInitialButtons = 0;
+		for (let i = inputs.length - 1; i >= 0; i--) {
+			if (inputs[i].tick <= tailFromTick) {
+				tailInitialButtons = inputs[i].buttons;
+				break;
+			}
+		}
+
+		const checkpoint = JSON.parse(latestCheckpoint.world_snapshot_json) as unknown;
+		const raw = engine.simulateChunk(
+			ctx,
+			checkpoint,
+			tailInputs,
+			claim.finalTick,
+			tailInitialButtons
+		);
+
+		if (raw.reason === EndReason.Invalid) {
+			logRunValidation({
+				runId,
+				event: 'run_submit_rejected',
+				engineVersion: run.engine_version,
+				claim,
+				inputs: summarizeInputs(inputs),
+				reason: RunRejectionReason.InvalidChunkSimulation,
+				validationMs: performance.now() - validationStartedAt
+			});
+			await RunRepository.markRejectedIfAwaitingValidation(
+				db,
+				runId,
+				RunRejectionReason.InvalidChunkSimulation
+			);
+			return;
+		}
+
+		simulationResult = {
+			finalTick: raw.finalTick,
+			score: raw.score,
+			reason: raw.reason === EndReason.Running ? EndReason.Finished : raw.reason,
+			hash: raw.hash,
+			killStats: raw.killStats
+		};
+	} else {
+		// Full simulation from scratch.
+		const validation = validateRun(ctx, inputs, claim.finalTick);
+		const validationMs = performance.now() - validationStartedAt;
+
+		if (!validation.valid) {
+			logRunValidation({
+				runId,
+				event: 'run_submit_rejected',
+				engineVersion: run.engine_version,
+				claim,
+				inputs: summarizeInputs(inputs),
+				reason: validation.reason,
+				validationMs
+			});
+			await RunRepository.markRejectedIfAwaitingValidation(db, runId, validation.reason);
+			return;
+		}
+
+		simulationResult = validation.result;
 	}
+
+	const validationMs = performance.now() - validationStartedAt;
 
 	const claimMatch = compareClaimToSimulation(
 		claim,
-		validation.result,
+		simulationResult,
 		run.tick_rate || config.tickRate
 	);
 	if (!claimMatch.ok) {
@@ -88,7 +152,7 @@ export async function processRunValidationService(db: Db, runId: string): Promis
 			engineVersion: run.engine_version,
 			claim,
 			inputs: summarizeInputs(inputs),
-			simulation: validation.result,
+			simulation: simulationResult,
 			reason: claimMatch.reason,
 			validationMs
 		});
@@ -96,20 +160,20 @@ export async function processRunValidationService(db: Db, runId: string): Promis
 		return;
 	}
 
-	const killStats = validation.result.killStats ?? null;
+	const killStats = simulationResult.killStats ?? null;
 	const finalizedRun = await RunRepository.finalizeValidatedIfPending(db, runId, {
 		account_id: run.account_id,
 		identity_kind: run.identity_kind as 'anonymous' | 'authenticated',
 		leaderboard_name:
 			run.leaderboard_name ?? (run.identity_kind === 'authenticated' ? 'Conta' : 'Anonimo'),
 		leaderboard_course: run.leaderboard_course ?? 'nenhum',
-		official_score: validation.result.score,
-		official_duration_ticks: validation.result.finalTick,
+		official_score: simulationResult.score,
+		official_duration_ticks: simulationResult.finalTick,
 		client_score: claim.score,
 		client_duration_ms: claim.durationMs,
-		end_reason: validation.result.reason,
-		final_tick: validation.result.finalTick,
-		final_state_hash: validation.result.hash,
+		end_reason: simulationResult.reason,
+		final_tick: simulationResult.finalTick,
+		final_state_hash: simulationResult.hash,
 		input_count: inputs.length,
 		kill_stats_json: killStats ? JSON.stringify(killStats) : null
 	});
@@ -126,7 +190,7 @@ export async function processRunValidationService(db: Db, runId: string): Promis
 		engineVersion: run.engine_version,
 		claim,
 		inputs: summarizeInputs(inputs),
-		simulation: validation.result,
+		simulation: simulationResult,
 		validationMs,
 		player: {
 			playerId: finalizedRun.account_id,

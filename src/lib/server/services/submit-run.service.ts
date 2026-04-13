@@ -138,6 +138,33 @@ export async function submitRunService(
 		RunRepository.countStoredInputFrames(db, runId)
 	]);
 
+	const chunkIndex = (latestCheckpoint?.chunk_index ?? -1) + 1;
+	const fromTick = latestCheckpoint?.to_tick ?? 0;
+
+	// If the tail is too large to simulate synchronously without exceeding
+	// Cloudflare Worker CPU limits, persist the tail and queue for background.
+	const SYNC_TAIL_TICK_LIMIT = 900; // 15 s @ 60 tps
+	const tailTickSpan = finalTick - fromTick;
+	if (tailTickSpan > SYNC_TAIL_TICK_LIMIT) {
+		const tailInputs = inputs.slice(storedInputCount);
+		if (tailInputs.length > 0) {
+			await RunRepository.saveInputChunk(db, runId, tailInputs, chunkIndex, fromTick, finalTick);
+		}
+		const queuedRun = await RunRepository.enqueueForValidationIfPending(db, runId, {
+			account_id: identity.accountId,
+			identity_kind: identity.identityKind,
+			leaderboard_name: identity.leaderboardName,
+			leaderboard_course: identity.leaderboardCourse ?? 'nenhum',
+			client_score: clientSummary.score,
+			client_duration_ms: clientSummary.durationMs,
+			end_reason: clientSummary.reason,
+			final_tick: finalTick,
+			input_count: inputs.length
+		});
+		const currentDepth = await RunRepository.countPendingValidation(db);
+		return buildPendingSubmitResponse(queuedRun ?? run, Math.max(currentDepth - 1, 0));
+	}
+
 	const validation = validateChunkSubmit(
 		engine,
 		ctx,
@@ -153,8 +180,6 @@ export async function submitRunService(
 
 	const result = validation.result;
 	const { tailInputs } = result;
-	const chunkIndex = (latestCheckpoint?.chunk_index ?? -1) + 1;
-	const fromTick = latestCheckpoint?.to_tick ?? 0;
 
 	const claimMatch = compareClaimToSimulation(
 		{

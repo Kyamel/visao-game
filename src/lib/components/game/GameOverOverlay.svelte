@@ -5,7 +5,7 @@
 	import { COURSE_LABELS } from '$lib/constants';
 	import { fetchAuthSession } from '$lib/client/auth';
 	import { savePendingAuthRun } from '$lib/client/pending-auth-run';
-	import { submitRun } from '../../../game/api/runClient';
+	import { submitRun, SubmitRunHttpError } from '../../../game/api/runClient';
 	import type { GameOverData, SubmitRunResponse } from '../../../game/types';
 	import type { AuthPlayer } from '$lib/types';
 	import { formatScore } from '$lib/client/format';
@@ -48,6 +48,7 @@
 	let playerName = $state(storedPlayer.name);
 	let formError = $state('');
 	let saveError = $state('');
+	let saveErrorRetryable = $state(false);
 	let isSaving = $state(false);
 	let submitResult = $state<SubmitRunResponse['result'] | null>(null);
 	let ranksLoading = $state(false);
@@ -199,6 +200,7 @@
 	async function handleSubmit(playerOverride: AuthPlayer | null = authPlayer) {
 		formError = '';
 		saveError = '';
+		saveErrorRetryable = false;
 
 		if (!playerOverride) {
 			const name = playerName.trim();
@@ -233,6 +235,7 @@
 
 			if (!result.success || !result.result) {
 				saveError = rejectReasonLabel(result.reason);
+				saveErrorRetryable = false;
 				return;
 			}
 
@@ -246,7 +249,32 @@
 				void fetchRanks(result.result.runId);
 			}
 		} catch (error) {
-			saveError = error instanceof Error ? error.message : 'Falha inesperada ao salvar.';
+			saveError =
+				error instanceof Error ? error.message : 'Falha inesperada ao conectar com o servidor.';
+			saveErrorRetryable = true;
+
+			if (error instanceof SubmitRunHttpError) {
+				void fetch('/api/bug/submit-error', {
+					method: 'POST',
+					headers: { 'content-type': 'application/json' },
+					body: JSON.stringify({
+						runId: data.runId,
+						status: error.status,
+						responseHeaders: error.responseHeaders,
+						payload: {
+							runId: data.runId,
+							submitToken: data.submitToken,
+							finalTick: data.finalTick,
+							inputs: data.inputs,
+							clientSummary: {
+								score: data.score,
+								durationMs: data.duration * 1000,
+								reason: data.endReason
+							}
+						}
+					})
+				}).catch(() => {});
+			}
 		} finally {
 			isSaving = false;
 		}
@@ -387,7 +415,16 @@
 
 				{#if !authPlayer}
 					<Button size="xl" onclick={() => void handleSubmit()} disabled={isSaving || authLoading}>
-						{isSaving ? 'Salvando score...' : 'Salvar score'}
+						{isSaving ? 'Salvando score...' : saveError ? 'Tentar de novo' : 'Salvar score'}
+					</Button>
+				{:else if saveErrorRetryable}
+					<Button
+						size="xl"
+						variant="secondary"
+						onclick={() => void handleSubmit()}
+						disabled={isSaving}
+					>
+						{isSaving ? 'Reenviando...' : 'Tentar de novo'}
 					</Button>
 				{:else if !saveError}
 					<p class="meta-copy autosave-status">

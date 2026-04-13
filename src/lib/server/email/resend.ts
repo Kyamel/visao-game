@@ -172,6 +172,58 @@ export async function sendPasswordResetEmail(input: {
 	});
 }
 
+export async function sendBugReportEmail(input: {
+	apiKey?: string;
+	from?: string;
+	runId: string;
+	status: number;
+	responseHeaders: Record<string, string>;
+	payload: unknown;
+}): Promise<void> {
+	const headerRows = Object.entries(input.responseHeaders)
+		.map(
+			([k, v]) =>
+				`<tr><td style="padding:3px 8px;font-size:13px;color:#555;white-space:nowrap;">${k}</td><td style="padding:3px 8px;font-size:13px;word-break:break-all;">${v}</td></tr>`
+		)
+		.join('');
+
+	const payloadJson = JSON.stringify(input.payload, null, 2);
+	// Truncate if very large to avoid email limits
+	const payloadTruncated =
+		payloadJson.length > 80_000 ? payloadJson.slice(0, 80_000) + '\n\n... [truncado]' : payloadJson;
+
+	await sendEmail({
+		apiKey: input.apiKey,
+		from: input.from,
+		to: 'bugs@mail.visaojunior.com.br',
+		subject: `[Bug] Submit ${input.status} — run ${input.runId}`,
+		html: `
+			<div style="font-family:monospace;font-size:14px;color:#1a1a1a;">
+				<h2 style="font-family:sans-serif;">Submit falhou com status ${input.status}</h2>
+				<p style="font-family:sans-serif;"><strong>Run ID:</strong> ${input.runId}</p>
+
+				<h3 style="font-family:sans-serif;margin-top:24px;">Response headers</h3>
+				<table cellpadding="0" cellspacing="0" style="border-collapse:collapse;width:100%;background:#f4f4f5;border-radius:6px;overflow:hidden;">
+					${headerRows}
+				</table>
+
+				<h3 style="font-family:sans-serif;margin-top:24px;">Request payload</h3>
+				<pre style="background:#f4f4f5;padding:16px;border-radius:6px;overflow:auto;font-size:12px;white-space:pre-wrap;word-break:break-all;">${payloadTruncated}</pre>
+			</div>
+		`,
+		text: [
+			`Submit falhou com status ${input.status}`,
+			`Run ID: ${input.runId}`,
+			'',
+			'=== Response headers ===',
+			...Object.entries(input.responseHeaders).map(([k, v]) => `${k}: ${v}`),
+			'',
+			'=== Request payload ===',
+			payloadTruncated
+		].join('\n')
+	});
+}
+
 export async function sendNewDeviceLoginEmail(input: {
 	apiKey?: string;
 	from?: string;

@@ -20,6 +20,15 @@ export async function startRun(): Promise<StartRunResponse> {
 	return response.json();
 }
 
+export class SubmitRunHttpError extends Error {
+	constructor(
+		public readonly status: number,
+		public readonly responseHeaders: Record<string, string>
+	) {
+		super(`Falha ao salvar o score (${status})`);
+	}
+}
+
 export async function submitRun(payload: SubmitRunPayload): Promise<SubmitRunResponse> {
 	const response = await fetch('/api/run/submit', {
 		method: 'POST',
@@ -28,7 +37,11 @@ export async function submitRun(payload: SubmitRunPayload): Promise<SubmitRunRes
 	});
 
 	if (!response.ok) {
-		throw new Error('Falha ao salvar o score');
+		const headers: Record<string, string> = {};
+		response.headers.forEach((value, key) => {
+			headers[key] = value;
+		});
+		throw new SubmitRunHttpError(response.status, headers);
 	}
 
 	return response.json();
