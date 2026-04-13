@@ -4,7 +4,7 @@ import { processRunValidationService } from '$lib/server/services/process-run-va
 import { RunRejectionReason } from '$lib/types';
 import {
 	buildPendingSubmitResponse,
-	buildValidatedSubmitResponse
+	buildFastValidatedSubmitResponse
 } from '$lib/server/services/run-submit-response';
 
 export async function GET({ params, locals, platform }) {
@@ -12,7 +12,7 @@ export async function GET({ params, locals, platform }) {
 	if (!run) throw error(404, 'Run not found');
 
 	if (run.status === 'validated') {
-		return json(await buildValidatedSubmitResponse(locals.db, run));
+		return json(buildFastValidatedSubmitResponse(run));
 	}
 
 	if (run.status === 'receiving') {

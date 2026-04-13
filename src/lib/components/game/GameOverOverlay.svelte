@@ -50,6 +50,7 @@
 	let saveError = $state('');
 	let isSaving = $state(false);
 	let submitResult = $state<SubmitRunResponse['result'] | null>(null);
+	let ranksLoading = $state(false);
 	let statusPollTimer: ReturnType<typeof setTimeout> | null = null;
 
 	let isInvalidRun = $derived(data.invalidRun === true);
@@ -144,6 +145,35 @@
 		}, delayMs);
 	}
 
+	async function fetchRanks(runId: string) {
+		ranksLoading = true;
+		try {
+			const response = await fetch(`/api/run/${runId}/ranks`);
+			if (!response.ok) return;
+			const data = (await response.json()) as {
+				ready: boolean;
+				arcadeRank: number | null;
+				rankedRank: number | null;
+				institutionalRank: number | null;
+				bestRankedScore: number | null;
+				verified: boolean;
+			};
+			if (!data.ready || !submitResult) return;
+			submitResult = {
+				...submitResult,
+				arcadeRank: data.arcadeRank,
+				rankedRank: data.rankedRank,
+				institutionalRank: data.institutionalRank,
+				bestRankedScore: data.bestRankedScore,
+				verified: data.verified
+			};
+		} catch (err) {
+			console.warn('Não foi possível carregar os ranks.', err);
+		} finally {
+			ranksLoading = false;
+		}
+	}
+
 	async function refreshRunStatus(runId: string) {
 		try {
 			const response = await fetch(`/api/run/${runId}/status`);
@@ -157,6 +187,8 @@
 			submitResult = result.result;
 			if (submitResult.validationStatus !== 'validated') {
 				scheduleStatusPoll(runId, 2500);
+			} else {
+				void fetchRanks(runId);
 			}
 		} catch (error) {
 			console.warn('Não foi possível consultar o status da validação.', error);
@@ -210,6 +242,8 @@
 			}
 			if (result.result.validationStatus !== 'validated') {
 				scheduleStatusPoll(result.result.runId);
+			} else {
+				void fetchRanks(result.result.runId);
 			}
 		} catch (error) {
 			saveError = error instanceof Error ? error.message : 'Falha inesperada ao salvar.';

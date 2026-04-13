@@ -34,17 +34,41 @@ export function buildPendingSubmitResponse(run: Run, queueDepth: number): Submit
 	};
 }
 
-export async function buildValidatedSubmitResponse(db: Db, run: Run): Promise<SubmitRunResponse> {
-	const arcadeRank = await RankingRepository.getArcadeRankForRun(db, run.id);
+export function buildFastValidatedSubmitResponse(run: Run): SubmitRunResponse {
+	return {
+		success: true,
+		validated: true,
+		result: {
+			runId: run.id,
+			score: run.official_score ?? 0,
+			arcadeRank: null,
+			rankedRank: null,
+			institutionalRank: null,
+			bestRankedScore: null,
+			reason: run.end_reason ?? 'death',
+			durationTicks: run.final_tick ?? 0,
+			verified: false,
+			leaderboardKind: run.identity_kind === 'authenticated' ? 'authenticated' : 'anonymous',
+			playerId: run.account_id ?? null,
+			validationStatus: 'validated',
+			queueDepth: 0
+		}
+	};
+}
 
-	if (run.identity_kind === 'authenticated' && run.account_id) {
-		const [rankedRank, institutionalRank, bestRankedScore, emailState] = await Promise.all([
-			RankingRepository.getRankForPlayer(db, run.account_id),
-			RankingRepository.getInstitutionalRankForPlayer(db, run.account_id),
-			RankingRepository.getBestScoreForPlayer(db, run.account_id),
-			RankingRepository.getEmailStateForPlayer(db, run.account_id)
+export async function buildValidatedSubmitResponse(db: Db, run: Run): Promise<SubmitRunResponse> {
+	const isAuthenticated = run.identity_kind === 'authenticated' && run.account_id;
+
+	const [arcadeRank, rankedRank, institutionalRank, bestRankedScore, emailState] =
+		await Promise.all([
+			RankingRepository.getArcadeRankForRun(db, run.id),
+			isAuthenticated ? RankingRepository.getRankForPlayer(db, run.account_id!) : null,
+			isAuthenticated ? RankingRepository.getInstitutionalRankForPlayer(db, run.account_id!) : null,
+			isAuthenticated ? RankingRepository.getBestScoreForPlayer(db, run.account_id!) : null,
+			isAuthenticated ? RankingRepository.getEmailStateForPlayer(db, run.account_id!) : null
 		]);
 
+	if (isAuthenticated) {
 		return {
 			success: true,
 			validated: true,
@@ -57,9 +81,9 @@ export async function buildValidatedSubmitResponse(db: Db, run: Run): Promise<Su
 				bestRankedScore,
 				reason: run.end_reason ?? 'death',
 				durationTicks: run.final_tick ?? 0,
-				verified: emailState.verified,
+				verified: emailState!.verified,
 				leaderboardKind: 'authenticated',
-				playerId: run.account_id,
+				playerId: run.account_id!,
 				validationStatus: 'validated',
 				queueDepth: 0
 			}

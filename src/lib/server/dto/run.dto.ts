@@ -49,3 +49,14 @@ export type SubmitRunResponse =
 			validated: boolean;
 			result: SubmitRunResult;
 	  };
+
+export type RunRanksResponse =
+	| { ready: false }
+	| {
+			ready: true;
+			arcadeRank: number | null;
+			rankedRank: number | null;
+			institutionalRank: number | null;
+			bestRankedScore: number | null;
+			verified: boolean;
+	  };

@@ -11,7 +11,10 @@ import { RunRepository } from '../repositories/run-repository';
 import type { SubmitRunInput } from '../antiabuse/submit-run.schema';
 import type { SubmitRunResponse } from '../dto/run.dto';
 import type { CurrentPlayer } from '../auth/current-player';
-import { buildPendingSubmitResponse, buildValidatedSubmitResponse } from './run-submit-response';
+import {
+	buildPendingSubmitResponse,
+	buildFastValidatedSubmitResponse
+} from './run-submit-response';
 
 const MAX_SUBMITS_PER_MINUTE = 20;
 
@@ -82,7 +85,7 @@ export async function submitRunService(
 	}
 
 	if (run.status === 'validated') {
-		return buildValidatedSubmitResponse(db, run);
+		return buildFastValidatedSubmitResponse(run);
 	}
 
 	if (run.status === 'queued' || run.status === 'processing') {
@@ -246,5 +249,5 @@ export async function submitRunService(
 		}
 	});
 
-	return buildValidatedSubmitResponse(db, finalizedRun);
+	return buildFastValidatedSubmitResponse(finalizedRun);
 }
