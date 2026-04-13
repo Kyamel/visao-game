@@ -64,6 +64,7 @@ export type EnemyState = {
 	vy: number; // px per tick
 	hp: number;
 	maxHp: number; // used by the boss health bar
+	hitRadius?: number; // cached static collision radius for this enemy kind
 	points: number; // base score awarded on destruction
 	fireCdTicks: number; // fire cooldown set at spawn time
 	lastShotTick: number;

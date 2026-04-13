@@ -175,6 +175,7 @@ export async function sendPasswordResetEmail(input: {
 export async function sendBugReportEmail(input: {
 	apiKey?: string;
 	from?: string;
+	to?: string;
 	runId: string;
 	status: number;
 	responseHeaders: Record<string, string>;
@@ -195,7 +196,7 @@ export async function sendBugReportEmail(input: {
 	await sendEmail({
 		apiKey: input.apiKey,
 		from: input.from,
-		to: 'bugs@mail.visaojunior.com.br',
+		to: input.to ?? 'bugs@mail.visaojunior.com.br',
 		subject: `[Bug] Submit ${input.status} — run ${input.runId}`,
 		html: `
 			<div style="font-family:monospace;font-size:14px;color:#1a1a1a;">

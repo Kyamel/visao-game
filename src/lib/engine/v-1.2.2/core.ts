@@ -8,7 +8,7 @@
  * Use session.ts para uso incremental no Phaser.
  */
 
-import { step } from './step';
+import { stepWorld } from './step';
 import { createInitialWorld, restoreWorld, snapshotWorld } from './world';
 import { EndReason } from './types';
 import type {
@@ -58,7 +58,7 @@ export function simulateChunk(
 			inputIdx++;
 		}
 
-		step(world, buttons);
+		stepWorld(world, buttons);
 	}
 
 	return {

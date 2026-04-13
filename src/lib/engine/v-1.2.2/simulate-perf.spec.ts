@@ -13,12 +13,12 @@
 
 import { describe, it, expect } from 'vitest';
 import { step } from './step';
-import { createInitialWorld } from './world';
+import { createInitialWorld, snapshotWorld } from './world';
 import { EndReason } from './types';
 import { TICK_RATE } from './constants';
-import { simulate } from './core';
+import { simulate, simulateChunk } from './core';
 import { createEngineSession } from './session';
-import type { RunContext } from './types';
+import type { RunContext, WorldState } from './types';
 
 const CF_CPU_LIMIT_MS = 30_000;
 const ONE_HOUR_TICKS = 60 * 60 * TICK_RATE; // 216 000
@@ -29,6 +29,16 @@ const BASE_CTX: RunContext = {
 	engineVersion: '1.2.2',
 	config: { tickRate: TICK_RATE, worldWidth: 940, worldHeight: 640, playerLives: 3 }
 };
+
+function entityCount(world: WorldState): number {
+	return (
+		world.enemies.length +
+		world.playerBullets.length +
+		world.enemyBullets.length +
+		world.powerUps.length +
+		world.railguns.length
+	);
+}
 
 // ─── 1. Custo por tick em janelas de 2s (com acúmulo de entidades) ────────────
 
@@ -110,7 +120,69 @@ describe('simulate perf — 10 minutos de partida', () => {
 	});
 });
 
-// ─── 3. simulate() real com jogador que morre naturalmente ───────────────────
+// ─── 3. simulateChunk() de 10s em score endgame (>100k) ──────────────────────
+
+describe('simulateChunk perf — chunk endgame de 10 segundos', () => {
+	it('mede o custo de um chunk de 10s com score acima de 100k', { timeout: 30_000 }, () => {
+		const ENDGAME_SCORE = 100_000;
+		const WARMUP_TICKS = 30 * TICK_RATE;
+		const CHUNK_TICKS = 10 * TICK_RATE;
+		const ROUNDS = 7;
+
+		const world = createInitialWorld(BASE_CTX.seed);
+		world.debugInvincible = true;
+		world.score = ENDGAME_SCORE;
+
+		for (let i = 0; i < WARMUP_TICKS; i++) {
+			step(world, 0);
+		}
+
+		const checkpoint = snapshotWorld(world);
+		const fromTick = checkpoint.tick;
+		const toTick = fromTick + CHUNK_TICKS;
+		const beforeEntities = entityCount(checkpoint);
+
+		const timings: number[] = [];
+		let result = simulateChunk(BASE_CTX, checkpoint, [], toTick, 0);
+		for (let i = 0; i < ROUNDS; i++) {
+			const t0 = performance.now();
+			result = simulateChunk(BASE_CTX, checkpoint, [], toTick, 0);
+			timings.push(performance.now() - t0);
+		}
+
+		const afterEntities = entityCount(result.checkpoint as WorldState);
+		const sortedTimings = [...timings].sort((a, b) => a - b);
+		const bestMs = sortedTimings[0];
+		const worstMs = sortedTimings[sortedTimings.length - 1];
+		const avgMs = timings.reduce((sum, ms) => sum + ms, 0) / timings.length;
+		const usPerTick = (bestMs / CHUNK_TICKS) * 1000;
+		const chunksIn30sCpu = CF_CPU_LIMIT_MS / bestMs;
+
+		const stringifyStart = performance.now();
+		const checkpointJson = JSON.stringify(result.checkpoint);
+		const stringifyMs = performance.now() - stringifyStart;
+
+		console.log('\n--- simulateChunk() endgame 10s ---');
+		console.log(`Score inicial       : ${Math.floor(checkpoint.score).toLocaleString('pt-BR')}`);
+		console.log(`Tick inicial        : ${fromTick.toLocaleString('pt-BR')}`);
+		console.log(`Ticks do chunk      : ${CHUNK_TICKS.toLocaleString('pt-BR')}`);
+		console.log(`Entidades antes     : ${beforeEntities.toLocaleString('pt-BR')}`);
+		console.log(`Entidades depois    : ${afterEntities.toLocaleString('pt-BR')}`);
+		console.log(`Rodadas             : ${ROUNDS}`);
+		console.log(`CPU do chunk best   : ${bestMs.toFixed(2)} ms`);
+		console.log(`CPU do chunk media  : ${avgMs.toFixed(2)} ms`);
+		console.log(`CPU do chunk worst  : ${worstMs.toFixed(2)} ms`);
+		console.log(`Media por tick      : ${usPerTick.toFixed(2)} us`);
+		console.log(`Chunks em 30s CPU   : ${chunksIn30sCpu.toFixed(1)}`);
+		console.log(`Checkpoint JSON     : ${(checkpointJson.length / 1024).toFixed(1)} KiB`);
+		console.log(`JSON.stringify      : ${stringifyMs.toFixed(2)} ms`);
+
+		expect(result.finalTick).toBe(toTick);
+		expect(result.score).toBeGreaterThanOrEqual(ENDGAME_SCORE);
+	});
+});
+
+// ─── 4. simulate() real com jogador que morre naturalmente ───────────────────
 
 describe('simulate perf — função exata do servidor', () => {
 	it(

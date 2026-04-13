@@ -180,10 +180,13 @@ import type { WorldState, EnemyState, BulletState, EngineFrame, EngineEvent } fr
 
 type StepScratch = {
 	events: EngineEvent[];
+	emitEvents: boolean;
 	removePB: Set<number>;
 	removeE: Set<number>;
 	removeEB: Set<number>;
 	removePU: Set<number>;
+	enemyById: Map<number, EnemyState>;
+	asteroids: EnemyState[];
 	frame: EngineFrame;
 };
 
@@ -225,10 +228,13 @@ function getScratch(world: WorldState): StepScratch {
 
 	scratch = {
 		events,
+		emitEvents: true,
 		removePB: new Set<number>(),
 		removeE: new Set<number>(),
 		removeEB: new Set<number>(),
 		removePU: new Set<number>(),
+		enemyById: new Map<number, EnemyState>(),
+		asteroids: [],
 		frame
 	};
 	scratchMap.set(world, scratch);
@@ -353,6 +359,13 @@ function enemyRadius(kind: EnemyKind): number {
 	return FIGHTER_R;
 }
 
+function enemyHitRadius(enemy: EnemyState): number {
+	if (enemy.hitRadius !== undefined) return enemy.hitRadius;
+	const radius = enemyRadius(enemy.kind);
+	enemy.hitRadius = radius;
+	return radius;
+}
+
 function isPlayerProtected(world: WorldState): boolean {
 	return (
 		world.debugInvincible ||
@@ -373,19 +386,21 @@ function pointsForEnemy(world: WorldState, enemy: EnemyState): number {
 function registerEnemyDestroyed(
 	world: WorldState,
 	enemy: EnemyState,
-	events: EngineEvent[],
+	events: EngineEvent[] | null,
 	points: number,
 	addScore: boolean
 ): void {
 	if (addScore) world.score += points;
-	events.push({
-		kind: EngineEventKind.EnemyDestroyed,
-		enemyId: enemy.id,
-		enemyKind: enemy.kind,
-		x: enemy.x,
-		y: enemy.y,
-		points: addScore ? points : 0
-	});
+	if (events) {
+		events.push({
+			kind: EngineEventKind.EnemyDestroyed,
+			enemyId: enemy.id,
+			enemyKind: enemy.kind,
+			x: enemy.x,
+			y: enemy.y,
+			points: addScore ? points : 0
+		});
+	}
 }
 
 // Sub-sistemas
@@ -410,7 +425,7 @@ function stepPlayerMovement(world: WorldState, buttons: number): void {
 	world.player.y = clamp(world.player.y + dy * speed, PLAYER_R, WORLD_H - PLAYER_R);
 }
 
-function stepPlayerFire(world: WorldState, events: EngineEvent[]): void {
+function stepPlayerFire(world: WorldState, events: EngineEvent[] | null): void {
 	const spinShot = world.player.spinShotUntilTick > world.tick;
 	const effectiveFireCD = spinShot
 		? Math.max(1, Math.floor(PLAYER_FIRE_CD * SPIN_SHOT_FIRE_CD_MULT))
@@ -487,7 +502,7 @@ function stepPlayerFire(world: WorldState, events: EngineEvent[]): void {
 	}
 
 	world.player.lastShotTick = world.tick;
-	events.push({ kind: EngineEventKind.Shot, source: 'player' });
+	if (events) events.push({ kind: EngineEventKind.Shot, source: 'player' });
 }
 
 function stepFighterReturn(enemy: EnemyState, world: WorldState): boolean {
@@ -558,36 +573,51 @@ function stepFighterReturn(enemy: EnemyState, world: WorldState): boolean {
 	return true;
 }
 
-function stepMoveEntities(world: WorldState): void {
+function stepMoveEntities(world: WorldState, scratch: StepScratch): void {
 	for (const b of world.playerBullets) {
 		b.x += b.vx;
 		b.y += b.vy;
 	}
+
+	let hasOrbitBullets = false;
 	for (const b of world.enemyBullets) {
-		if (b.orbitAsteroidId !== undefined) continue; // posição gerenciada abaixo
+		if (b.orbitAsteroidId !== undefined) {
+			hasOrbitBullets = true;
+			continue; // posição gerenciada abaixo
+		}
 		b.x += b.vx;
 		b.y += b.vy;
 	}
-	// Atualiza tiros em órbita do asteroide dourado
-	const orbitSpeed = GOLDEN_ASTEROID_ORBIT_RADIUS * GOLDEN_ASTEROID_ORBIT_ANGULAR_SPEED;
-	for (const b of world.enemyBullets) {
-		if (b.orbitAsteroidId === undefined) continue;
-		const asteroid = world.enemies.find((e) => e.id === b.orbitAsteroidId);
-		if (!asteroid) {
-			// Asteroide sumiu — solta o tiro na direção tangente
-			b.vx = -Math.sin(b.orbitAngle!) * orbitSpeed;
-			b.vy = Math.cos(b.orbitAngle!) * orbitSpeed;
-			b.orbitAsteroidId = undefined;
-			b.orbitAngle = undefined;
-		} else {
-			b.orbitAngle! += GOLDEN_ASTEROID_ORBIT_ANGULAR_SPEED;
-			b.x = asteroid.x + Math.cos(b.orbitAngle!) * GOLDEN_ASTEROID_ORBIT_RADIUS;
-			b.y = asteroid.y + Math.sin(b.orbitAngle!) * GOLDEN_ASTEROID_ORBIT_RADIUS;
-			// Atualiza vx/vy com a direção tangente para o renderer girar o sprite corretamente
-			b.vx = -Math.sin(b.orbitAngle!) * orbitSpeed;
-			b.vy = Math.cos(b.orbitAngle!) * orbitSpeed;
+
+	if (hasOrbitBullets) {
+		const enemyById = scratch.enemyById;
+		enemyById.clear();
+		for (const enemy of world.enemies) {
+			enemyById.set(enemy.id, enemy);
+		}
+
+		// Atualiza tiros em órbita do asteroide dourado
+		const orbitSpeed = GOLDEN_ASTEROID_ORBIT_RADIUS * GOLDEN_ASTEROID_ORBIT_ANGULAR_SPEED;
+		for (const b of world.enemyBullets) {
+			if (b.orbitAsteroidId === undefined) continue;
+			const asteroid = enemyById.get(b.orbitAsteroidId);
+			if (!asteroid) {
+				// Asteroide sumiu — solta o tiro na direção tangente
+				b.vx = -Math.sin(b.orbitAngle!) * orbitSpeed;
+				b.vy = Math.cos(b.orbitAngle!) * orbitSpeed;
+				b.orbitAsteroidId = undefined;
+				b.orbitAngle = undefined;
+			} else {
+				b.orbitAngle! += GOLDEN_ASTEROID_ORBIT_ANGULAR_SPEED;
+				b.x = asteroid.x + Math.cos(b.orbitAngle!) * GOLDEN_ASTEROID_ORBIT_RADIUS;
+				b.y = asteroid.y + Math.sin(b.orbitAngle!) * GOLDEN_ASTEROID_ORBIT_RADIUS;
+				// Atualiza vx/vy com a direção tangente para o renderer girar o sprite corretamente
+				b.vx = -Math.sin(b.orbitAngle!) * orbitSpeed;
+				b.vy = Math.cos(b.orbitAngle!) * orbitSpeed;
+			}
 		}
 	}
+
 	for (const e of world.enemies) {
 		if (e.kind === EnemyKind.Boss) {
 			if (e.vy === 0) e.vy = BOSS_SPAWN_VY;
@@ -704,11 +734,10 @@ function stepMoveEntities(world: WorldState): void {
  * golden asteroid's built-in rotating projectiles keep their own movement
  * system without picking up extra curvature.
  */
-function applyGravityToBullets(bullets: BulletState[], enemies: EnemyState[]): void {
+function applyGravityToBullets(bullets: BulletState[], asteroids: EnemyState[]): void {
 	for (const bullet of bullets) {
 		if (bullet.orbitAsteroidId !== undefined) continue;
-		for (const enemy of enemies) {
-			if (enemy.kind !== EnemyKind.Asteroid && enemy.kind !== EnemyKind.GoldenAsteroid) continue;
+		for (const enemy of asteroids) {
 			const dx = enemy.x - bullet.x;
 			const dy = enemy.y - bullet.y;
 			const dist2 = dx * dx + dy * dy;
@@ -722,8 +751,19 @@ function applyGravityToBullets(bullets: BulletState[], enemies: EnemyState[]): v
 }
 
 /** Applies asteroid gravity to player bullets only. */
-function stepGravityField(world: WorldState): void {
-	applyGravityToBullets(world.playerBullets, world.enemies);
+function stepGravityField(world: WorldState, scratch: StepScratch): void {
+	if (world.playerBullets.length === 0) return;
+
+	const asteroids = scratch.asteroids;
+	asteroids.length = 0;
+	for (const enemy of world.enemies) {
+		if (enemy.kind === EnemyKind.Asteroid || enemy.kind === EnemyKind.GoldenAsteroid) {
+			asteroids.push(enemy);
+		}
+	}
+	if (asteroids.length === 0) return;
+
+	applyGravityToBullets(world.playerBullets, asteroids);
 }
 
 /**
@@ -761,7 +801,7 @@ function releaseOrbitBullets(world: WorldState, asteroidId: number): void {
 /** Spawna um Destroyer em um ponto fixo da tela. */
 function spawnDestroyer(
 	world: WorldState,
-	events: EngineEvent[],
+	events: EngineEvent[] | null,
 	spawnY = DESTROYER_SPAWN_Y
 ): void {
 	if (
@@ -781,6 +821,7 @@ function spawnDestroyer(
 	world.enemies.push({
 		id: world.nextId++,
 		kind: EnemyKind.Destroyer,
+		hitRadius: DESTROYER_R,
 		x: DESTROYER_SPAWN_X,
 		y: spawnY,
 		vx: 0,
@@ -791,7 +832,9 @@ function spawnDestroyer(
 		fireCdTicks,
 		lastShotTick: world.tick
 	});
-	events.push({ kind: EngineEventKind.DestroyerSummoned, x: DESTROYER_SPAWN_X, y: spawnY });
+	if (events) {
+		events.push({ kind: EngineEventKind.DestroyerSummoned, x: DESTROYER_SPAWN_X, y: spawnY });
+	}
 	if (world.score < BLACK_HOLE_TRIGGER_SCORE) {
 		world.destroyerSummonedBeforeSwap += 1;
 	}
@@ -802,7 +845,11 @@ function spawnDestroyer(
  * player bullets vs enemies, enemy bullets vs player, player vs enemies,
  * and player vs power-ups.
  */
-function stepCollisions(world: WorldState, events: EngineEvent[], scratch: StepScratch): void {
+function stepCollisions(
+	world: WorldState,
+	events: EngineEvent[] | null,
+	scratch: StepScratch
+): void {
 	const removePB = scratch.removePB; // player bullets
 	const removeE = scratch.removeE; // enemies
 	const removeEB = scratch.removeEB; // enemy bullets
@@ -815,10 +862,10 @@ function stepCollisions(world: WorldState, events: EngineEvent[], scratch: StepS
 
 	// 1. Balas do jogador × inimigos
 	for (const bullet of world.playerBullets) {
-		if (removePB.has(bullet.id)) continue;
+		if (removePB.size > 0 && removePB.has(bullet.id)) continue;
 		for (const enemy of world.enemies) {
-			if (removeE.has(enemy.id)) continue;
-			if (!circlesOverlap(bullet.x, bullet.y, EBULLET_R, enemy.x, enemy.y, enemyRadius(enemy.kind)))
+			if (removeE.size > 0 && removeE.has(enemy.id)) continue;
+			if (!circlesOverlap(bullet.x, bullet.y, EBULLET_R, enemy.x, enemy.y, enemyHitRadius(enemy)))
 				continue;
 
 			removePB.add(bullet.id);
@@ -845,19 +892,23 @@ function stepCollisions(world: WorldState, events: EngineEvent[], scratch: StepS
 						if (world.ghostKillCount >= DESTROYER_GHOST_KILLS_REQUIRED) {
 							world.ghostKillCount = 0;
 							world.pendingDestroyerSpawnTicks = DESTROYER_PREP_DELAY_TICKS;
-							events.push({
-								kind: EngineEventKind.DestroyerPreparing,
-								x: enemy.x,
-								y: enemy.y,
-								count: DESTROYER_GHOST_KILLS_REQUIRED
-							});
+							if (events) {
+								events.push({
+									kind: EngineEventKind.DestroyerPreparing,
+									x: enemy.x,
+									y: enemy.y,
+									count: DESTROYER_GHOST_KILLS_REQUIRED
+								});
+							}
 						} else {
-							events.push({
-								kind: EngineEventKind.GhostAccumulated,
-								count: world.ghostKillCount,
-								x: enemy.x,
-								y: enemy.y
-							});
+							if (events) {
+								events.push({
+									kind: EngineEventKind.GhostAccumulated,
+									count: world.ghostKillCount,
+									x: enemy.x,
+									y: enemy.y
+								});
+							}
 						}
 					} else {
 						world.ghostKillCount = 0;
@@ -868,13 +919,15 @@ function stepCollisions(world: WorldState, events: EngineEvent[], scratch: StepS
 				}
 			}
 			if (enemy.hp > 0) {
-				events.push({
-					kind: EngineEventKind.EnemyHit,
-					enemyKind: enemy.kind,
-					x: enemy.x,
-					y: enemy.y,
-					hp: enemy.hp
-				});
+				if (events) {
+					events.push({
+						kind: EngineEventKind.EnemyHit,
+						enemyKind: enemy.kind,
+						x: enemy.x,
+						y: enemy.y,
+						hp: enemy.hp
+					});
+				}
 			}
 			break; // uma bala destrói apenas um inimigo
 		}
@@ -883,7 +936,7 @@ function stepCollisions(world: WorldState, events: EngineEvent[], scratch: StepS
 	// 1b. Kamikaze × jogador / inimigos
 	for (const kamikaze of world.enemies) {
 		if (kamikaze.kind !== EnemyKind.Kamikaze) continue;
-		if (removeE.has(kamikaze.id)) continue;
+		if (removeE.size > 0 && removeE.has(kamikaze.id)) continue;
 
 		const hitPlayer = circlesOverlap(
 			world.player.x,
@@ -891,7 +944,7 @@ function stepCollisions(world: WorldState, events: EngineEvent[], scratch: StepS
 			PLAYER_R,
 			kamikaze.x,
 			kamikaze.y,
-			enemyRadius(kamikaze.kind)
+			enemyHitRadius(kamikaze)
 		);
 		if (hitPlayer) {
 			removeE.add(kamikaze.id);
@@ -904,15 +957,15 @@ function stepCollisions(world: WorldState, events: EngineEvent[], scratch: StepS
 
 		for (const enemy of world.enemies) {
 			if (enemy.kind === EnemyKind.Kamikaze) continue;
-			if (removeE.has(enemy.id)) continue;
+			if (removeE.size > 0 && removeE.has(enemy.id)) continue;
 			if (
 				!circlesOverlap(
 					kamikaze.x,
 					kamikaze.y,
-					enemyRadius(kamikaze.kind),
+					enemyHitRadius(kamikaze),
 					enemy.x,
 					enemy.y,
-					enemyRadius(enemy.kind)
+					enemyHitRadius(enemy)
 				)
 			) {
 				continue;
@@ -936,13 +989,15 @@ function stepCollisions(world: WorldState, events: EngineEvent[], scratch: StepS
 					trySpawnPowerUp(world, enemy);
 				}
 			} else {
-				events.push({
-					kind: EngineEventKind.EnemyHit,
-					enemyKind: enemy.kind,
-					x: enemy.x,
-					y: enemy.y,
-					hp: enemy.hp
-				});
+				if (events) {
+					events.push({
+						kind: EngineEventKind.EnemyHit,
+						enemyKind: enemy.kind,
+						x: enemy.x,
+						y: enemy.y,
+						hp: enemy.hp
+					});
+				}
 			}
 			break;
 		}
@@ -951,7 +1006,7 @@ function stepCollisions(world: WorldState, events: EngineEvent[], scratch: StepS
 	// 2. Jogador × inimigos (colisão direta destrói o inimigo)
 	if (!isPlayerProtected(world)) {
 		for (const enemy of world.enemies) {
-			if (removeE.has(enemy.id)) continue;
+			if (removeE.size > 0 && removeE.has(enemy.id)) continue;
 			if (
 				!circlesOverlap(
 					world.player.x,
@@ -959,7 +1014,7 @@ function stepCollisions(world: WorldState, events: EngineEvent[], scratch: StepS
 					PLAYER_R,
 					enemy.x,
 					enemy.y,
-					enemyRadius(enemy.kind)
+					enemyHitRadius(enemy)
 				)
 			)
 				continue;
@@ -974,7 +1029,7 @@ function stepCollisions(world: WorldState, events: EngineEvent[], scratch: StepS
 	// 3. Jogador × balas inimigas
 	if (!isPlayerProtected(world) && world.endReason === EndReason.Running) {
 		for (const bullet of world.enemyBullets) {
-			if (removeEB.has(bullet.id)) continue;
+			if (removeEB.size > 0 && removeEB.has(bullet.id)) continue;
 			if (!circlesOverlap(world.player.x, world.player.y, PLAYER_R, bullet.x, bullet.y, EBULLET_R))
 				continue;
 
@@ -998,12 +1053,12 @@ function stepCollisions(world: WorldState, events: EngineEvent[], scratch: StepS
 
 	// 4. Jogador × power-ups
 	for (const pu of world.powerUps) {
-		if (removePU.has(pu.id)) continue;
+		if (removePU.size > 0 && removePU.has(pu.id)) continue;
 		if (!circlesOverlap(world.player.x, world.player.y, PLAYER_R, pu.x, pu.y, POWERUP_R)) continue;
 
 		removePU.add(pu.id);
 		applyPowerUp(world, pu.kind);
-		events.push({ kind: EngineEventKind.PowerupCollected, powerKind: pu.kind });
+		if (events) events.push({ kind: EngineEventKind.PowerupCollected, powerKind: pu.kind });
 	}
 
 	// Remove entidades in-place
@@ -1013,7 +1068,7 @@ function stepCollisions(world: WorldState, events: EngineEvent[], scratch: StepS
 	compactById(world.powerUps, removePU);
 }
 
-function stepEnemyFire(world: WorldState, events: EngineEvent[]): void {
+function stepEnemyFire(world: WorldState, events: EngineEvent[] | null): void {
 	for (const enemy of world.enemies) {
 		if (
 			enemy.kind === EnemyKind.Asteroid ||
@@ -1039,7 +1094,7 @@ function stepEnemyFire(world: WorldState, events: EngineEvent[]): void {
 				});
 			}
 			enemy.lastShotTick = world.tick;
-			events.push({ kind: EngineEventKind.Shot, source: 'enemy', fast: false });
+			if (events) events.push({ kind: EngineEventKind.Shot, source: 'enemy', fast: false });
 			continue;
 		}
 
@@ -1065,7 +1120,7 @@ function stepEnemyFire(world: WorldState, events: EngineEvent[]): void {
 					fast: true
 				});
 				enemy.lastShotTick = world.tick;
-				events.push({ kind: EngineEventKind.Shot, source: 'enemy', fast: true });
+				if (events) events.push({ kind: EngineEventKind.Shot, source: 'enemy', fast: true });
 			}
 			continue;
 		}
@@ -1099,7 +1154,7 @@ function stepEnemyFire(world: WorldState, events: EngineEvent[]): void {
 		});
 
 		enemy.lastShotTick = world.tick;
-		events.push({ kind: EngineEventKind.Shot, source: 'enemy', fast: false });
+		if (events) events.push({ kind: EngineEventKind.Shot, source: 'enemy', fast: false });
 	}
 }
 //spawn de inimigos regulares (fighters e asteroids) baseado em timer e dificuldade
@@ -1176,6 +1231,7 @@ function stepEnemySpawn(world: WorldState): void {
 	world.enemies.push({
 		id: enemyId,
 		kind,
+		hitRadius: enemyRadius(kind),
 		x,
 		y: -40,
 		vx,
@@ -1244,6 +1300,7 @@ function spawnKamikaze(world: WorldState, edge: KamikazeEdge, coord: number): vo
 	world.enemies.push({
 		id: world.nextId++,
 		kind: EnemyKind.Kamikaze,
+		hitRadius: KAMIKAZE_R,
 		x,
 		y,
 		vx,
@@ -1310,7 +1367,7 @@ function spawnRailgunGroup(world: WorldState): number {
 	return 3;
 }
 
-function stepKamikaze(world: WorldState, events: EngineEvent[]): void {
+function stepKamikaze(world: WorldState, events: EngineEvent[] | null): void {
 	if (!kamikazeUnlocked(world.score)) return;
 	if (world.kamikazeStartTick === null) {
 		world.kamikazeStartTick = world.tick;
@@ -1333,7 +1390,7 @@ function stepKamikaze(world: WorldState, events: EngineEvent[]): void {
 			);
 			const maxTicks = Math.max(minTicks + 1, Math.round(KAMIKAZE_INTERVAL_MAX_TICKS / scale));
 			world.nextKamikazeTick = world.tick + rngInt(world.rng, minTicks, maxTicks);
-			events.push({ kind: EngineEventKind.KamikazeSpawned });
+			if (events) events.push({ kind: EngineEventKind.KamikazeSpawned });
 		}
 		return;
 	}
@@ -1352,10 +1409,10 @@ function stepKamikaze(world: WorldState, events: EngineEvent[]): void {
 		lockTick: world.tick + KAMIKAZE_AIM_TICKS,
 		spawnTick: world.tick + KAMIKAZE_AIM_TICKS + KAMIKAZE_LOCK_TICKS
 	};
-	events.push({ kind: EngineEventKind.KamikazeWarning, edge });
+	if (events) events.push({ kind: EngineEventKind.KamikazeWarning, edge });
 }
 
-function stepRailgun(world: WorldState, events: EngineEvent[]): void {
+function stepRailgun(world: WorldState, events: EngineEvent[] | null): void {
 	if (!railgunUnlocked(world.score)) return;
 	if (world.railgunStartTick === null) {
 		world.railgunStartTick = world.tick;
@@ -1369,7 +1426,7 @@ function stepRailgun(world: WorldState, events: EngineEvent[]): void {
 		}
 	}
 	if (shouldFireSound) {
-		events.push({ kind: EngineEventKind.RailgunFire });
+		if (events) events.push({ kind: EngineEventKind.RailgunFire });
 	}
 
 	// Limpa raios expirados
@@ -1391,12 +1448,12 @@ function stepRailgun(world: WorldState, events: EngineEvent[]): void {
 
 	const spawned = spawnRailgunGroup(world);
 	if (spawned > 0) {
-		events.push({ kind: EngineEventKind.RailgunCharge });
+		if (events) events.push({ kind: EngineEventKind.RailgunCharge });
 	}
 	world.nextRailgunTick = world.tick + nextRailgunDelayTicks(world);
 }
 //spawn de chefes baseado na pontuação, apenas um chefe pode existir por vez
-function stepBossTrigger(world: WorldState, events: EngineEvent[]): void {
+function stepBossTrigger(world: WorldState, events: EngineEvent[] | null): void {
 	if (world.score < world.nextBossScore) return;
 	if (world.enemies.some((e) => e.kind === EnemyKind.Boss)) return;
 
@@ -1411,6 +1468,7 @@ function stepBossTrigger(world: WorldState, events: EngineEvent[]): void {
 	world.enemies.push({
 		id: world.nextId++,
 		kind: EnemyKind.Boss,
+		hitRadius: BOSS_R,
 		bossVariant: world.bossCount % 4,
 		x: BOSS_SPAWN_X,
 		y: BOSS_SPAWN_Y,
@@ -1424,7 +1482,7 @@ function stepBossTrigger(world: WorldState, events: EngineEvent[]): void {
 	});
 	world.bossCount += 1;
 
-	events.push({ kind: EngineEventKind.BossSpawned, hp });
+	if (events) events.push({ kind: EngineEventKind.BossSpawned, hp });
 }
 
 function stepPassiveScore(world: WorldState): void {
@@ -1496,22 +1554,28 @@ function stepCleanupOffscreen(world: WorldState): void {
  * Applies `amount` damage to the player, consuming a shield charge if active.
  * Emits a {@link EngineEventKind.PlayerHit} event and handles game-over logic.
  */
-function applyDamageToPlayer(world: WorldState, amount: number, events: EngineEvent[]): void {
+function applyDamageToPlayer(
+	world: WorldState,
+	amount: number,
+	events: EngineEvent[] | null
+): void {
 	world.player.lives -= amount;
 	world.player.invincibleUntilTick = world.tick + HIT_INVINCIBILITY;
 
-	events.push({ kind: EngineEventKind.PlayerHit, lives: world.player.lives });
+	if (events) events.push({ kind: EngineEventKind.PlayerHit, lives: world.player.lives });
 
 	if (world.player.lives <= 0) {
 		world.player.lives = 0;
 		world.endReason = EndReason.Death;
 		const ghostBonus = world.ghostKillCount * GHOST_BONUS_POINTS;
 		if (ghostBonus > 0) world.score += ghostBonus;
-		events.push({
-			kind: EngineEventKind.GameOver,
-			reason: EndReason.Death,
-			ghostBonus: ghostBonus || undefined
-		});
+		if (events) {
+			events.push({
+				kind: EngineEventKind.GameOver,
+				reason: EndReason.Death,
+				ghostBonus: ghostBonus || undefined
+			});
+		}
 	}
 }
 
@@ -1657,7 +1721,7 @@ function buildFrame(world: WorldState, scratch: StepScratch): EngineFrame {
 		out.vy = e.vy;
 		out.hp = e.hp;
 		out.maxHp = e.maxHp;
-		out.hitRadius = enemyRadius(e.kind);
+		out.hitRadius = enemyHitRadius(e);
 		const warning =
 			e.fastShotTick !== undefined &&
 			world.tick >= e.fastShotTick - ENEMY_FAST_BULLET_WARNING_TICKS;
@@ -1740,46 +1804,25 @@ function buildFrame(world: WorldState, scratch: StepScratch): EngineFrame {
 	return frame;
 }
 
-// API principal
-
-/**
- * Avança o mundo por exatamente um tick.
- * Muta world in-place. Retorna o EngineFrame do tick resultante.
- *
- * @param world  - estado mutável da partida
- * @param buttons - bitmask InputBits com os botões pressionados NESTE tick
- */
-/**
- * Advances the simulation by exactly one tick.
- *
- * Mutates `world` in-place for efficiency. Clone the state before calling
- * if you need a snapshot (see `snapshotWorld` in world.ts).
- *
- * @param world   - current mutable world state.
- * @param buttons - bitmask of held buttons for this tick (see {@link InputBits}).
- * @returns       the rendered {@link EngineFrame} for this tick.
- */
-export function step(world: WorldState, buttons: number): EngineFrame {
-	const scratch = getScratch(world);
-	const events = scratch.events;
-	events.length = 0;
+function advanceWorld(world: WorldState, buttons: number, scratch: StepScratch): void {
+	const events = scratch.emitEvents ? scratch.events : null;
+	if (events) events.length = 0;
 
 	// Partida já encerrada — retorna frame estático sem avançar
 	if (world.endReason !== EndReason.Running) {
-		return buildFrame(world, scratch);
+		return;
 	}
 
 	if (world.blackHolePhase === 'triggered') {
 		stepBlackHoleTransition(world);
 		world.tick++;
-		return buildFrame(world, scratch);
+		return;
 	}
 
 	if (world.blackHolePhase === 'swap') {
-		const frame = buildFrame(world, scratch);
 		world.blackHolePhase = 'done';
 		world.tick++;
-		return frame;
+		return;
 	}
 
 	stepPlayerMovement(world, buttons);
@@ -1787,8 +1830,8 @@ export function step(world: WorldState, buttons: number): EngineFrame {
 		world.player.spinAngle += SPIN_SHOT_ANGULAR_SPEED;
 	}
 	stepPlayerFire(world, events);
-	stepMoveEntities(world);
-	stepGravityField(world);
+	stepMoveEntities(world, scratch);
+	stepGravityField(world, scratch);
 	stepCollisions(world, events, scratch);
 
 	if (world.endReason === EndReason.Running) {
@@ -1800,7 +1843,7 @@ export function step(world: WorldState, buttons: number): EngineFrame {
 		stepPassiveScore(world);
 		if (startBlackHoleTransition(world)) {
 			world.tick++;
-			return buildFrame(world, scratch);
+			return;
 		}
 		stepCleanupOffscreen(world);
 
@@ -1825,12 +1868,51 @@ export function step(world: WorldState, buttons: number): EngineFrame {
 		world.endReason = EndReason.Timeout;
 		const ghostBonus = world.ghostKillCount * GHOST_BONUS_POINTS;
 		if (ghostBonus > 0) world.score += ghostBonus;
-		events.push({
-			kind: EngineEventKind.GameOver,
-			reason: EndReason.Timeout,
-			ghostBonus: ghostBonus || undefined
-		});
+		if (events) {
+			events.push({
+				kind: EngineEventKind.GameOver,
+				reason: EndReason.Timeout,
+				ghostBonus: ghostBonus || undefined
+			});
+		}
 	}
+}
+
+// API principal
+
+/**
+ * Advances the simulation by exactly one tick without building a render frame.
+ *
+ * Server-side batch simulations use this to avoid copying every entity into an
+ * EngineFrame on every tick. The gameplay mutation path is the same as step().
+ */
+export function stepWorld(world: WorldState, buttons: number): void {
+	const scratch = getScratch(world);
+	scratch.emitEvents = false;
+	advanceWorld(world, buttons, scratch);
+}
+
+/**
+ * Avança o mundo por exatamente um tick.
+ * Muta world in-place. Retorna o EngineFrame do tick resultante.
+ *
+ * @param world  - estado mutável da partida
+ * @param buttons - bitmask InputBits com os botões pressionados NESTE tick
+ */
+/**
+ * Advances the simulation by exactly one tick.
+ *
+ * Mutates `world` in-place for efficiency. Clone the state before calling
+ * if you need a snapshot (see `snapshotWorld` in world.ts).
+ *
+ * @param world   - current mutable world state.
+ * @param buttons - bitmask of held buttons for this tick (see {@link InputBits}).
+ * @returns       the rendered {@link EngineFrame} for this tick.
+ */
+export function step(world: WorldState, buttons: number): EngineFrame {
+	const scratch = getScratch(world);
+	scratch.emitEvents = true;
+	advanceWorld(world, buttons, scratch);
 
 	return buildFrame(world, scratch);
 }

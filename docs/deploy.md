@@ -79,9 +79,11 @@ wrangler d1 execute visao-game-db --local --file=./dump.sql
 APP_BASE_URL
 RESEND_API_KEY
 RESEND_FROM_EMAIL
+BUG_REPORT_TO_EMAIL
 ```
 
 `APP_BASE_URL` e usado para montar links absolutos em email. Se estiver ausente, o servidor usa `url.origin`.
+`BUG_REPORT_TO_EMAIL` e opcional; se estiver ausente, os reports vao para `bugs@mail.visaojunior.com.br`.
 
 ## Observacoes
 

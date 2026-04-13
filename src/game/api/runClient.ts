@@ -29,6 +29,23 @@ export class SubmitRunHttpError extends Error {
 	}
 }
 
+export class RunChunkHttpError extends Error {
+	constructor(
+		public readonly status: number,
+		public readonly responseHeaders: Record<string, string>
+	) {
+		super(`Falha ao enviar chunk da run (${status})`);
+	}
+}
+
+function responseHeadersToRecord(headers: Headers): Record<string, string> {
+	const result: Record<string, string> = {};
+	headers.forEach((value, key) => {
+		result[key] = value;
+	});
+	return result;
+}
+
 export async function submitRun(payload: SubmitRunPayload): Promise<SubmitRunResponse> {
 	const response = await fetch('/api/run/submit', {
 		method: 'POST',
@@ -37,11 +54,7 @@ export async function submitRun(payload: SubmitRunPayload): Promise<SubmitRunRes
 	});
 
 	if (!response.ok) {
-		const headers: Record<string, string> = {};
-		response.headers.forEach((value, key) => {
-			headers[key] = value;
-		});
-		throw new SubmitRunHttpError(response.status, headers);
+		throw new SubmitRunHttpError(response.status, responseHeadersToRecord(response.headers));
 	}
 
 	return response.json();
@@ -67,13 +80,13 @@ export async function uploadRunChunk(
 	if (contentType.includes('application/json')) {
 		const body = (await response.json()) as SubmitRunChunkResponse;
 		if (!response.ok && !body.reason) {
-			throw new Error(`Falha ao enviar chunk da run (${response.status})`);
+			throw new RunChunkHttpError(response.status, responseHeadersToRecord(response.headers));
 		}
 		return body;
 	}
 
 	if (!response.ok) {
-		throw new Error(`Falha ao enviar chunk da run (${response.status})`);
+		throw new RunChunkHttpError(response.status, responseHeadersToRecord(response.headers));
 	}
 
 	throw new Error('Resposta inesperada ao enviar chunk da run');

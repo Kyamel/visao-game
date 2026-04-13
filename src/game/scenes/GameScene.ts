@@ -13,7 +13,7 @@ import type { EngineSession } from '$lib/engine/registry';
 import type { EngineFrame, EngineEvent, RunContext } from '$lib/engine/types';
 import { TICK_RATE, KAMIKAZE_AIM_TICKS, KAMIKAZE_LOCK_TICKS } from '$lib/engine/constants';
 import type { StartRunResponse, GameOverData, SubmitRunChunkPayload } from '../types';
-import { startRun, uploadRunChunk } from '../api/runClient';
+import { RunChunkHttpError, startRun, uploadRunChunk } from '../api/runClient';
 import { getRunChunkTargetTickLimit } from '$lib/run-chunks';
 import { uiFont, uiPx } from '../ui';
 import { saveOfflineReplay } from '../stores/offlineReplayStore';
@@ -705,6 +705,35 @@ export class GameScene extends Phaser.Scene {
 		this.nextChunkRetryTick = (this.session?.getTick() ?? pending.toTick) + retryDelayTicks;
 	}
 
+	private reportRunChunkUploadFailure(pending: PendingRunChunkUpload, reason: unknown) {
+		const status = reason instanceof RunChunkHttpError ? reason.status : 599;
+		const responseHeaders = reason instanceof RunChunkHttpError ? reason.responseHeaders : {};
+		const message = reason instanceof Error ? reason.message : String(reason);
+
+		void fetch('/api/bug/submit-error', {
+			method: 'POST',
+			headers: { 'content-type': 'application/json' },
+			body: JSON.stringify({
+				runId: pending.runId,
+				status,
+				responseHeaders,
+				payload: {
+					kind: 'run_chunk_upload_failed',
+					message,
+					chunkIndex: pending.chunkIndex,
+					fromTick: pending.fromTick,
+					toTick: pending.toTick,
+					initialButtons: pending.initialButtons,
+					inputCount: pending.inputs.length,
+					retryCount: pending.retryCount,
+					createdAt: pending.createdAt,
+					updatedAt: pending.updatedAt,
+					inputs: pending.inputs
+				}
+			})
+		}).catch(() => {});
+	}
+
 	private recordRunChunkFailure(pending: PendingRunChunkUpload, reason: unknown) {
 		const nextRetryCount = pending.retryCount + 1;
 		const nextPending = {
@@ -719,6 +748,7 @@ export class GameScene extends Phaser.Scene {
 		if (nextRetryCount > RUN_CHUNK_MAX_RETRIES) {
 			console.warn('Envio de chunk da run desistiu apos retries.', reason);
 			this.chunkUploadFailedPermanently = true;
+			this.reportRunChunkUploadFailure(nextPending, reason);
 			this.markRunInvalid('Falha ao enviar chunks da run.');
 			return;
 		}

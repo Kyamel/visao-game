@@ -138,5 +138,6 @@ Variaveis esperadas:
 - `RESEND_API_KEY`
 - `RESEND_FROM_EMAIL`
 - `APP_BASE_URL`
+- `BUG_REPORT_TO_EMAIL` (opcional; default `bugs@mail.visaojunior.com.br`)
 
 Em ambiente sem configuracao de email, o fluxo nao deve impedir cadastro ou login; o projeto cai em fallback de log.

@@ -51,7 +51,6 @@
 	let saveErrorRetryable = $state(false);
 	let isSaving = $state(false);
 	let submitResult = $state<SubmitRunResponse['result'] | null>(null);
-	let ranksLoading = $state(false);
 	let statusPollTimer: ReturnType<typeof setTimeout> | null = null;
 
 	let isInvalidRun = $derived(data.invalidRun === true);
@@ -147,7 +146,6 @@
 	}
 
 	async function fetchRanks(runId: string) {
-		ranksLoading = true;
 		try {
 			const response = await fetch(`/api/run/${runId}/ranks`);
 			if (!response.ok) return;
@@ -170,8 +168,6 @@
 			};
 		} catch (err) {
 			console.warn('Não foi possível carregar os ranks.', err);
-		} finally {
-			ranksLoading = false;
 		}
 	}
 

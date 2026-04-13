@@ -13,6 +13,7 @@ declare global {
 				APP_BASE_URL?: string;
 				RESEND_API_KEY?: string;
 				RESEND_FROM_EMAIL?: string;
+				BUG_REPORT_TO_EMAIL?: string;
 			};
 			ctx: ExecutionContext;
 			caches: CacheStorage;
