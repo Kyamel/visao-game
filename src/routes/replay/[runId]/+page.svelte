@@ -9,9 +9,8 @@
 	import type { ReplayHandle } from '../../../game/runtime/types';
 	import type { ReplayData } from '../../../game/types';
 
-	const PUBLIC_ORIGIN = 'https://visao-game.lucascamelo03.workers.dev';
-	const SHARE_PREVIEW_PATH = '/assets/share-preview.png';
-	const SHARE_PREVIEW_VERSION = '2026-04-13';
+	const imageUrl =
+		'https://visao-game.lucascamelo03.workers.dev/assets/share-preview.png?v=2026-04-13';
 
 	let { data }: { data: PageData } = $props();
 	let container = $state<HTMLDivElement | null>(null);
@@ -27,13 +26,6 @@
 		replayMeta
 			? `Replay do Visão Game - Score: ${replayScoreLabel}`
 			: 'Replay | Visão Júnior Challenge'
-	);
-	const imageUrl = $derived(
-		(() => {
-			const url = new URL(SHARE_PREVIEW_PATH, PUBLIC_ORIGIN);
-			url.searchParams.set('v', SHARE_PREVIEW_VERSION);
-			return url.toString();
-		})()
 	);
 
 	function bindGameCanvas(node: HTMLDivElement) {
