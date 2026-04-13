@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { onDestroy, onMount, tick } from 'svelte';
+	import { asset } from '$app/paths';
 	import { page } from '$app/state';
 	import Button from '$lib/components/ui/Button.svelte';
 	import GameViewport from '$lib/components/game/GameViewport.svelte';
@@ -15,7 +16,9 @@
 	let replayData = $state<ReplayData | null>(null);
 
 	const runId = $derived(page.params.runId);
-	const imageUrl = $derived(new URL('/assets/share-preview.png', page.url.origin).toString());
+	const imageUrl = $derived(
+		new URL(asset('/assets/share-preview.png'), page.url.origin).toString()
+	);
 
 	function bindGameCanvas(node: HTMLDivElement) {
 		container = node;
@@ -70,6 +73,11 @@
 	/>
 	<meta property="og:description" content="Veja este replay incrível do Visão Game!" />
 	<meta property="og:image" content={imageUrl} />
+	<meta property="og:image:secure_url" content={imageUrl} />
+	<meta property="og:image:type" content="image/png" />
+	<meta property="og:image:width" content="1200" />
+	<meta property="og:image:height" content="733" />
+	<meta property="og:image:alt" content="Visão Game Challenge" />
 	<meta property="og:url" content={page.url.href} />
 	<meta property="og:type" content="website" />
 	<meta name="twitter:card" content="summary_large_image" />
@@ -81,6 +89,7 @@
 	/>
 	<meta name="twitter:description" content="Veja este replay incrível do Visão Game!" />
 	<meta name="twitter:image" content={imageUrl} />
+	<meta name="twitter:image:alt" content="Visão Game Challenge" />
 </svelte:head>
 
 <div class="play-root">
