@@ -61,6 +61,15 @@ function writeLocalValue(key: string, value: string) {
 	}
 }
 
+function removeLocalValue(key: string) {
+	if (!canUseLocalStorage()) return;
+	try {
+		localStorage.removeItem(key);
+	} catch (err) {
+		logStorageError(`removeLocal:${key}`, err);
+	}
+}
+
 function openDb(): Promise<IDBDatabase> {
 	return new Promise((resolve, reject) => {
 		const request = indexedDB.open(DB_NAME, 1);
@@ -96,6 +105,20 @@ async function idbSet(key: string, value: string): Promise<void> {
 		const tx = db.transaction(STORE_NAME, 'readwrite');
 		const store = tx.objectStore(STORE_NAME);
 		const request = store.put(value, key);
+		request.onsuccess = () => resolve();
+		request.onerror = () => reject(request.error);
+		tx.oncomplete = () => db.close();
+		tx.onerror = () => db.close();
+	});
+}
+
+async function idbDelete(key: string): Promise<void> {
+	if (!canUseIndexedDb()) return;
+	const db = await openDb();
+	await new Promise<void>((resolve, reject) => {
+		const tx = db.transaction(STORE_NAME, 'readwrite');
+		const store = tx.objectStore(STORE_NAME);
+		const request = store.delete(key);
 		request.onsuccess = () => resolve();
 		request.onerror = () => reject(request.error);
 		tx.oncomplete = () => db.close();
@@ -194,6 +217,15 @@ export function writePersistedString(key: string, value: string) {
 	if (canUseIndexedDb()) {
 		void idbSet(key, value).catch((err) => {
 			logStorageError(`writeIdb:${key}`, err);
+		});
+	}
+}
+
+export function removePersistedValue(key: string) {
+	removeLocalValue(key);
+	if (canUseIndexedDb()) {
+		void idbDelete(key).catch((err) => {
+			logStorageError(`deleteIdb:${key}`, err);
 		});
 	}
 }

@@ -12,9 +12,9 @@ import { AudioKey } from '../enums';
 import type { EngineSession } from '$lib/engine/registry';
 import type { EngineFrame, EngineEvent, RunContext } from '$lib/engine/types';
 import { TICK_RATE, KAMIKAZE_AIM_TICKS, KAMIKAZE_LOCK_TICKS } from '$lib/engine/constants';
-import type { StartRunResponse, GameOverData } from '../types';
+import type { StartRunResponse, GameOverData, SubmitRunChunkPayload } from '../types';
 import { startRun, uploadRunChunk } from '../api/runClient';
-import { RUN_CHUNK_SECONDS } from '$lib/run-chunks';
+import { getRunChunkTargetTickLimit } from '$lib/run-chunks';
 import { uiFont, uiPx } from '../ui';
 import { saveOfflineReplay } from '../stores/offlineReplayStore';
 import type { HudScene } from './HudScene';
@@ -27,6 +27,7 @@ import {
 	readPersistedBoolSync,
 	readPersistedNumberSync,
 	readPersistedStringSync,
+	removePersistedValue,
 	writePersistedBool,
 	writePersistedNumber,
 	writePersistedString
@@ -42,6 +43,19 @@ const GHOST_SONAR_MAX_INTERVAL_MS = 900;
 const GHOST_SONAR_MIN_RATE = 0.85;
 const GHOST_SONAR_MAX_RATE = 1.45;
 const RUN_CHUNK_RETRY_SECONDS = 5;
+const RUN_CHUNK_MAX_RETRIES = 5;
+const RUN_CHUNK_PENDING_KEY_PREFIX = 'vj_pending_run_chunk:';
+
+type PendingRunChunkUpload = SubmitRunChunkPayload & {
+	uploadedInputIndexSnapshot: number;
+	retryCount: number;
+	createdAt: number;
+	updatedAt: number;
+};
+
+type StoredPendingRunChunkUpload = Omit<PendingRunChunkUpload, 'submitToken'> & {
+	submitToken?: string;
+};
 
 const clamp01 = (value: number) => Math.max(0, Math.min(1, value));
 const defaultConfigTickRate = (runMeta: StartRunResponse | null) => runMeta?.tickRate ?? TICK_RATE;
@@ -72,6 +86,7 @@ export class GameScene extends Phaser.Scene {
 	private sfxVolume = 1;
 	private debugInvincible = false;
 	private debugRunInvalid = false;
+	private invalidRunReason = '';
 	private lastScore = 0;
 
 	// Input
@@ -103,6 +118,8 @@ export class GameScene extends Phaser.Scene {
 	private nextChunkFlushTick = 0;
 	private nextChunkRetryTick = 0;
 	private chunkUploadInFlight = false;
+	private chunkUploadFailedPermanently = false;
+	private pendingChunkUpload: PendingRunChunkUpload | null = null;
 
 	// UI transiente (loading / erro)
 	private loadingText?: Phaser.GameObjects.Text;
@@ -330,12 +347,15 @@ export class GameScene extends Phaser.Scene {
 			this.session = engine.createSession(ctx);
 			this.debugInvincible = false;
 			this.debugRunInvalid = false;
+			this.invalidRunReason = '';
 			this.lastUploadedChunkIndex = -1;
 			this.lastUploadedInputIndex = 0;
 			this.lastUploadedTick = 0;
-			this.nextChunkFlushTick = defaultConfigTickRate(this.runMeta) * RUN_CHUNK_SECONDS;
+			this.nextChunkFlushTick = getRunChunkTargetTickLimit(defaultConfigTickRate(this.runMeta));
 			this.nextChunkRetryTick = 0;
 			this.chunkUploadInFlight = false;
+			this.chunkUploadFailedPermanently = false;
+			this.pendingChunkUpload = this.loadPendingChunkUpload();
 			this.registry.set('__debugRun', false);
 			this.session.setDebugInvincible(false);
 			this.bossBgmStarted = false;
@@ -498,8 +518,7 @@ export class GameScene extends Phaser.Scene {
 		const next = !this.debugInvincible;
 		this.debugInvincible = next;
 		if (next) {
-			this.debugRunInvalid = true;
-			this.registry.set('__debugRun', true);
+			this.markRunInvalid('Modo debugger ativo');
 		}
 		this.session?.setDebugInvincible(next);
 	}
@@ -560,6 +579,140 @@ export class GameScene extends Phaser.Scene {
 		return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || target.isContentEditable;
 	}
 
+	private markRunInvalid(reason: string) {
+		this.debugRunInvalid = true;
+		this.invalidRunReason = reason;
+		this.registry.set('__debugRun', true);
+	}
+
+	private getPendingChunkStorageKey(runId = this.runMeta?.runId): string | null {
+		if (!runId || this.registry.get('__offline') === true) return null;
+		return `${RUN_CHUNK_PENDING_KEY_PREFIX}${runId}`;
+	}
+
+	private savePendingChunkUpload(pending: PendingRunChunkUpload) {
+		const key = this.getPendingChunkStorageKey(pending.runId);
+		if (!key) return;
+		const stored: StoredPendingRunChunkUpload = {
+			runId: pending.runId,
+			chunkIndex: pending.chunkIndex,
+			fromTick: pending.fromTick,
+			toTick: pending.toTick,
+			initialButtons: pending.initialButtons,
+			inputs: pending.inputs,
+			uploadedInputIndexSnapshot: pending.uploadedInputIndexSnapshot,
+			retryCount: pending.retryCount,
+			createdAt: pending.createdAt,
+			updatedAt: pending.updatedAt
+		};
+		writePersistedString(key, JSON.stringify(stored));
+	}
+
+	private clearPendingChunkUpload(runId = this.runMeta?.runId) {
+		const key = this.getPendingChunkStorageKey(runId);
+		if (!key) return;
+		removePersistedValue(key);
+	}
+
+	private loadPendingChunkUpload(): PendingRunChunkUpload | null {
+		if (!this.runMeta) return null;
+		const key = this.getPendingChunkStorageKey(this.runMeta.runId);
+		if (!key) return null;
+
+		const raw = readPersistedStringSync(key, '');
+		if (!raw) return null;
+
+		try {
+			const parsed = JSON.parse(raw) as StoredPendingRunChunkUpload;
+			if (
+				parsed.runId !== this.runMeta.runId ||
+				!Array.isArray(parsed.inputs) ||
+				!Number.isInteger(parsed.chunkIndex) ||
+				!Number.isInteger(parsed.fromTick) ||
+				!Number.isInteger(parsed.toTick) ||
+				!Number.isInteger(parsed.uploadedInputIndexSnapshot)
+			) {
+				this.clearPendingChunkUpload(this.runMeta.runId);
+				return null;
+			}
+
+			return {
+				...parsed,
+				submitToken: this.runMeta.submitToken,
+				retryCount: Number.isInteger(parsed.retryCount) ? parsed.retryCount : 0,
+				createdAt: Number.isFinite(parsed.createdAt) ? parsed.createdAt : Date.now(),
+				updatedAt: Number.isFinite(parsed.updatedAt) ? parsed.updatedAt : Date.now()
+			};
+		} catch (err) {
+			console.warn('Nao foi possivel restaurar chunk pendente da run.', err);
+			this.clearPendingChunkUpload(this.runMeta.runId);
+			return null;
+		}
+	}
+
+	private buildNextPendingRunChunk(currentTick: number): PendingRunChunkUpload | null {
+		if (!this.runMeta || !this.session) return null;
+
+		const tickLimit = getRunChunkTargetTickLimit(defaultConfigTickRate(this.runMeta));
+		const fromTick = this.lastUploadedTick;
+		const toTick = Math.min(currentTick, fromTick + tickLimit);
+		if (toTick <= fromTick) return null;
+
+		const inputLog = this.session.getInputLog();
+		let uploadedInputIndexSnapshot = this.lastUploadedInputIndex;
+		while (
+			uploadedInputIndexSnapshot < inputLog.length &&
+			inputLog[uploadedInputIndexSnapshot].tick <= toTick
+		) {
+			uploadedInputIndexSnapshot += 1;
+		}
+
+		const now = Date.now();
+		return {
+			runId: this.runMeta.runId,
+			submitToken: this.runMeta.submitToken,
+			chunkIndex: this.lastUploadedChunkIndex + 1,
+			fromTick,
+			toTick,
+			initialButtons:
+				this.lastUploadedInputIndex > 0
+					? (inputLog[this.lastUploadedInputIndex - 1]?.buttons ?? 0)
+					: 0,
+			inputs: inputLog.slice(this.lastUploadedInputIndex, uploadedInputIndexSnapshot),
+			uploadedInputIndexSnapshot,
+			retryCount: 0,
+			createdAt: now,
+			updatedAt: now
+		};
+	}
+
+	private scheduleRunChunkRetry(pending: PendingRunChunkUpload) {
+		const retryDelayTicks = defaultConfigTickRate(this.runMeta) * RUN_CHUNK_RETRY_SECONDS;
+		this.nextChunkRetryTick = (this.session?.getTick() ?? pending.toTick) + retryDelayTicks;
+	}
+
+	private recordRunChunkFailure(pending: PendingRunChunkUpload, reason: unknown) {
+		const nextRetryCount = pending.retryCount + 1;
+		const nextPending = {
+			...pending,
+			retryCount: nextRetryCount,
+			updatedAt: Date.now()
+		};
+
+		this.pendingChunkUpload = nextPending;
+		this.savePendingChunkUpload(nextPending);
+
+		if (nextRetryCount > RUN_CHUNK_MAX_RETRIES) {
+			console.warn('Envio de chunk da run desistiu apos retries.', reason);
+			this.chunkUploadFailedPermanently = true;
+			this.markRunInvalid('Falha ao enviar chunks da run.');
+			return;
+		}
+
+		console.warn('Nao foi possivel enviar chunk da run.', reason);
+		this.scheduleRunChunkRetry(nextPending);
+	}
+
 	private maybeUploadRunChunk() {
 		if (
 			this.registry.get('__offline') === true ||
@@ -567,55 +720,57 @@ export class GameScene extends Phaser.Scene {
 			!this.session ||
 			this.isWaitingForRun ||
 			this.isGameOver ||
-			this.chunkUploadInFlight
+			this.chunkUploadInFlight ||
+			this.chunkUploadFailedPermanently
 		) {
 			return;
 		}
 
 		const currentTick = this.session.getTick();
-		if (currentTick < this.nextChunkFlushTick || currentTick < this.nextChunkRetryTick) {
+		if (currentTick < this.nextChunkRetryTick) {
 			return;
 		}
 
-		const inputs = this.session.getInputLog().slice(this.lastUploadedInputIndex);
-		const chunkIndex = this.lastUploadedChunkIndex + 1;
-		const fromTick = this.lastUploadedTick;
-		const toTick = currentTick;
-		const initialButtons =
-			this.lastUploadedInputIndex > 0
-				? (this.session.getInputLog()[this.lastUploadedInputIndex - 1]?.buttons ?? 0)
-				: 0;
-		const uploadedInputIndexSnapshot = this.session.getInputLog().length;
-		const retryDelayTicks = defaultConfigTickRate(this.runMeta) * RUN_CHUNK_RETRY_SECONDS;
-		const nextBoundaryTick = toTick + defaultConfigTickRate(this.runMeta) * RUN_CHUNK_SECONDS;
+		let pending = this.pendingChunkUpload;
+		if (!pending) {
+			if (currentTick < this.nextChunkFlushTick) return;
+			pending = this.buildNextPendingRunChunk(currentTick);
+			if (!pending) return;
+			this.pendingChunkUpload = pending;
+			this.savePendingChunkUpload(pending);
+		}
 
 		this.chunkUploadInFlight = true;
 
 		void uploadRunChunk({
 			runId: this.runMeta.runId,
 			submitToken: this.runMeta.submitToken,
-			chunkIndex,
-			fromTick,
-			toTick,
-			initialButtons,
-			inputs
+			chunkIndex: pending.chunkIndex,
+			fromTick: pending.fromTick,
+			toTick: pending.toTick,
+			initialButtons: pending.initialButtons,
+			inputs: pending.inputs
 		})
 			.then((result) => {
-				if (!result.success || result.acceptedChunkIndex !== chunkIndex) {
-					this.nextChunkRetryTick = this.session?.getTick() ?? toTick + retryDelayTicks;
+				if (!result.success || result.acceptedChunkIndex !== pending.chunkIndex) {
+					this.recordRunChunkFailure(pending, result.reason ?? 'chunk_not_accepted');
 					return;
 				}
 
-				this.lastUploadedChunkIndex = chunkIndex;
-				this.lastUploadedInputIndex = uploadedInputIndexSnapshot;
-				this.lastUploadedTick = result.lastValidatedTick ?? toTick;
-				this.nextChunkFlushTick = Math.max(nextBoundaryTick, this.lastUploadedTick + 1);
+				this.lastUploadedChunkIndex = pending.chunkIndex;
+				this.lastUploadedInputIndex = pending.uploadedInputIndexSnapshot;
+				this.lastUploadedTick = result.lastValidatedTick ?? pending.toTick;
+				this.nextChunkFlushTick = Math.max(
+					this.lastUploadedTick + getRunChunkTargetTickLimit(defaultConfigTickRate(this.runMeta)),
+					this.lastUploadedTick + 1
+				);
 				this.nextChunkRetryTick = 0;
 				this.lastChunkSentWallTime = Date.now();
+				this.pendingChunkUpload = null;
+				this.clearPendingChunkUpload(pending.runId);
 			})
 			.catch((err) => {
-				console.warn('Nao foi possivel enviar chunk da run.', err);
-				this.nextChunkRetryTick = (this.session?.getTick() ?? toTick) + retryDelayTicks;
+				this.recordRunChunkFailure(pending, err);
 			})
 			.finally(() => {
 				this.chunkUploadInFlight = false;
@@ -845,7 +1000,9 @@ export class GameScene extends Phaser.Scene {
 			finalTick: this.session.getTick(),
 			endReason,
 			invalidRun: this.debugRunInvalid,
-			invalidReason: this.debugRunInvalid ? 'Modo debugger ativo' : undefined,
+			invalidReason: this.debugRunInvalid
+				? this.invalidRunReason || 'Modo debugger ativo'
+				: undefined,
 			ghostBonus,
 			ghostBonusCount
 		};

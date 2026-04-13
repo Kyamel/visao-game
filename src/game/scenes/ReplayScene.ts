@@ -38,6 +38,7 @@ const clamp01 = (value: number) => Math.max(0, Math.min(1, value));
 export class ReplayScene extends Phaser.Scene {
 	private session?: ReplaySession;
 	private engineDef?: EngineDefinition;
+	private destroyed = false;
 	private tickAccumulator = 0;
 	private endShown = false;
 	private endScreenObjects: Phaser.GameObjects.GameObject[] = [];
@@ -57,10 +58,12 @@ export class ReplayScene extends Phaser.Scene {
 
 	private replayData!: ReplayData;
 	private onPauseKey = (event: KeyboardEvent) => {
+		if (this.destroyed) return;
 		event.preventDefault();
 		this.togglePause();
 	};
 	private onReplayHotkey = (event: KeyboardEvent) => {
+		if (this.destroyed || !this.scene?.manager) return;
 		if (!this.scene.isActive()) return;
 		if (this.isEditableTarget(event.target)) return;
 		if (event.repeat) return;
@@ -83,6 +86,7 @@ export class ReplayScene extends Phaser.Scene {
 	}
 
 	create() {
+		this.destroyed = false;
 		this.isPaused = false;
 		this.tickAccumulator = 0;
 		if (this.scene.isActive('pause')) this.scene.stop('pause');
@@ -162,16 +166,22 @@ export class ReplayScene extends Phaser.Scene {
 		this.input.keyboard?.addCapture('SPACE,A,D');
 		this.input.keyboard?.on('keydown-SPACE', this.onPauseKey);
 		window.addEventListener('keydown', this.onReplayHotkey, { capture: true });
-		this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
-			this.input.keyboard?.removeCapture('SPACE,A,D');
-			this.input.keyboard?.off('keydown-SPACE', this.onPauseKey);
-			window.removeEventListener('keydown', this.onReplayHotkey, { capture: true });
-			if (this.scene.isActive('pause')) this.scene.stop('pause');
-			if (this.scene.isActive('hud')) this.scene.stop('hud');
-			if (this.scene.isActive('world')) this.scene.stop('world');
-		});
+		this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.cleanupSceneListeners());
+		this.events.once(Phaser.Scenes.Events.DESTROY, () => this.cleanupSceneListeners());
 
 		this.playMusic();
+	}
+
+	private cleanupSceneListeners() {
+		this.destroyed = true;
+		this.input.keyboard?.removeCapture('SPACE,A,D');
+		this.input.keyboard?.off('keydown-SPACE', this.onPauseKey);
+		window.removeEventListener('keydown', this.onReplayHotkey, { capture: true });
+
+		if (!this.scene?.manager) return;
+		if (this.scene.isActive('pause')) this.scene.stop('pause');
+		if (this.scene.isActive('hud')) this.scene.stop('hud');
+		if (this.scene.isActive('world')) this.scene.stop('world');
 	}
 
 	update(_time: number, delta: number) {
