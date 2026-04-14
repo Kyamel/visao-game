@@ -65,7 +65,7 @@
 		"vite": "^8.0.0",
 		"vitest": "^4.0.18",
 		"vitest-browser-svelte": "^2.0.2",
-		"wrangler": "^4.76.0"
+		"wrangler": "^4.82.2"
 	},
 	"dependencies": {
 		"phaser": "^3.90.0",
