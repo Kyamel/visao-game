@@ -22,3 +22,12 @@
 - Fila externa dedicada se o volume justificar sair de `waitUntil` + D1
 - Painel administrativo para moderacao, export e suporte
 - Separar no futuro `leaderboard_version` de temporadas/regras competitivas, se isso deixar de acompanhar a `engine_version`
+
+## Evolucao SaaS sugerida
+
+- Extrair interfaces genericas de simulacao para um pacote interno de SDK deterministico
+- Adaptar o Visao Game para consumir o SDK sem alterar comportamento
+- Criar CLI experimental com `check`, `bundle` e `deploy`
+- Definir artifact JS imutavel por hash e manifest de build
+- Projetar sandbox de execucao server-side sem `eval` no processo principal
+- Generalizar runs, checkpoints, replay e leaderboards para multi-tenant

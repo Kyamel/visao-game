@@ -4,15 +4,16 @@ Esta pasta concentra a referencia atual do projeto. A ideia e manter poucos arqu
 
 ## Mapa rapido
 
-| Arquivo                 | Quando ler                                                            |
-| ----------------------- | --------------------------------------------------------------------- |
-| `arquitetura.md`        | Entender camadas, runtime deterministico, replay e validacao          |
-| `chunked-validation.md` | Ver a proposta de validacao incremental por chunk e plano de refactor |
-| `api.md`                | Conferir as rotas HTTP realmente expostas hoje                        |
-| `database.md`           | Ver schema, estados de run e operacao do D1                           |
-| `leaderboards.md`       | Entender regras de ranking, identidade e pendencias de validacao      |
-| `deploy.md`             | Operar Cloudflare e build standalone                                  |
-| `backlogs.md`           | Ver o que ja entrou e proximas evolucoes sugeridas                    |
+| Arquivo                          | Quando ler                                                            |
+| -------------------------------- | --------------------------------------------------------------------- |
+| `arquitetura.md`                 | Entender camadas, runtime deterministico, replay e validacao          |
+| `chunked-validation.md`          | Ver a proposta de validacao incremental por chunk e plano de refactor |
+| `api.md`                         | Conferir as rotas HTTP realmente expostas hoje                        |
+| `database.md`                    | Ver schema, estados de run e operacao do D1                           |
+| `leaderboards.md`                | Entender regras de ranking, identidade e pendencias de validacao      |
+| `deploy.md`                      | Operar Cloudflare e build standalone                                  |
+| `backlogs.md`                    | Ver o que ja entrou e proximas evolucoes sugeridas                    |
+| `saas-deterministic-platform.md` | Planejar a evolucao para SDK Phaser + SaaS generico de validacao      |
 
 ## Regras desta pasta
 
@@ -21,6 +22,7 @@ Esta pasta concentra a referencia atual do projeto. A ideia e manter poucos arqu
 - Se um assunto nao merecer arquivo proprio, ele deve ser absorvido por um dos arquivos acima.
 - `replay-architecture.md` e `deterministic-runtime.md` ficaram como apontadores curtos para manter compatibilidade com links antigos.
 - propostas de evolucao ainda nao implementadas devem ficar em docs proprios, para nao misturar arquitetura atual com arquitetura planejada.
+- `saas-deterministic-platform.md` descreve produto planejado, nao comportamento atual em producao.
 
 ## O que e este projeto
 
