@@ -13,6 +13,7 @@ Esta pasta concentra a referencia atual do projeto. A ideia e manter poucos arqu
 | `leaderboards.md`                | Entender regras de ranking, identidade e pendencias de validacao      |
 | `deploy.md`                      | Operar Cloudflare e build standalone                                  |
 | `backlogs.md`                    | Ver o que ja entrou e proximas evolucoes sugeridas                    |
+| `fairplay.md`                    | Ver o contrato generico criado para simulacao deterministica          |
 | `saas-deterministic-platform.md` | Planejar a evolucao para SDK Phaser + SaaS generico de validacao      |
 
 ## Regras desta pasta
