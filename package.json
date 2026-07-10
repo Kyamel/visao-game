@@ -15,6 +15,7 @@
 		"lint": "prettier --check . && eslint .",
 		"format": "prettier --write .",
 		"test:unit": "vitest",
+		"test:integration": "vitest run --project integration",
 		"test": "npm run test:unit -- --run && npm run test:e2e",
 		"test:e2e": "playwright test",
 		"gen": "wrangler types",
@@ -31,6 +32,7 @@
 		"cf-typegen": "wrangler types ./src/worker-configuration.d.ts"
 	},
 	"devDependencies": {
+		"@cloudflare/vitest-pool-workers": "0.18.4",
 		"@eslint/compat": "^2.0.2",
 		"@eslint/js": "10.0.1",
 		"@inlang/paraglide-js": "^2.10.0",

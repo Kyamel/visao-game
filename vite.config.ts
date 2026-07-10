@@ -66,9 +66,13 @@ export default defineConfig({
 					name: 'server',
 					environment: 'node',
 					include: ['src/**/*.{test,spec}.{js,ts}'],
-					exclude: ['src/**/*.svelte.{test,spec}.{js,ts}']
+					// Integration specs need the Workers runtime and a real D1 binding,
+					// so they run in their own pool (see vitest.integration.config.ts).
+					exclude: ['src/**/*.svelte.{test,spec}.{js,ts}', 'src/**/*.integration.spec.ts']
 				}
-			}
+			},
+
+			'./vitest.integration.config.ts'
 		]
 	}
 });
