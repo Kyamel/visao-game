@@ -71,7 +71,14 @@ export const authSessions = sqliteTable(
 		ip_hash: text('ip_hash'),
 		user_agent: text('user_agent'),
 		created_at: text('created_at').notNull().$defaultFn(nowIso),
-		last_seen_at: text('last_seen_at').notNull().$defaultFn(nowIso)
+		last_seen_at: text('last_seen_at').notNull().$defaultFn(nowIso),
+		revoked_at: text('revoked_at'),
+		/**
+		 * Set only when this session's refresh token was rotated, pointing at its
+		 * successor. That is what separates a rotation from a deliberate logout,
+		 * and therefore a racing request from a stolen token.
+		 */
+		replaced_by_id: text('replaced_by_id')
 	},
 	(table) => ({
 		tokenHashUnique: uniqueIndex('auth_sessions_token_hash_unique').on(table.token_hash),

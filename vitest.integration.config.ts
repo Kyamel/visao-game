@@ -24,7 +24,8 @@ export default defineProject({
 					// Resend are intercepted by `installEmailInbox()`, never sent.
 					RESEND_API_KEY: 'test-resend-key',
 					RESEND_FROM_EMAIL: 'no-reply@test.local',
-					APP_BASE_URL: 'https://test.local'
+					APP_BASE_URL: 'https://test.local',
+					JWT_SECRET: 'test-jwt-secret-not-a-real-one'
 				}
 			}
 		})
