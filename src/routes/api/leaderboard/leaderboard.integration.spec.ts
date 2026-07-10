@@ -11,17 +11,18 @@ import {
 	seedRun,
 	testDb
 } from '$lib/server/testing/run-fixtures';
-import { api } from '$api/app';
 import { POST as submitRun } from '../run/submit/+server';
+import { GET as getLeaderboard } from './+server';
 
 const IDLE_INPUTS = [{ tick: 0, buttons: 0 }];
 
 /**
  * Contract for GET /api/leaderboard.
  *
- * Written first against the SvelteKit handler, then repointed at the Hono app
- * with every assertion untouched — only the target on line 1 of `fetchLeaderboard`
- * changed. That is the whole point of the `callApi` driver.
+ * These assertions have now survived three implementations — a hand-written
+ * SvelteKit handler, a Hono route, and `defineEndpoint` — without a single one
+ * changing. Only the target passed to `callApi` moved. That is what the driver
+ * was for.
  */
 describe('GET /api/leaderboard', () => {
 	let db: Db;
@@ -53,7 +54,7 @@ describe('GET /api/leaderboard', () => {
 	}
 
 	function fetchLeaderboard(query: Record<string, string> = {}) {
-		return callApi<LeaderboardResponse>(api, {
+		return callApi<LeaderboardResponse>(getLeaderboard, {
 			method: 'GET',
 			path: '/api/leaderboard',
 			query

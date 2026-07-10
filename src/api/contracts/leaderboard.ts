@@ -1,5 +1,6 @@
-import { z } from '@hono/zod-openapi';
+import { z } from 'zod';
 import { COURSES } from '$lib/constants';
+import { named } from '$api/openapi';
 import type { LeaderboardResponse, RankingEntry } from '$lib/server/dto/ranking.dto';
 
 /** Compile-time proof that a schema and its DTO describe the same type. */
@@ -7,19 +8,19 @@ type Exact<A, B> = [A] extends [B] ? ([B] extends [A] ? true : never) : never;
 
 export const leaderboardModeSchema = z
 	.enum(['arcade', 'ranked', 'institutional'])
-	.openapi({ description: 'Which board to read.', example: 'arcade' });
+	.describe('Which board to read.');
 
 export const leaderboardQuerySchema = z.object({
 	mode: leaderboardModeSchema.optional().default('arcade'),
 	page: z.coerce.number().int().min(1).optional().default(1),
-	version: z.string().min(1).optional().openapi({ description: 'Filter by leaderboard version.' }),
-	course: z.enum(COURSES).optional().openapi({ description: 'Institutional board only.' })
+	version: z.string().min(1).optional().describe('Filter by leaderboard version.'),
+	course: z.enum(COURSES).optional().describe('Institutional board only.')
 });
 
 export const validationStatusSchema = z.enum(['receiving', 'queued', 'processing', 'validated']);
 
-export const rankingEntrySchema = z
-	.object({
+export const rankingEntrySchema = named(
+	z.object({
 		rank: z.number().int().nullable(),
 		playerId: z.string().nullable(),
 		name: z.string(),
@@ -33,11 +34,12 @@ export const rankingEntrySchema = z
 		leaderboardKind: z.enum(['anonymous', 'authenticated']),
 		validationStatus: validationStatusSchema,
 		isPlaying: z.boolean()
-	})
-	.openapi('RankingEntry');
+	}),
+	'RankingEntry'
+);
 
-export const leaderboardResponseSchema = z
-	.object({
+export const leaderboardResponseSchema = named(
+	z.object({
 		mode: leaderboardModeSchema,
 		version: z.string().nullable(),
 		availableVersions: z.array(z.string()),
@@ -46,10 +48,9 @@ export const leaderboardResponseSchema = z
 		total: z.number().int(),
 		page: z.number().int(),
 		perPage: z.number().int()
-	})
-	.openapi('LeaderboardResponse');
-
-export const errorResponseSchema = z.object({ message: z.string() }).openapi('ErrorResponse');
+	}),
+	'LeaderboardResponse'
+);
 
 export type LeaderboardEntryContractCheck = Exact<z.infer<typeof rankingEntrySchema>, RankingEntry>;
 export type LeaderboardResponseContractCheck = Exact<

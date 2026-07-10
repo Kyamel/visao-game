@@ -1,44 +1,36 @@
-import { createRoute } from '@hono/zod-openapi';
-import type { RouteHandler } from '@hono/zod-openapi';
-import { AuthError } from '$api/auth/errors';
-import type { ApiEnv } from '$api/context';
-import { errorResponseSchema } from '$api/contracts/leaderboard';
-import { refreshResponseSchema, toPlayerPayload } from '$api/contracts/auth';
+import { error } from '@sveltejs/kit';
+import { REFRESH_COOKIE } from '$api/auth/cookies';
+import { authenticatedResponseSchema, toPlayerPayload } from '$api/contracts/auth';
+import { defineEndpoint } from '$api/endpoint';
 import {
-	applyAuthCookies,
+	authFor,
 	clearAuthCookies,
-	deviceContext,
-	readTokens
-} from '$api/middleware/auth';
+	deviceContextFor,
+	setAuthCookies
+} from '$lib/server/auth/request-context';
 
-export const refreshRoute = createRoute({
-	method: 'post',
+export const refresh = defineEndpoint({
+	method: 'POST',
 	path: '/api/auth/refresh',
 	tags: ['Auth'],
 	summary: 'Rotate the refresh token and mint a new access token',
-	responses: {
-		200: {
-			content: { 'application/json': { schema: refreshResponseSchema } },
-			description: 'New cookies set.'
-		},
-		401: {
-			content: { 'application/json': { schema: errorResponseSchema } },
-			description: 'Missing, expired, revoked, or reused refresh token.'
+	response: { schema: authenticatedResponseSchema, description: 'New cookies set.' },
+	errors: { 401: 'Missing, expired, revoked, or reused refresh token.' },
+
+	async handler({ event }) {
+		const refreshToken = event.cookies.get(REFRESH_COOKIE);
+		if (!refreshToken) throw error(401, 'Sessao invalida.');
+
+		const { auth } = await authFor(event);
+
+		try {
+			const { user, tokens } = await auth.refresh(refreshToken, await deviceContextFor(event));
+			setAuthCookies(event, tokens);
+			return { authenticated: true as const, player: toPlayerPayload(user) };
+		} catch (err) {
+			// The cookies are useless now; leaving them would make the client retry.
+			clearAuthCookies(event);
+			throw err;
 		}
 	}
 });
-
-export const refreshHandler: RouteHandler<typeof refreshRoute, ApiEnv> = async (c) => {
-	const { refreshToken } = readTokens(c);
-	if (!refreshToken) throw new AuthError(401, 'Sessao invalida.', 'invalid_session');
-
-	try {
-		const { user, tokens } = await c.var.auth.refresh(refreshToken, await deviceContext(c));
-		applyAuthCookies(c, tokens);
-		return c.json({ authenticated: true as const, player: toPlayerPayload(user) }, 200);
-	} catch (err) {
-		// The cookies are useless now; leaving them would make the client retry.
-		clearAuthCookies(c);
-		throw err;
-	}
-};

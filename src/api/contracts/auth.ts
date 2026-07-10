@@ -1,23 +1,25 @@
-import { z } from '@hono/zod-openapi';
+import { z } from 'zod';
 import { COURSES } from '$lib/constants';
+import { named } from '$api/openapi';
 import type { VisaoAuthUser } from '$lib/server/auth/d1-auth-store';
 
 /**
  * These response shapes are load-bearing: the Svelte pages and
- * `src/lib/client/auth-page.ts` read them today. They are reproduced exactly,
- * so migrating the routes to Hono is invisible to the browser.
+ * `src/lib/client/auth-page.ts` read them. They are reproduced exactly, so the
+ * browser cannot tell how the endpoints are implemented.
  */
 
-export const playerSchema = z
-	.object({
+export const playerSchema = named(
+	z.object({
 		id: z.string(),
 		username: z.string(),
 		course: z.string(),
 		email: z.string().nullable(),
 		emailVerified: z.boolean(),
 		institutional: z.boolean()
-	})
-	.openapi('Player');
+	}),
+	'Player'
+);
 
 export type PlayerPayload = z.infer<typeof playerSchema>;
 
@@ -49,29 +51,29 @@ export const loginRequestSchema = z.object({
 	password: z.string().min(8).max(128)
 });
 
-export const authenticatedResponseSchema = z
-	.object({
+export const authenticatedResponseSchema = named(
+	z.object({ authenticated: z.literal(true), player: playerSchema }),
+	'AuthenticatedResponse'
+);
+
+export const registerResponseSchema = named(
+	z.object({
 		authenticated: z.literal(true),
-		player: playerSchema
-	})
-	.openapi('AuthenticatedResponse');
+		player: playerSchema,
+		verificationEmailSent: z.boolean()
+	}),
+	'RegisterResponse'
+);
 
-export const registerResponseSchema = authenticatedResponseSchema
-	.extend({ verificationEmailSent: z.boolean() })
-	.openapi('RegisterResponse');
+export const sessionResponseSchema = named(
+	z.object({ authenticated: z.boolean(), player: playerSchema.nullable() }),
+	'SessionResponse'
+);
 
-export const sessionResponseSchema = z
-	.object({
-		authenticated: z.boolean(),
-		player: playerSchema.nullable()
-	})
-	.openapi('SessionResponse');
-
-export const logoutResponseSchema = z
-	.object({ authenticated: z.literal(false) })
-	.openapi('LogoutResponse');
-
-export const refreshResponseSchema = authenticatedResponseSchema.openapi('RefreshResponse');
+export const logoutResponseSchema = named(
+	z.object({ authenticated: z.literal(false) }),
+	'LogoutResponse'
+);
 
 export const passwordResetRequestSchema = z.object({
 	login: z.string().trim().min(3).max(254)
@@ -88,15 +90,16 @@ export const passwordResetConfirmSchema = z
 		path: ['passwordConfirm']
 	});
 
-export const passwordResetSentSchema = z.object({ sent: z.literal(true) }).openapi('ResetSent');
-export const passwordResetDoneSchema = z.object({ reset: z.literal(true) }).openapi('ResetDone');
+export const passwordResetSentSchema = named(z.object({ sent: z.literal(true) }), 'ResetSent');
+export const passwordResetDoneSchema = named(z.object({ reset: z.literal(true) }), 'ResetDone');
 
-export const verificationResendSchema = z
-	.object({ sent: z.boolean(), alreadyVerified: z.boolean() })
-	.openapi('VerificationResend');
+export const verificationResendSchema = named(
+	z.object({ sent: z.boolean(), alreadyVerified: z.boolean() }),
+	'VerificationResend'
+);
 
-export const sessionListSchema = z
-	.array(
+export const sessionListSchema = named(
+	z.array(
 		z.object({
 			id: z.string(),
 			user_agent: z.string().nullable(),
@@ -105,11 +108,12 @@ export const sessionListSchema = z
 			expires_at: z.string(),
 			isCurrent: z.boolean()
 		})
-	)
-	.openapi('SessionList');
+	),
+	'SessionList'
+);
 
-export const deviceListSchema = z
-	.array(
+export const deviceListSchema = named(
+	z.array(
 		z.object({
 			id: z.string(),
 			device_label: z.string(),
@@ -117,9 +121,13 @@ export const deviceListSchema = z
 			first_seen_at: z.string(),
 			last_seen_at: z.string()
 		})
-	)
-	.openapi('DeviceList');
+	),
+	'DeviceList'
+);
 
 export const confirmQuerySchema = z.object({ token: z.string().min(1) });
 
-export const okSchema = z.object({ ok: z.literal(true) }).openapi('Ok');
+export const sessionIdParamSchema = z.object({ sessionId: z.string() });
+export const deviceIdParamSchema = z.object({ deviceId: z.string() });
+
+export const okSchema = named(z.object({ ok: z.literal(true) }), 'Ok');

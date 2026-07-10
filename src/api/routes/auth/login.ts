@@ -1,63 +1,51 @@
-import { createRoute } from '@hono/zod-openapi';
-import type { RouteHandler } from '@hono/zod-openapi';
-import type { ApiEnv } from '$api/context';
-import { errorResponseSchema } from '$api/contracts/leaderboard';
+import { defineEndpoint } from '$api/endpoint';
 import {
 	authenticatedResponseSchema,
 	loginRequestSchema,
 	toPlayerPayload
 } from '$api/contracts/auth';
-import { applyAuthCookies, deviceContext } from '$api/middleware/auth';
+import { authFor, deviceContextFor, setAuthCookies } from '$lib/server/auth/request-context';
 import { sendNewDeviceLoginEmail } from '$lib/server/email/resend';
 
-export const loginRoute = createRoute({
-	method: 'post',
+export const login = defineEndpoint({
+	method: 'POST',
 	path: '/api/auth/login',
 	tags: ['Auth'],
 	summary: 'Sign in with a username or email',
-	request: { body: { content: { 'application/json': { schema: loginRequestSchema } } } },
-	responses: {
-		200: {
-			content: { 'application/json': { schema: authenticatedResponseSchema } },
-			description: 'Signed in; session cookies set.'
-		},
-		401: {
-			content: { 'application/json': { schema: errorResponseSchema } },
-			description: 'Wrong credentials, or no such account — the same answer either way.'
-		},
-		429: {
-			content: { 'application/json': { schema: errorResponseSchema } },
-			description: 'Too many failed attempts for this identifier.'
+	request: { body: loginRequestSchema },
+	response: { schema: authenticatedResponseSchema, description: 'Signed in; cookies set.' },
+	errors: {
+		401: 'Wrong credentials, or no such account — the same answer either way.',
+		429: 'Too many failed attempts for this identifier.'
+	},
+
+	async handler({ body, event }) {
+		const { auth, env } = await authFor(event);
+		const device = await deviceContextFor(event);
+
+		const { user, tokens, newDeviceAlert } = await auth.login({
+			login: body.login,
+			password: body.password,
+			device
+		});
+
+		setAuthCookies(event, tokens);
+
+		if (newDeviceAlert && user.email) {
+			// Scheduled, not awaited: signing in must not wait on an email provider.
+			event.platform?.ctx.waitUntil(
+				sendNewDeviceLoginEmail({
+					apiKey: env.RESEND_API_KEY,
+					from: env.RESEND_FROM_EMAIL,
+					baseUrl: env.APP_BASE_URL ?? event.url.origin,
+					to: user.email,
+					username: user.username,
+					deviceLabel: device.deviceLabel,
+					occurredAt: new Date().toISOString()
+				}).catch((err) => console.error('[auth:new-device-email]', err))
+			);
 		}
+
+		return { authenticated: true as const, player: toPlayerPayload(user) };
 	}
 });
-
-export const loginHandler: RouteHandler<typeof loginRoute, ApiEnv> = async (c) => {
-	const body = c.req.valid('json');
-	const device = await deviceContext(c);
-
-	const { user, tokens, newDeviceAlert } = await c.var.auth.login({
-		login: body.login,
-		password: body.password,
-		device
-	});
-
-	applyAuthCookies(c, tokens);
-
-	if (newDeviceAlert && user.email) {
-		// Scheduled, not awaited: the sign-in must not wait on an email provider.
-		c.env.waitUntil(
-			sendNewDeviceLoginEmail({
-				apiKey: c.env.env.RESEND_API_KEY,
-				from: c.env.env.RESEND_FROM_EMAIL,
-				baseUrl: c.env.env.APP_BASE_URL ?? new URL(c.req.url).origin,
-				to: user.email,
-				username: user.username,
-				deviceLabel: device.deviceLabel,
-				occurredAt: new Date().toISOString()
-			}).catch((err) => console.error('[auth:new-device-email]', err))
-		);
-	}
-
-	return c.json({ authenticated: true as const, player: toPlayerPayload(user) }, 200);
-};

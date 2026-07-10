@@ -1,26 +1,24 @@
-import { createRoute } from '@hono/zod-openapi';
-import type { RouteHandler } from '@hono/zod-openapi';
-import type { ApiEnv } from '$api/context';
+import { ACCESS_COOKIE } from '$api/auth/cookies';
 import { sessionResponseSchema, toPlayerPayload } from '$api/contracts/auth';
-import { readTokens } from '$api/middleware/auth';
+import { defineEndpoint } from '$api/endpoint';
+import { authFor } from '$lib/server/auth/request-context';
 
-export const sessionRoute = createRoute({
-	method: 'get',
+export const session = defineEndpoint({
+	method: 'GET',
 	path: '/api/auth/session',
 	tags: ['Auth'],
 	summary: 'Who is signed in',
-	responses: {
-		200: {
-			content: { 'application/json': { schema: sessionResponseSchema } },
-			description: 'The current player, or nobody.'
-		}
+	description:
+		'Answers 200 with `authenticated: false` rather than 401, so a page can ask without a token.',
+	response: { schema: sessionResponseSchema, description: 'The current player, or nobody.' },
+
+	async handler({ event }) {
+		const { auth } = await authFor(event);
+
+		const accessToken = event.cookies.get(ACCESS_COOKIE);
+		const claims = accessToken ? await auth.authenticate(accessToken) : null;
+		const user = claims ? await auth.loadUser(claims.sub) : null;
+
+		return { authenticated: Boolean(user), player: user ? toPlayerPayload(user) : null };
 	}
 });
-
-export const sessionHandler: RouteHandler<typeof sessionRoute, ApiEnv> = async (c) => {
-	const { accessToken } = readTokens(c);
-	const claims = accessToken ? await c.var.auth.authenticate(accessToken) : null;
-	const user = claims ? await c.var.auth.loadUser(claims.sub) : null;
-
-	return c.json({ authenticated: Boolean(user), player: user ? toPlayerPayload(user) : null }, 200);
-};

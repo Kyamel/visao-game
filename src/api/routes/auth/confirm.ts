@@ -1,27 +1,26 @@
-import { createRoute } from '@hono/zod-openapi';
-import type { RouteHandler } from '@hono/zod-openapi';
+import { redirect } from '@sveltejs/kit';
 import { confirmQuerySchema } from '$api/contracts/auth';
-import type { ApiEnv } from '$api/context';
+import { defineEndpoint } from '$api/endpoint';
+import { authFor } from '$lib/server/auth/request-context';
 
-export const confirmRoute = createRoute({
-	method: 'get',
+export const confirm = defineEndpoint({
+	method: 'GET',
 	path: '/api/auth/confirm',
 	tags: ['Auth'],
 	summary: 'Follow the verification link from an email',
+	description: 'Redirects to /verify?verified=true|false.',
 	request: { query: confirmQuerySchema },
-	responses: {
-		302: { description: 'Redirects to /verify?verified=true|false.' }
+
+	async handler({ query, event }) {
+		const { auth } = await authFor(event);
+
+		// A human clicked this, so a bad token is a page, not a 400.
+		try {
+			await auth.verifyEmail(query.token);
+		} catch {
+			redirect(302, '/verify?verified=false');
+		}
+
+		redirect(302, '/verify?verified=true');
 	}
 });
-
-export const confirmHandler: RouteHandler<typeof confirmRoute, ApiEnv> = async (c) => {
-	const { token } = c.req.valid('query');
-
-	// A human clicked this, so a bad token is a page, not a 400.
-	try {
-		await c.var.auth.verifyEmail(token);
-		return c.redirect('/verify?verified=true', 302);
-	} catch {
-		return c.redirect('/verify?verified=false', 302);
-	}
-};

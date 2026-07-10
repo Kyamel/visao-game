@@ -70,9 +70,6 @@
 		"wrangler": "^4.76.0"
 	},
 	"dependencies": {
-		"@hono/swagger-ui": "0.6.1",
-		"@hono/zod-openapi": "1.4.0",
-		"hono": "4.12.28",
 		"phaser": "^3.90.0",
 		"zod": "^4.3.6"
 	},

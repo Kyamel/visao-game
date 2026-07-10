@@ -7,9 +7,19 @@ import {
 	type CapturedEmail
 } from '$lib/server/testing/email-inbox';
 import { resetDatabase } from '$lib/server/testing/reset-database';
-import { api } from '$api/app';
 import { ACCESS_COOKIE, REFRESH_COOKIE } from '$api/auth/cookies';
 import { VISAO_AUTH_POLICY } from '$api/auth/policy';
+import { GET as confirmEmail } from './confirm/+server';
+import { GET as listDevices } from './devices/+server';
+import { POST as login } from './login/+server';
+import { POST as logout } from './logout/+server';
+import { POST as confirmPasswordReset } from './password-reset/confirm/+server';
+import { POST as requestPasswordReset } from './password-reset/request/+server';
+import { POST as refresh } from './refresh/+server';
+import { POST as register } from './register/+server';
+import { GET as getSession } from './session/+server';
+import { GET as listSessions } from './sessions/+server';
+import { DELETE as revokeSession } from './sessions/[sessionId]/+server';
 
 const CHROME = 'Mozilla/5.0 (X11; Linux x86_64) Chrome/120.0';
 const FIREFOX = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15) Firefox/121.0';
@@ -24,7 +34,7 @@ const ACCOUNT = {
 let inbox: CapturedEmail[];
 
 async function registerAccount(overrides: Partial<typeof ACCOUNT> = {}, userAgent = CHROME) {
-	return callApi<{ authenticated: boolean; player: { id: string } }>(api, {
+	return callApi<{ authenticated: boolean; player: { id: string } }>(register, {
 		method: 'POST',
 		path: '/api/auth/register',
 		body: { ...ACCOUNT, ...overrides },
@@ -37,7 +47,7 @@ async function loginAs(
 	userAgent = CHROME,
 	ip = '203.0.113.7'
 ) {
-	return callApi<{ authenticated: boolean }>(api, {
+	return callApi<{ authenticated: boolean }>(login, {
 		method: 'POST',
 		path: '/api/auth/login',
 		body,
@@ -113,7 +123,7 @@ describe('auth', () => {
 			const registered = await registerAccount();
 			const token = extractToken(inbox[0]);
 
-			const res = await callApi(api, {
+			const res = await callApi(confirmEmail, {
 				method: 'GET',
 				path: '/api/auth/confirm',
 				query: { token }
@@ -132,7 +142,7 @@ describe('auth', () => {
 		it('does not verify anything when the token is wrong', async () => {
 			const registered = await registerAccount();
 
-			const res = await callApi(api, {
+			const res = await callApi(confirmEmail, {
 				method: 'GET',
 				path: '/api/auth/confirm',
 				query: { token: 'not-a-real-token-aaaaaaaaaaaaaaaa' }
@@ -152,7 +162,7 @@ describe('auth', () => {
 			await registerAccount();
 			const token = extractToken(inbox[0]);
 
-			await callApi(api, { method: 'GET', path: '/api/auth/confirm', query: { token } });
+			await callApi(confirmEmail, { method: 'GET', path: '/api/auth/confirm', query: { token } });
 
 			const used = await env.D1.prepare(
 				'select used_at from email_verification_tokens limit 1'
@@ -258,7 +268,7 @@ describe('auth', () => {
 			const registered = await registerAccount();
 
 			const res = await callApi<{ authenticated: boolean; player: { username: string } | null }>(
-				api,
+				getSession,
 				{
 					method: 'GET',
 					path: '/api/auth/session',
@@ -270,7 +280,7 @@ describe('auth', () => {
 		});
 
 		it('reports nobody without a cookie', async () => {
-			const res = await callApi<{ authenticated: boolean }>(api, {
+			const res = await callApi<{ authenticated: boolean }>(getSession, {
 				method: 'GET',
 				path: '/api/auth/session'
 			});
@@ -283,7 +293,7 @@ describe('auth', () => {
 		it('revokes the session and clears both cookies', async () => {
 			const registered = await registerAccount();
 
-			const res = await callApi(api, {
+			const res = await callApi(logout, {
 				method: 'POST',
 				path: '/api/auth/logout',
 				cookies: registered.cookies
@@ -305,9 +315,13 @@ describe('auth', () => {
 		it('refuses to refresh with the signed-out token', async () => {
 			const registered = await registerAccount();
 
-			await callApi(api, { method: 'POST', path: '/api/auth/logout', cookies: registered.cookies });
+			await callApi(logout, {
+				method: 'POST',
+				path: '/api/auth/logout',
+				cookies: registered.cookies
+			});
 
-			const res = await callApi(api, {
+			const res = await callApi(refresh, {
 				method: 'POST',
 				path: '/api/auth/refresh',
 				cookies: registered.cookies
@@ -321,7 +335,7 @@ describe('auth', () => {
 		it('lists active sessions and flags the current one', async () => {
 			const registered = await registerAccount();
 
-			const res = await callApi<Array<{ id: string; isCurrent: boolean }>>(api, {
+			const res = await callApi<Array<{ id: string; isCurrent: boolean }>>(listSessions, {
 				method: 'GET',
 				path: '/api/auth/sessions',
 				cookies: registered.cookies
@@ -349,7 +363,7 @@ describe('auth', () => {
 			);
 			await second.settle();
 
-			const sessions = await callApi<Array<{ id: string; isCurrent: boolean }>>(api, {
+			const sessions = await callApi<Array<{ id: string; isCurrent: boolean }>>(listSessions, {
 				method: 'GET',
 				path: '/api/auth/sessions',
 				cookies: registered.cookies
@@ -357,9 +371,10 @@ describe('auth', () => {
 			expect(sessions.body).toHaveLength(2);
 
 			const other = sessions.body.find((s) => !s.isCurrent)!;
-			const revoked = await callApi(api, {
+			const revoked = await callApi(revokeSession, {
 				method: 'DELETE',
 				path: `/api/auth/sessions/${other.id}`,
+				params: { sessionId: other.id },
 				cookies: registered.cookies
 			});
 			expect(revoked.status).toBe(200);
@@ -370,7 +385,7 @@ describe('auth', () => {
 		it('stops a revoked session from renewing itself', async () => {
 			const second = await revokeOtherSession();
 
-			const refreshed = await callApi(api, {
+			const refreshed = await callApi(refresh, {
 				method: 'POST',
 				path: '/api/auth/refresh',
 				cookies: second.cookies
@@ -382,7 +397,7 @@ describe('auth', () => {
 		it('lets a revoked session live out its access token, and no longer', async () => {
 			const second = await revokeOtherSession();
 
-			const during = await callApi<{ authenticated: boolean }>(api, {
+			const during = await callApi<{ authenticated: boolean }>(getSession, {
 				method: 'GET',
 				path: '/api/auth/session',
 				cookies: second.cookies
@@ -393,7 +408,7 @@ describe('auth', () => {
 			try {
 				vi.setSystemTime(Date.now() + (VISAO_AUTH_POLICY.accessTokenTtlSeconds + 5) * 1000);
 
-				const after = await callApi<{ authenticated: boolean }>(api, {
+				const after = await callApi<{ authenticated: boolean }>(getSession, {
 					method: 'GET',
 					path: '/api/auth/session',
 					cookies: second.cookies
@@ -408,13 +423,13 @@ describe('auth', () => {
 			const victim = await registerAccount();
 			const attacker = await registerAccount({ username: 'mallory', email: 'm@example.com' });
 
-			const victimSessions = await callApi<Array<{ id: string }>>(api, {
+			const victimSessions = await callApi<Array<{ id: string }>>(listSessions, {
 				method: 'GET',
 				path: '/api/auth/sessions',
 				cookies: victim.cookies
 			});
 
-			const res = await callApi(api, {
+			const res = await callApi(revokeSession, {
 				method: 'DELETE',
 				path: `/api/auth/sessions/${victimSessions.body[0].id}`,
 				params: { sessionId: victimSessions.body[0].id },
@@ -425,13 +440,13 @@ describe('auth', () => {
 		});
 
 		it('requires a session to list sessions or devices', async () => {
-			const sessions = await callApi(api, {
+			const sessions = await callApi(listSessions, {
 				method: 'GET',
 				path: '/api/auth/sessions'
 			});
 			expect(sessions.status).toBe(401);
 
-			const devices = await callApi(api, {
+			const devices = await callApi(listDevices, {
 				method: 'GET',
 				path: '/api/auth/devices'
 			});
@@ -446,7 +461,7 @@ describe('auth', () => {
 			);
 			await second.settle();
 
-			const res = await callApi<Array<{ id: string }>>(api, {
+			const res = await callApi<Array<{ id: string }>>(listDevices, {
 				method: 'GET',
 				path: '/api/auth/devices',
 				cookies: registered.cookies
@@ -460,12 +475,12 @@ describe('auth', () => {
 		it('answers identically for a known and an unknown login', async () => {
 			await registerAccount();
 
-			const known = await callApi(api, {
+			const known = await callApi(requestPasswordReset, {
 				method: 'POST',
 				path: '/api/auth/password-reset/request',
 				body: { login: ACCOUNT.username }
 			});
-			const unknown = await callApi(api, {
+			const unknown = await callApi(requestPasswordReset, {
 				method: 'POST',
 				path: '/api/auth/password-reset/request',
 				body: { login: 'ghost' }
@@ -488,7 +503,7 @@ describe('auth', () => {
 			await registerAccount();
 
 			const ask = (login: string) =>
-				callApi(api, {
+				callApi(requestPasswordReset, {
 					method: 'POST',
 					path: '/api/auth/password-reset/request',
 					body: { login }
@@ -513,14 +528,14 @@ describe('auth', () => {
 			const registered = await registerAccount();
 			inbox.length = 0;
 
-			await callApi(api, {
+			await callApi(requestPasswordReset, {
 				method: 'POST',
 				path: '/api/auth/password-reset/request',
 				body: { login: ACCOUNT.username }
 			});
 			const token = extractToken(inbox[0]);
 
-			const reset = await callApi(api, {
+			const reset = await callApi(confirmPasswordReset, {
 				method: 'POST',
 				path: '/api/auth/password-reset/confirm',
 				body: { token, password: 'a brand new secret', passwordConfirm: 'a brand new secret' }
@@ -528,7 +543,7 @@ describe('auth', () => {
 			expect(reset.body).toMatchObject({ reset: true });
 
 			// Every refresh token is revoked, so no device can renew itself.
-			const refreshed = await callApi(api, {
+			const refreshed = await callApi(refresh, {
 				method: 'POST',
 				path: '/api/auth/refresh',
 				cookies: registered.cookies
@@ -542,7 +557,7 @@ describe('auth', () => {
 			try {
 				vi.setSystemTime(Date.now() + (VISAO_AUTH_POLICY.accessTokenTtlSeconds + 5) * 1000);
 
-				const stale = await callApi<{ authenticated: boolean }>(api, {
+				const stale = await callApi<{ authenticated: boolean }>(getSession, {
 					method: 'GET',
 					path: '/api/auth/session',
 					cookies: registered.cookies
@@ -567,21 +582,21 @@ describe('auth', () => {
 			await registerAccount();
 			inbox.length = 0;
 
-			await callApi(api, {
+			await callApi(requestPasswordReset, {
 				method: 'POST',
 				path: '/api/auth/password-reset/request',
 				body: { login: ACCOUNT.username }
 			});
 			const token = extractToken(inbox[0]);
 
-			const first = await callApi(api, {
+			const first = await callApi(confirmPasswordReset, {
 				method: 'POST',
 				path: '/api/auth/password-reset/confirm',
 				body: { token, password: 'a brand new secret', passwordConfirm: 'a brand new secret' }
 			});
 			expect(first.body).toMatchObject({ reset: true });
 
-			const replay = await callApi(api, {
+			const replay = await callApi(confirmPasswordReset, {
 				method: 'POST',
 				path: '/api/auth/password-reset/confirm',
 				body: { token, password: 'yet another secret', passwordConfirm: 'yet another secret' }
@@ -593,14 +608,14 @@ describe('auth', () => {
 			await registerAccount();
 			inbox.length = 0;
 
-			await callApi(api, {
+			await callApi(requestPasswordReset, {
 				method: 'POST',
 				path: '/api/auth/password-reset/request',
 				body: { login: ACCOUNT.username }
 			});
 			const token = extractToken(inbox[0]);
 
-			const res = await callApi(api, {
+			const res = await callApi(confirmPasswordReset, {
 				method: 'POST',
 				path: '/api/auth/password-reset/confirm',
 				body: { token, password: 'a brand new secret', passwordConfirm: 'something else!!' }

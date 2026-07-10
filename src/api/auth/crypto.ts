@@ -13,13 +13,13 @@ export const PBKDF2_ITERATIONS = 100_000;
 const KEY_LENGTH_BYTES = 32;
 const SCHEME = 'pbkdf2_sha256';
 
-function toBase64Url(bytes: Uint8Array): string {
+export function toBase64Url(bytes: Uint8Array): string {
 	let binary = '';
 	for (const byte of bytes) binary += String.fromCharCode(byte);
 	return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 }
 
-function fromBase64Url(value: string): Uint8Array {
+export function fromBase64Url(value: string): Uint8Array {
 	const padded = value.replace(/-/g, '+').replace(/_/g, '/');
 	const binary = atob(padded.padEnd(Math.ceil(padded.length / 4) * 4, '='));
 	const bytes = new Uint8Array(binary.length);
@@ -55,7 +55,7 @@ export async function hashPassword(password: string): Promise<string> {
 	return [SCHEME, String(PBKDF2_ITERATIONS), toBase64Url(salt), toBase64Url(hash)].join('$');
 }
 
-function constantTimeEqual(a: Uint8Array, b: Uint8Array): boolean {
+export function constantTimeEqual(a: Uint8Array, b: Uint8Array): boolean {
 	if (a.length !== b.length) return false;
 	let diff = 0;
 	for (let i = 0; i < a.length; i++) diff |= a[i] ^ b[i];
