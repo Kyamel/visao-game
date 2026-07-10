@@ -132,6 +132,26 @@ describe('D1 auth store', () => {
 		expect(rotated?.replaced_by_id).toBeTruthy();
 	});
 
+	it('does not leave a phantom session behind after a racing replay', async () => {
+		// Found by driving the real worker: three replays used to leave three live
+		// sessions, and the sessions screen showed devices that did not exist.
+		const registered = await service.register({ ...ACCOUNT, device: DEVICE });
+
+		await service.refresh(registered.tokens.refreshToken, DEVICE);
+		await service.refresh(registered.tokens.refreshToken, DEVICE);
+		const last = await service.refresh(registered.tokens.refreshToken, DEVICE);
+
+		const active = await env.D1.prepare(
+			'select count(*) as n from auth_sessions where account_id = ? and revoked_at is null'
+		)
+			.bind(registered.user.id)
+			.first<{ n: number }>();
+		expect(active?.n).toBe(1);
+
+		// And the token the browser ended up holding still works.
+		await expect(service.refresh(last.tokens.refreshToken, DEVICE)).resolves.toBeTruthy();
+	});
+
 	it('tolerates a racing replay, then treats a late one as theft', async () => {
 		const registered = await service.register({ ...ACCOUNT, device: DEVICE });
 		await service.refresh(registered.tokens.refreshToken, DEVICE);

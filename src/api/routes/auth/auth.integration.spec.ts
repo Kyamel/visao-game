@@ -7,18 +7,10 @@ import {
 	type CapturedEmail
 } from '$lib/server/testing/email-inbox';
 import { resetDatabase } from '$lib/server/testing/reset-database';
-import { GET as confirmEmail } from './confirm/+server';
-import { GET as listDevices } from './devices/+server';
-import { POST as login } from './login/+server';
-import { POST as logout } from './logout/+server';
-import { POST as requestPasswordReset } from './password-reset/request/+server';
-import { POST as confirmPasswordReset } from './password-reset/confirm/+server';
-import { POST as register } from './register/+server';
-import { GET as getSession } from './session/+server';
-import { GET as listSessions } from './sessions/+server';
-import { DELETE as revokeSession } from './sessions/[sessionId]/+server';
+import { api } from '$api/app';
+import { ACCESS_COOKIE, REFRESH_COOKIE } from '$api/auth/cookies';
+import { VISAO_AUTH_POLICY } from '$api/auth/policy';
 
-const SESSION_COOKIE = 'vj_auth_session';
 const CHROME = 'Mozilla/5.0 (X11; Linux x86_64) Chrome/120.0';
 const FIREFOX = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15) Firefox/121.0';
 
@@ -32,7 +24,7 @@ const ACCOUNT = {
 let inbox: CapturedEmail[];
 
 async function registerAccount(overrides: Partial<typeof ACCOUNT> = {}, userAgent = CHROME) {
-	return callApi<{ authenticated: boolean; player: { id: string } }>(register, {
+	return callApi<{ authenticated: boolean; player: { id: string } }>(api, {
 		method: 'POST',
 		path: '/api/auth/register',
 		body: { ...ACCOUNT, ...overrides },
@@ -45,7 +37,7 @@ async function loginAs(
 	userAgent = CHROME,
 	ip = '203.0.113.7'
 ) {
-	return callApi<{ authenticated: boolean }>(login, {
+	return callApi<{ authenticated: boolean }>(api, {
 		method: 'POST',
 		path: '/api/auth/login',
 		body,
@@ -73,7 +65,7 @@ describe('auth', () => {
 				authenticated: true,
 				player: { username: 'tester', emailVerified: false, institutional: false }
 			});
-			expect(res.cookies[SESSION_COOKIE]).toBeTruthy();
+			expect(res.cookies[ACCESS_COOKIE]).toBeTruthy();
 
 			const account = await env.D1.prepare('select username, course from accounts where id = ?')
 				.bind(res.body.player.id)
@@ -121,7 +113,7 @@ describe('auth', () => {
 			const registered = await registerAccount();
 			const token = extractToken(inbox[0]);
 
-			const res = await callApi(confirmEmail, {
+			const res = await callApi(api, {
 				method: 'GET',
 				path: '/api/auth/confirm',
 				query: { token }
@@ -140,7 +132,7 @@ describe('auth', () => {
 		it('does not verify anything when the token is wrong', async () => {
 			const registered = await registerAccount();
 
-			const res = await callApi(confirmEmail, {
+			const res = await callApi(api, {
 				method: 'GET',
 				path: '/api/auth/confirm',
 				query: { token: 'not-a-real-token-aaaaaaaaaaaaaaaa' }
@@ -160,7 +152,7 @@ describe('auth', () => {
 			await registerAccount();
 			const token = extractToken(inbox[0]);
 
-			await callApi(confirmEmail, { method: 'GET', path: '/api/auth/confirm', query: { token } });
+			await callApi(api, { method: 'GET', path: '/api/auth/confirm', query: { token } });
 
 			const used = await env.D1.prepare(
 				'select used_at from email_verification_tokens limit 1'
@@ -177,7 +169,7 @@ describe('auth', () => {
 
 			expect(res.status).toBe(200);
 			expect(res.body).toMatchObject({ authenticated: true });
-			expect(res.cookies[SESSION_COOKIE]).toBeTruthy();
+			expect(res.cookies[ACCESS_COOKIE]).toBeTruthy();
 		});
 
 		it('allows login before the email is verified', async () => {
@@ -266,12 +258,11 @@ describe('auth', () => {
 			const registered = await registerAccount();
 
 			const res = await callApi<{ authenticated: boolean; player: { username: string } | null }>(
-				getSession,
+				api,
 				{
 					method: 'GET',
 					path: '/api/auth/session',
-					cookies: registered.cookies,
-					resolvePlayer: true
+					cookies: registered.cookies
 				}
 			);
 
@@ -279,10 +270,9 @@ describe('auth', () => {
 		});
 
 		it('reports nobody without a cookie', async () => {
-			const res = await callApi<{ authenticated: boolean }>(getSession, {
+			const res = await callApi<{ authenticated: boolean }>(api, {
 				method: 'GET',
-				path: '/api/auth/session',
-				resolvePlayer: true
+				path: '/api/auth/session'
 			});
 
 			expect(res.body).toMatchObject({ authenticated: false, player: null });
@@ -290,23 +280,40 @@ describe('auth', () => {
 	});
 
 	describe('POST /api/auth/logout', () => {
-		it('deletes the session row and clears the cookie', async () => {
+		it('revokes the session and clears both cookies', async () => {
 			const registered = await registerAccount();
 
-			const res = await callApi(logout, {
+			const res = await callApi(api, {
 				method: 'POST',
 				path: '/api/auth/logout',
-				cookies: registered.cookies,
-				resolvePlayer: true
+				cookies: registered.cookies
 			});
 
 			expect(res.status).toBe(200);
-			expect(res.cookies[SESSION_COOKIE]).toBeUndefined();
+			expect(res.cookies[ACCESS_COOKIE]).toBeUndefined();
+			expect(res.cookies[REFRESH_COOKIE]).toBeUndefined();
 
-			const sessions = await env.D1.prepare('select count(*) as n from auth_sessions').first<{
-				n: number;
-			}>();
-			expect(sessions?.n).toBe(0);
+			// The row survives on purpose: reuse detection needs to recognise the
+			// token later. What matters is that it is revoked, with no successor.
+			const session = await env.D1.prepare(
+				'select revoked_at, replaced_by_id from auth_sessions'
+			).first<{ revoked_at: string | null; replaced_by_id: string | null }>();
+			expect(session?.revoked_at).not.toBeNull();
+			expect(session?.replaced_by_id).toBeNull();
+		});
+
+		it('refuses to refresh with the signed-out token', async () => {
+			const registered = await registerAccount();
+
+			await callApi(api, { method: 'POST', path: '/api/auth/logout', cookies: registered.cookies });
+
+			const res = await callApi(api, {
+				method: 'POST',
+				path: '/api/auth/refresh',
+				cookies: registered.cookies
+			});
+
+			expect(res.status).toBe(401);
 		});
 	});
 
@@ -314,18 +321,27 @@ describe('auth', () => {
 		it('lists active sessions and flags the current one', async () => {
 			const registered = await registerAccount();
 
-			const res = await callApi<Array<{ id: string; isCurrent: boolean }>>(listSessions, {
+			const res = await callApi<Array<{ id: string; isCurrent: boolean }>>(api, {
 				method: 'GET',
 				path: '/api/auth/sessions',
-				cookies: registered.cookies,
-				resolvePlayer: true
+				cookies: registered.cookies
 			});
 
 			expect(res.body).toHaveLength(1);
 			expect(res.body[0].isCurrent).toBe(true);
 		});
 
-		it('revokes another session, which stops authenticating', async () => {
+		/**
+		 * Revocation is not instant, and that is the price of a stateless access
+		 * token: nothing reads the database on the way in. The revoked device keeps
+		 * working until its access token expires, and cannot renew it after that.
+		 *
+		 * These two tests pin both halves of that contract, so the lag is a
+		 * decision on record rather than a surprise. Shrink `accessTokenTtlSeconds`
+		 * to shrink the window; the only way to close it is a database read per
+		 * request, which is what the opaque-session design used to do.
+		 */
+		async function revokeOtherSession() {
 			const registered = await registerAccount({}, CHROME);
 			const second = await loginAs(
 				{ login: ACCOUNT.username, password: ACCOUNT.password },
@@ -333,68 +349,91 @@ describe('auth', () => {
 			);
 			await second.settle();
 
-			const sessions = await callApi<Array<{ id: string; isCurrent: boolean }>>(listSessions, {
+			const sessions = await callApi<Array<{ id: string; isCurrent: boolean }>>(api, {
 				method: 'GET',
 				path: '/api/auth/sessions',
-				cookies: registered.cookies,
-				resolvePlayer: true
+				cookies: registered.cookies
 			});
 			expect(sessions.body).toHaveLength(2);
 
 			const other = sessions.body.find((s) => !s.isCurrent)!;
-			const revoked = await callApi(revokeSession, {
+			const revoked = await callApi(api, {
 				method: 'DELETE',
 				path: `/api/auth/sessions/${other.id}`,
-				params: { sessionId: other.id },
-				cookies: registered.cookies,
-				resolvePlayer: true
+				cookies: registered.cookies
 			});
 			expect(revoked.status).toBe(200);
 
-			// The revoked cookie must no longer resolve to a player.
-			const check = await callApi<{ authenticated: boolean }>(getSession, {
+			return second;
+		}
+
+		it('stops a revoked session from renewing itself', async () => {
+			const second = await revokeOtherSession();
+
+			const refreshed = await callApi(api, {
+				method: 'POST',
+				path: '/api/auth/refresh',
+				cookies: second.cookies
+			});
+
+			expect(refreshed.status).toBe(401);
+		});
+
+		it('lets a revoked session live out its access token, and no longer', async () => {
+			const second = await revokeOtherSession();
+
+			const during = await callApi<{ authenticated: boolean }>(api, {
 				method: 'GET',
 				path: '/api/auth/session',
-				cookies: second.cookies,
-				resolvePlayer: true
+				cookies: second.cookies
 			});
-			expect(check.body).toMatchObject({ authenticated: false });
+			expect(during.body).toMatchObject({ authenticated: true });
+
+			vi.useFakeTimers();
+			try {
+				vi.setSystemTime(Date.now() + (VISAO_AUTH_POLICY.accessTokenTtlSeconds + 5) * 1000);
+
+				const after = await callApi<{ authenticated: boolean }>(api, {
+					method: 'GET',
+					path: '/api/auth/session',
+					cookies: second.cookies
+				});
+				expect(after.body).toMatchObject({ authenticated: false });
+			} finally {
+				vi.useRealTimers();
+			}
 		});
 
 		it('refuses to revoke a session belonging to another account', async () => {
 			const victim = await registerAccount();
 			const attacker = await registerAccount({ username: 'mallory', email: 'm@example.com' });
 
-			const victimSessions = await callApi<Array<{ id: string }>>(listSessions, {
+			const victimSessions = await callApi<Array<{ id: string }>>(api, {
 				method: 'GET',
 				path: '/api/auth/sessions',
-				cookies: victim.cookies,
-				resolvePlayer: true
+				cookies: victim.cookies
 			});
 
-			const res = await callApi(revokeSession, {
+			const res = await callApi(api, {
 				method: 'DELETE',
 				path: `/api/auth/sessions/${victimSessions.body[0].id}`,
 				params: { sessionId: victimSessions.body[0].id },
-				cookies: attacker.cookies,
-				resolvePlayer: true
+				cookies: attacker.cookies
 			});
 
 			expect(res.status).toBe(404);
 		});
 
 		it('requires a session to list sessions or devices', async () => {
-			const sessions = await callApi(listSessions, {
+			const sessions = await callApi(api, {
 				method: 'GET',
-				path: '/api/auth/sessions',
-				resolvePlayer: true
+				path: '/api/auth/sessions'
 			});
 			expect(sessions.status).toBe(401);
 
-			const devices = await callApi(listDevices, {
+			const devices = await callApi(api, {
 				method: 'GET',
-				path: '/api/auth/devices',
-				resolvePlayer: true
+				path: '/api/auth/devices'
 			});
 			expect(devices.status).toBe(401);
 		});
@@ -407,11 +446,10 @@ describe('auth', () => {
 			);
 			await second.settle();
 
-			const res = await callApi<Array<{ id: string }>>(listDevices, {
+			const res = await callApi<Array<{ id: string }>>(api, {
 				method: 'GET',
 				path: '/api/auth/devices',
-				cookies: registered.cookies,
-				resolvePlayer: true
+				cookies: registered.cookies
 			});
 
 			expect(res.body).toHaveLength(2);
@@ -422,12 +460,12 @@ describe('auth', () => {
 		it('answers identically for a known and an unknown login', async () => {
 			await registerAccount();
 
-			const known = await callApi(requestPasswordReset, {
+			const known = await callApi(api, {
 				method: 'POST',
 				path: '/api/auth/password-reset/request',
 				body: { login: ACCOUNT.username }
 			});
-			const unknown = await callApi(requestPasswordReset, {
+			const unknown = await callApi(api, {
 				method: 'POST',
 				path: '/api/auth/password-reset/request',
 				body: { login: 'ghost' }
@@ -444,32 +482,75 @@ describe('auth', () => {
 			expect(tokens?.n).toBe(1);
 		});
 
+		it('answers identically on a second request, when the cooldown kicks in', async () => {
+			// The cooldown only ever fires for an account that exists, so letting it
+			// surface as a 429 would answer the very question this endpoint hides.
+			await registerAccount();
+
+			const ask = (login: string) =>
+				callApi(api, {
+					method: 'POST',
+					path: '/api/auth/password-reset/request',
+					body: { login }
+				});
+
+			await ask(ACCOUNT.username);
+			const knownAgain = await ask(ACCOUNT.username);
+			const unknownAgain = await ask('ghost');
+
+			expect(knownAgain.status).toBe(unknownAgain.status);
+			expect(knownAgain.body).toEqual(unknownAgain.body);
+			expect(knownAgain.status).toBe(200);
+
+			// The cooldown still did its job: no second token was issued.
+			const tokens = await env.D1.prepare(
+				'select count(*) as n from password_reset_tokens where used_at is null'
+			).first<{ n: number }>();
+			expect(tokens?.n).toBe(1);
+		});
+
 		it('changes the password and invalidates every existing session', async () => {
 			const registered = await registerAccount();
 			inbox.length = 0;
 
-			await callApi(requestPasswordReset, {
+			await callApi(api, {
 				method: 'POST',
 				path: '/api/auth/password-reset/request',
 				body: { login: ACCOUNT.username }
 			});
 			const token = extractToken(inbox[0]);
 
-			const reset = await callApi(confirmPasswordReset, {
+			const reset = await callApi(api, {
 				method: 'POST',
 				path: '/api/auth/password-reset/confirm',
 				body: { token, password: 'a brand new secret', passwordConfirm: 'a brand new secret' }
 			});
 			expect(reset.body).toMatchObject({ reset: true });
 
-			// Old cookie is dead.
-			const stale = await callApi<{ authenticated: boolean }>(getSession, {
-				method: 'GET',
-				path: '/api/auth/session',
-				cookies: registered.cookies,
-				resolvePlayer: true
+			// Every refresh token is revoked, so no device can renew itself.
+			const refreshed = await callApi(api, {
+				method: 'POST',
+				path: '/api/auth/refresh',
+				cookies: registered.cookies
 			});
-			expect(stale.body).toMatchObject({ authenticated: false });
+			expect(refreshed.status).toBe(401);
+
+			// The already-issued access token still works for the rest of its life.
+			// For a password reset that is the most uncomfortable case of the
+			// stateless trade-off, and it is why the TTL is five minutes.
+			vi.useFakeTimers();
+			try {
+				vi.setSystemTime(Date.now() + (VISAO_AUTH_POLICY.accessTokenTtlSeconds + 5) * 1000);
+
+				const stale = await callApi<{ authenticated: boolean }>(api, {
+					method: 'GET',
+					path: '/api/auth/session',
+					cookies: registered.cookies
+				});
+				expect(stale.body).toMatchObject({ authenticated: false });
+			} finally {
+				vi.useRealTimers();
+			}
 
 			// Old password is dead.
 			const oldPassword = await loginAs({ login: ACCOUNT.username, password: ACCOUNT.password });
@@ -486,21 +567,21 @@ describe('auth', () => {
 			await registerAccount();
 			inbox.length = 0;
 
-			await callApi(requestPasswordReset, {
+			await callApi(api, {
 				method: 'POST',
 				path: '/api/auth/password-reset/request',
 				body: { login: ACCOUNT.username }
 			});
 			const token = extractToken(inbox[0]);
 
-			const first = await callApi(confirmPasswordReset, {
+			const first = await callApi(api, {
 				method: 'POST',
 				path: '/api/auth/password-reset/confirm',
 				body: { token, password: 'a brand new secret', passwordConfirm: 'a brand new secret' }
 			});
 			expect(first.body).toMatchObject({ reset: true });
 
-			const replay = await callApi(confirmPasswordReset, {
+			const replay = await callApi(api, {
 				method: 'POST',
 				path: '/api/auth/password-reset/confirm',
 				body: { token, password: 'yet another secret', passwordConfirm: 'yet another secret' }
@@ -512,14 +593,14 @@ describe('auth', () => {
 			await registerAccount();
 			inbox.length = 0;
 
-			await callApi(requestPasswordReset, {
+			await callApi(api, {
 				method: 'POST',
 				path: '/api/auth/password-reset/request',
 				body: { login: ACCOUNT.username }
 			});
 			const token = extractToken(inbox[0]);
 
-			const res = await callApi(confirmPasswordReset, {
+			const res = await callApi(api, {
 				method: 'POST',
 				path: '/api/auth/password-reset/confirm',
 				body: { token, password: 'a brand new secret', passwordConfirm: 'something else!!' }

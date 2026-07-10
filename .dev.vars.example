@@ -1,0 +1,10 @@
+# Copy to `.dev.vars` (gitignored). Loaded by wrangler and by getPlatformEnv().
+
+# Required: signs the access tokens. Any long random string locally.
+#   openssl rand -base64 48
+JWT_SECRET=
+
+# Optional: without them, emails are not sent and register/reset still succeed.
+RESEND_API_KEY=
+RESEND_FROM_EMAIL=no-reply@localhost
+APP_BASE_URL=http://localhost:5173

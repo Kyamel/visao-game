@@ -1,15 +1,18 @@
 import { isHttpError, isRedirect, type Cookies } from '@sveltejs/kit';
 import { env } from 'cloudflare:test';
 import { createDb } from '$lib/server/db/client';
-import { resolveCurrentPlayer, type CurrentPlayer } from '$lib/server/auth/current-player';
+import type { CurrentPlayer } from '$lib/server/auth/current-player';
+import {
+	createAuthServiceFor,
+	resolvePlayer as resolvePlayerFromCookies
+} from '$lib/server/auth/resolve-player';
 
 /**
  * HTTP-level driver for the API.
  *
  * Tests written against this describe request/response and database state, never
- * SvelteKit internals. When the API moves behind Hono, only the body of
- * `callApi` changes — it will build a `Request` and call `app.fetch` instead of
- * hand-rolling a `RequestEvent`. Every assertion above it survives untouched.
+ * SvelteKit internals. A target can be a SvelteKit handler or the Hono app, so a
+ * route can move between the two with its assertions untouched.
  */
 
 const ORIGIN = 'https://test.local';
@@ -141,7 +144,11 @@ export async function callApi<T = unknown>(
 	const db = await createDb({ env } as unknown as App.Platform);
 
 	const scheduled: Promise<unknown>[] = [];
-	const resolved = resolvePlayer ? await resolveCurrentPlayer(db, cookies) : null;
+	const resolved = resolvePlayer
+		? await resolvePlayerFromCookies(createAuthServiceFor(db, env.JWT_SECRET), cookies, {
+				allowRefresh: false
+			})
+		: null;
 	const currentPlayer = resolvePlayer ? (resolved?.player ?? null) : player;
 
 	const event = {
@@ -174,6 +181,7 @@ export async function callApi<T = unknown>(
 			? await target.fetch(request, {
 					db,
 					player: currentPlayer,
+					clientIp: ip,
 					env,
 					waitUntil: (promise: Promise<unknown>) => scheduled.push(promise)
 				})

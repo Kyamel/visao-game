@@ -1,5 +1,6 @@
 import { swaggerUI } from '@hono/swagger-ui';
 import { toErrorResponse } from './errors';
+import { authService } from './middleware/auth';
 import { createRouter, registerRoutes } from './routes';
 
 function buildApp() {
@@ -11,6 +12,7 @@ function buildApp() {
 		c.set('player', c.env.player);
 		await next();
 	});
+	app.use('/api/auth/*', authService);
 
 	app.onError((err, c) => toErrorResponse(err, c));
 

@@ -57,6 +57,19 @@ This bug is latent upstream: istudarne's React client serialises refresh through
 one `fetchWithRefresh`, which hides it. A server-rendered app has no such choke
 point.
 
+### The trap inside the window
+
+Accepting the replay is only half of it. If the racing request rotates the token
+it was handed, the chain forks: the first request's successor stays alive with
+nobody holding its token, because the browser keeps whichever `Set-Cookie`
+arrived last. Every race then leaks a session that lives out its full 30 days and
+shows up on the user's sessions screen as a device they never signed in from.
+
+So a replay inside the window does not rotate the token it presented. It follows
+`replacedById` forward to whichever session in the chain is still live, and
+rotates that one. One device, one session — and whichever response the browser
+stored last is the live one.
+
 ### What stateless costs
 
 Revoking a session cannot take effect faster than the access token's TTL,

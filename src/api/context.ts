@@ -1,4 +1,6 @@
+import type { AuthService } from '$api/auth/service';
 import type { CurrentPlayer } from '$lib/server/auth/current-player';
+import type { VisaoProfile } from '$lib/server/auth/d1-auth-store';
 import type { Db } from '$lib/server/db/client';
 
 /**
@@ -15,6 +17,7 @@ import type { Db } from '$lib/server/db/client';
 export type ApiBindings = {
 	db: Db;
 	player: CurrentPlayer | null;
+	clientIp: string;
 	env: Partial<App.Platform['env']>;
 	waitUntil: (promise: Promise<unknown>) => void;
 };
@@ -24,5 +27,6 @@ export type ApiEnv = {
 	Variables: {
 		db: Db;
 		player: CurrentPlayer | null;
+		auth: AuthService<VisaoProfile>;
 	};
 };

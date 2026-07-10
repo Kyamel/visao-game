@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { apiFetch } from '$lib/client/api';
 	import { onMount } from 'svelte';
 	import Button from '$lib/components/ui/Button.svelte';
 	import PageSection from '$lib/components/layout/PageSection.svelte';
@@ -53,8 +54,8 @@
 			authenticated = true;
 
 			const [sessionsRes, devicesRes] = await Promise.all([
-				fetch('/api/auth/sessions'),
-				fetch('/api/auth/devices')
+				apiFetch('/api/auth/sessions'),
+				apiFetch('/api/auth/devices')
 			]);
 
 			if (!sessionsRes.ok || !devicesRes.ok) throw new Error('Falha ao carregar dados.');
@@ -71,7 +72,7 @@
 	async function terminateSession(id: string) {
 		deletingSession = id;
 		try {
-			const res = await fetch(`/api/auth/sessions/${id}`, { method: 'DELETE' });
+			const res = await apiFetch(`/api/auth/sessions/${id}`, { method: 'DELETE' });
 			if (!res.ok) throw new Error(`Erro ${res.status}`);
 			sessions = sessions.filter((s) => s.id !== id);
 		} catch (err) {
@@ -84,7 +85,7 @@
 	async function deleteDevice(id: string) {
 		deletingDevice = id;
 		try {
-			const res = await fetch(`/api/auth/devices/${id}`, { method: 'DELETE' });
+			const res = await apiFetch(`/api/auth/devices/${id}`, { method: 'DELETE' });
 			if (!res.ok) throw new Error(`Erro ${res.status}`);
 			devices = devices.filter((d) => d.id !== id);
 		} catch (err) {

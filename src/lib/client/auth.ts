@@ -1,5 +1,11 @@
+import { apiFetch } from '$lib/client/api';
 import type { AuthSessionResponse } from '$lib/types';
 
+/**
+ * Answers 200 with `authenticated: false` rather than 401, so it never triggers
+ * a token renewal — and does not need to. `hooks.server.ts` rotates an expired
+ * token while rendering the page, so the cookies are already fresh here.
+ */
 export async function fetchAuthSession(): Promise<AuthSessionResponse> {
 	const response = await fetch('/api/auth/session');
 	if (!response.ok) {
@@ -10,7 +16,7 @@ export async function fetchAuthSession(): Promise<AuthSessionResponse> {
 }
 
 export async function logout(): Promise<void> {
-	const response = await fetch('/api/auth/logout', {
+	const response = await apiFetch('/api/auth/logout', {
 		method: 'POST',
 		headers: { 'content-type': 'application/json' }
 	});

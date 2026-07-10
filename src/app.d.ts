@@ -10,6 +10,8 @@ declare global {
 		interface Platform {
 			env: Env & {
 				D1: D1Database;
+				/** `wrangler secret put JWT_SECRET`; in `.dev.vars` locally. */
+				JWT_SECRET: string;
 				APP_BASE_URL?: string;
 				RESEND_API_KEY?: string;
 				RESEND_FROM_EMAIL?: string;

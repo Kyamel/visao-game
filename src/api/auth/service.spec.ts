@@ -213,6 +213,31 @@ describe('auth service', () => {
 			expect(active.length).toBeGreaterThan(0);
 		});
 
+		it('does not fork the chain: one device keeps exactly one session', async () => {
+			// Rotating the replayed token again would leave the first successor alive
+			// with nobody holding it — a phantom device on the sessions screen.
+			const { service, store } = build();
+			const registered = await service.register({ ...ACCOUNT, device: DEVICE });
+
+			await service.refresh(registered.tokens.refreshToken, DEVICE);
+			await service.refresh(registered.tokens.refreshToken, DEVICE);
+			await service.refresh(registered.tokens.refreshToken, DEVICE);
+
+			expect(await store.listSessions(registered.user.id)).toHaveLength(1);
+		});
+
+		it('keeps the newest token usable after a racing replay', async () => {
+			const { service } = build();
+			const registered = await service.register({ ...ACCOUNT, device: DEVICE });
+
+			await service.refresh(registered.tokens.refreshToken, DEVICE);
+			const racing = await service.refresh(registered.tokens.refreshToken, DEVICE);
+
+			// Whichever response the browser stored last must still work.
+			const next = await service.refresh(racing.tokens.refreshToken, DEVICE);
+			expect(next.user.id).toBe(registered.user.id);
+		});
+
 		it('treats a replay after the leeway window as theft and revokes everything', async () => {
 			vi.useFakeTimers();
 			try {

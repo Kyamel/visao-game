@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { apiFetch } from '$lib/client/api';
 	import { onMount } from 'svelte';
 	import { page } from '$app/state';
 	import Button from '$lib/components/ui/Button.svelte';
@@ -53,7 +54,7 @@
 		message = '';
 
 		try {
-			const response = await fetch('/api/auth/verify-email', { method: 'POST' });
+			const response = await apiFetch('/api/auth/verify-email', { method: 'POST' });
 			if (response.status === 429) {
 				const text = await response.text();
 				const match = text.match(/(\d+)s/);

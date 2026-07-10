@@ -4,34 +4,35 @@ import { building } from '$app/environment';
 import { getTextDirection } from '$lib/paraglide/runtime';
 import { paraglideMiddleware } from '$lib/paraglide/server';
 import { createDb } from '$lib/server/db';
-import { resolveCurrentPlayer } from '$lib/server/auth/current-player';
-import { AuthSessionRepository } from '$lib/server/repositories/auth-session-repository';
-import {
-	clearAuthSessionCookie,
-	hashOpaqueToken,
-	readAuthSessionToken
-} from '$lib/server/auth/session';
+import { createAuthServiceFor, resolvePlayer } from '$lib/server/auth/resolve-player';
+import { getPlatformEnv } from '$lib/server/env';
 
 const handleDb: Handle = async ({ event, resolve }) => {
 	if (building || process.env.STANDALONE_BUILD === '1') {
 		return resolve(event);
 	}
+
 	event.locals.db = await createDb(event.platform);
 
-	const currentPlayer = await resolveCurrentPlayer(event.locals.db, event.cookies);
-	if (currentPlayer) {
-		event.locals.player = currentPlayer.player;
-		event.locals.sessionId = currentPlayer.sessionId;
-		void AuthSessionRepository.touch(event.locals.db, currentPlayer.sessionId);
-	} else {
-		event.locals.player = null;
-		event.locals.sessionId = null;
-		const rawToken = readAuthSessionToken(event.cookies);
-		if (rawToken) {
-			const tokenHash = await hashOpaqueToken(rawToken);
-			await AuthSessionRepository.deleteByTokenHash(event.locals.db, tokenHash);
-			clearAuthSessionCookie(event.cookies);
-		}
+	const platformEnv = await getPlatformEnv(event.platform);
+	if (!platformEnv.JWT_SECRET) {
+		// Without it nothing can be authenticated; failing loudly beats silently
+		// serving every request as anonymous.
+		throw new Error('JWT_SECRET is not configured. Set it in .dev.vars or as a Worker secret.');
+	}
+
+	const auth = createAuthServiceFor(event.locals.db, platformEnv.JWT_SECRET);
+
+	// `/api` answers 401 and lets the client rotate the token, so only page loads
+	// refresh here. Otherwise one expired token would trigger two rotations.
+	const isApiRequest = event.url.pathname.startsWith('/api/');
+	const resolved = await resolvePlayer(auth, event.cookies, { allowRefresh: !isApiRequest });
+
+	event.locals.player = resolved?.player ?? null;
+	event.locals.sessionId = resolved?.sessionId ?? null;
+
+	if (resolved) {
+		void auth.touchSession(resolved.sessionId);
 	}
 
 	return resolve(event);

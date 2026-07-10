@@ -44,6 +44,9 @@ export type AuthServiceDeps<TProfile extends AuthProfile = AuthProfile> = {
 
 const seconds = (n: number) => n * 1000;
 
+/** Guard against a cycle or an absurd chain of racing replays. */
+const MAX_ROTATION_CHAIN = 10;
+
 export function createAuthService<TProfile extends AuthProfile = AuthProfile>({
 	store,
 	policy,
@@ -117,6 +120,20 @@ export function createAuthService<TProfile extends AuthProfile = AuthProfile>({
 		if (!session.revokedAt || session.replacedById === null) return false;
 		const age = Date.now() - session.revokedAt.getTime();
 		return age >= 0 && age <= seconds(policy.refreshReuseLeewaySeconds);
+	}
+
+	/** Follows `replacedById` to the one session in the chain still alive. */
+	async function followChain(from: SessionRecord): Promise<SessionRecord | null> {
+		let current: SessionRecord | null = from;
+
+		// A chain longer than this means something is wrong; refuse rather than loop.
+		for (let hop = 0; hop < MAX_ROTATION_CHAIN && current; hop++) {
+			if (!current.revokedAt) return current;
+			if (current.replacedById === null) return null;
+			current = await store.findSessionById(current.replacedById);
+		}
+
+		return null;
 	}
 
 	return {
@@ -204,20 +221,30 @@ export function createAuthService<TProfile extends AuthProfile = AuthProfile>({
 			refreshToken: string,
 			device?: DeviceContext
 		): Promise<{ user: AuthUser<TProfile>; tokens: AuthTokens }> {
-			const session = await store.findSessionByTokenHash(await sha256Base64Url(refreshToken));
-			if (!session) throw new AuthError(401, 'Sessao invalida.', 'invalid_session');
+			const presented = await store.findSessionByTokenHash(await sha256Base64Url(refreshToken));
+			if (!presented) throw new AuthError(401, 'Sessao invalida.', 'invalid_session');
 
-			if (session.revokedAt) {
-				if (session.replacedById === null) {
+			let session = presented;
+
+			if (presented.revokedAt) {
+				if (presented.replacedById === null) {
 					// Signed out, or revoked from the sessions screen. Deliberate, so
 					// there is nothing to punish — just refuse.
 					throw new AuthError(401, 'Sessao revogada.', 'session_revoked');
 				}
-				if (!isRacingReplay(session)) {
+				if (!isRacingReplay(presented)) {
 					// A rotated token surfacing this late means it leaked.
-					await store.revokeAllSessions(session.userId);
+					await store.revokeAllSessions(presented.userId);
 					throw new AuthError(401, 'Sessao revogada.', 'session_reused');
 				}
+
+				// A racing request. Rotating it again would fork the chain and leave
+				// an orphan session alive for its full lifetime — visible to the user
+				// as a device that does not exist. Walk forward to the live end of the
+				// chain and rotate *that* instead, so one device keeps one session.
+				const live = await followChain(presented);
+				if (!live) throw new AuthError(401, 'Sessao revogada.', 'session_revoked');
+				session = live;
 			}
 
 			if (session.expiresAt.getTime() <= Date.now()) {
@@ -228,9 +255,7 @@ export function createAuthService<TProfile extends AuthProfile = AuthProfile>({
 			if (!user) throw new AuthError(401, 'Sessao invalida.', 'invalid_session');
 
 			const { tokens, sessionId } = await issueTokens(session.userId, device);
-			// Only the first rotation records the successor; a racing replay leaves
-			// it pointing at that first one, so the theft check still works later.
-			if (!session.revokedAt) await store.revokeSession(session.id, sessionId);
+			await store.revokeSession(session.id, sessionId);
 
 			return { user, tokens };
 		},
