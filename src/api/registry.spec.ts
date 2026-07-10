@@ -81,25 +81,8 @@ describe('the endpoint registry', () => {
 			}
 		}
 
-		// Endpoints still awaiting migration to `defineEndpoint` live here. The
-		// list only ever shrinks; adding to it needs a reason.
-		expect(orphans.sort()).toEqual(
-			[
-				'DELETE /api/follow',
-				'POST /api/bug/submit-error',
-				'GET /api/followed',
-				'GET /api/following',
-				'GET /api/leaderboard/me',
-				'GET /api/player/[playerId]',
-				'GET /api/player/[playerId]/runs',
-				'GET /api/run/[runId]/ranks',
-				'GET /api/run/[runId]/replay',
-				'GET /api/run/[runId]/status',
-				'POST /api/follow',
-				'POST /api/run/[runId]/chunks',
-				'POST /api/run/start',
-				'POST /api/run/submit'
-			].sort()
-		);
+		// Every endpoint under /api now goes through defineEndpoint. A new
+		// hand-written +server.ts here should be a deliberate choice, not a drift.
+		expect(orphans).toEqual([]);
 	});
 });

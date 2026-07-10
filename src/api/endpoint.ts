@@ -25,6 +25,24 @@ const DEFAULT_MAX_BODY_BYTES = 1024 * 1024;
 type Schema = z.ZodType;
 type Infer<T> = T extends Schema ? z.output<T> : undefined;
 
+const RESPONDED = Symbol('responded');
+
+/** A response body plus the status to send it with, still validated by the schema. */
+export type Responded<T> = { [RESPONDED]: true; status: number; body: T };
+
+/**
+ * For the few endpoints whose status depends on the body — a chunk that was
+ * accepted (200) versus rejected (409). The body still goes through the response
+ * schema, so the contract guarantee holds regardless of status.
+ */
+export function respond<T>(status: number, body: T): Responded<T> {
+	return { [RESPONDED]: true, status, body };
+}
+
+function isResponded(value: unknown): value is Responded<unknown> {
+	return typeof value === 'object' && value !== null && RESPONDED in value;
+}
+
 export type EndpointInput<Q, P, B> = {
 	query: Infer<Q>;
 	params: Infer<P>;
@@ -52,7 +70,7 @@ export type EndpointSpec<
 	maxBodyBytes?: number;
 	handler: (
 		input: EndpointInput<Q, P, B>
-	) => Promise<(R extends Schema ? z.input<R> : never) | Response>;
+	) => Promise<(R extends Schema ? z.input<R> | Responded<z.input<R>> : never) | Response>;
 };
 
 export type Endpoint<
@@ -130,7 +148,11 @@ export function defineEndpoint<
 		}
 
 		if (result instanceof Response) return result;
-		if (!spec.response?.schema) return json(result);
+
+		const status = isResponded(result) ? result.status : (spec.response?.status ?? 200);
+		const payload = isResponded(result) ? result.body : result;
+
+		if (!spec.response?.schema) return json(payload, { status });
 
 		/**
 		 * The response goes back through its own schema before it is serialized.
@@ -141,13 +163,13 @@ export function defineEndpoint<
 		 * A failure here is a bug on this side of the wire, never the caller's, so
 		 * it must not be reported as a 400.
 		 */
-		const validated = spec.response.schema.safeParse(result);
+		const validated = spec.response.schema.safeParse(payload);
 		if (!validated.success) {
 			console.error(`[api] ${spec.method} ${spec.path} broke its own contract`, validated.error);
 			throw error(500, 'Internal server error');
 		}
 
-		return json(validated.data, { status: spec.response.status ?? 200 });
+		return json(validated.data, { status });
 	};
 
 	return { spec, handler };

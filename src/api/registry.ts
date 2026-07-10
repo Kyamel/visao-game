@@ -8,7 +8,19 @@ import { register } from './routes/auth/register';
 import { session } from './routes/auth/session';
 import { listSessions, revokeSession } from './routes/auth/sessions';
 import { resendVerification } from './routes/auth/verify-email';
+import { submitError } from './routes/bug/submit-error';
+import { follow, unfollow } from './routes/follow/follow';
+import { followers, following } from './routes/follow/lists';
 import { listLeaderboard } from './routes/leaderboard/list';
+import { myRank } from './routes/leaderboard/me';
+import { playerProfile } from './routes/player/profile';
+import { playerRuns } from './routes/player/runs';
+import { uploadRunChunk } from './routes/run/chunks';
+import { runRanks } from './routes/run/ranks';
+import { runReplay } from './routes/run/replay';
+import { startRun } from './routes/run/start';
+import { runStatus } from './routes/run/status';
+import { submitRun } from './routes/run/submit';
 
 /**
  * Every endpoint, in one place.
@@ -36,7 +48,26 @@ export const api = {
 	'DELETE /api/auth/sessions/[sessionId]': revokeSession,
 	'GET /api/auth/devices': listDevices,
 	'DELETE /api/auth/devices/[deviceId]': revokeDevice,
-	'GET /api/leaderboard': listLeaderboard
+
+	'POST /api/run/start': startRun,
+	'POST /api/run/submit': submitRun,
+	'POST /api/run/[runId]/chunks': uploadRunChunk,
+	'GET /api/run/[runId]/status': runStatus,
+	'GET /api/run/[runId]/ranks': runRanks,
+	'GET /api/run/[runId]/replay': runReplay,
+
+	'GET /api/leaderboard': listLeaderboard,
+	'GET /api/leaderboard/me': myRank,
+
+	'GET /api/player/[playerId]': playerProfile,
+	'GET /api/player/[playerId]/runs': playerRuns,
+
+	'POST /api/follow': follow,
+	'DELETE /api/follow': unfollow,
+	'GET /api/followed': followers,
+	'GET /api/following': following,
+
+	'POST /api/bug/submit-error': submitError
 } as const;
 
 export type Api = typeof api;
