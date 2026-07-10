@@ -128,9 +128,7 @@ export class GameScene extends Phaser.Scene {
 	private retryText?: Phaser.GameObjects.Text;
 	private retryBg?: Phaser.GameObjects.Graphics;
 	private kamikazeChargeSound?:
-		| Phaser.Sound.WebAudioSound
-		| Phaser.Sound.HTML5AudioSound
-		| Phaser.Sound.NoAudioSound;
+		Phaser.Sound.WebAudioSound | Phaser.Sound.HTML5AudioSound | Phaser.Sound.NoAudioSound;
 	private kamikazeChargeTween?: Phaser.Tweens.Tween;
 	private ghostSonarNextPingAt = 0;
 	private bossBgmStarted = false;
@@ -891,9 +889,7 @@ export class GameScene extends Phaser.Scene {
 		const tickRate = this.runMeta?.tickRate ?? TICK_RATE;
 		const durationMs = ((KAMIKAZE_AIM_TICKS + KAMIKAZE_LOCK_TICKS) / tickRate) * 1000;
 		const sound = this.sound.add('kamikazeSiren', { loop: false, volume: 0 }) as
-			| Phaser.Sound.WebAudioSound
-			| Phaser.Sound.HTML5AudioSound
-			| Phaser.Sound.NoAudioSound;
+			Phaser.Sound.WebAudioSound | Phaser.Sound.HTML5AudioSound | Phaser.Sound.NoAudioSound;
 		sound.play();
 		this.kamikazeChargeSound = sound;
 		this.kamikazeChargeTween = this.tweens.addCounter({
@@ -1068,8 +1064,7 @@ export class GameScene extends Phaser.Scene {
 		}
 
 		const hostOnGameOver = this.registry.get('__hostOnGameOver') as
-			| ((payload: GameOverData) => void)
-			| undefined;
+			((payload: GameOverData) => void) | undefined;
 
 		if (hostOnGameOver) {
 			hostOnGameOver(data);

@@ -12,8 +12,7 @@ import type { RunContext, InputFrame, SimulationResult, RunEndReason } from '$li
 import { RunRejectionReason } from '$lib/types';
 
 export type ValidationOutcome =
-	| { valid: true; result: SimulationResult }
-	| { valid: false; reason: RunRejectionReason };
+	{ valid: true; result: SimulationResult } | { valid: false; reason: RunRejectionReason };
 
 export type ClientRunClaim = {
 	finalTick: number;

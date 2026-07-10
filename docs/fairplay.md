@@ -88,10 +88,6 @@ Esse adapter expõe:
 Esse adapter e uma ponte temporaria importante: permite evoluir o SaaS para um
 contrato generico sem reescrever a engine do jogo de uma vez.
 
-
-
-
-
 ## Atention
 
 A resposta honesta: **o núcleo está no caminho certo, mas ainda não está completo o bastante como contrato público de SaaS genérico**.
@@ -127,30 +123,35 @@ Ou seja: **não está acoplado a pontuação máxima**.
 Mas tem lacunas importantes:
 
 1. **Multiplayer ainda não é first-class**
-   
+
    Dá para colocar `playerId` dentro de `TCommand`, tipo:
 
    ```ts
-   { playerId: 'p1'; type: 'move'; x: 1; y: 0 }
+   {
+   	playerId: 'p1';
+   	type: 'move';
+   	x: 1;
+   	y: 0;
+   }
    ```
 
    Mas o contrato ainda não declara participantes, times, ordem de turnos, autoridade de cada jogador, ou múltiplos streams de comando. Para multiplayer assíncrono/non-real-time, isso deveria virar parte explícita do contrato.
 
 2. **Ranking/leaderboard ainda está fora do contrato**
-   
+
    `TResult` é genérico, mas o SaaS ainda não sabe como ordenar resultados genericamente. Speedrun quer menor tempo. Arcade quer maior score. Puzzle pode querer mais estrelas, depois menos movimentos. Xadrez talvez nem tenha leaderboard simples, mas histórico/rating.
 
    Falta algo tipo:
 
    ```ts
    rankings: [
-     { id: 'best_time', field: 'timeMs', order: 'asc' },
-     { id: 'high_score', field: 'score', order: 'desc' }
-   ]
+   	{ id: 'best_time', field: 'timeMs', order: 'asc' },
+   	{ id: 'high_score', field: 'score', order: 'desc' }
+   ];
    ```
 
 3. **O input log atual é mais natural para jogo action/arcade**
-   
+
    `FairplayCommandFrame` hoje representa “estado efetivo de comando a partir do tick”. Isso encaixa bem em tecla segurada, movimento, tiro, etc.
 
    Para xadrez/puzzle, o mais natural é “lista de ações discretas”:
@@ -162,11 +163,11 @@ Mas tem lacunas importantes:
    Funciona, mas talvez o contrato deva diferenciar melhor `stateful input` e `action log`.
 
 4. **Falta schema/manifest para o servidor entender artifacts**
-   
+
    Para SaaS real, o contrato precisa descrever build, exports, versão de protocolo, schemas de config/command/result/claim, capabilities, ranking modes e limites de execução.
 
 5. **Jogos tipo Hades funcionam em princípio, mas exigem disciplina**
-   
+
    Sim, desde que toda lógica autoritativa esteja no `step`: colisão, inimigos, procedural generation, loot, dano, fim de run. Phaser/DOM/audio/canvas ficam só na renderização. RNG sempre via Fairplay.
 
 Então eu diria assim:

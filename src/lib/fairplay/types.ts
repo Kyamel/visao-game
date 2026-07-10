@@ -2,9 +2,7 @@ export type FairplayProtocolVersion = 1;
 
 export type FairplayJsonPrimitive = string | number | boolean | null;
 export type FairplayJsonValue =
-	| FairplayJsonPrimitive
-	| FairplayJsonValue[]
-	| { [key: string]: FairplayJsonValue | undefined };
+	FairplayJsonPrimitive | FairplayJsonValue[] | { [key: string]: FairplayJsonValue | undefined };
 
 export type FairplayRngState = {
 	algorithm: 'mulberry32';
@@ -45,8 +43,7 @@ export type FairplayTickEvents<TEvent = unknown> = {
 };
 
 export type FairplayValidationDecision =
-	| { valid: true }
-	| { valid: false; reason: string; details?: FairplayJsonValue };
+	{ valid: true } | { valid: false; reason: string; details?: FairplayJsonValue };
 
 export type FairplayLogicDefinition<
 	TState = unknown,

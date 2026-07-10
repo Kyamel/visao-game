@@ -28,8 +28,7 @@ export type ChunkSubmitResult = {
 };
 
 export type ChunkSubmitOutcome =
-	| { valid: true; result: ChunkSubmitResult }
-	| { valid: false; reason: RunRejectionReason };
+	{ valid: true; result: ChunkSubmitResult } | { valid: false; reason: RunRejectionReason };
 
 /**
  * Validates and simulates the final submission of a run.

@@ -11,8 +11,12 @@ async function listTables(): Promise<string[]> {
 		"select name from sqlite_master where type = 'table' and name not like 'sqlite_%'"
 	).all<{ name: string }>();
 
-	cachedTables = results.map((row) => row.name).filter((name) => !PRESERVED.has(name));
-	return cachedTables;
+	const tables = results
+		.map((row: { name: string }) => row.name)
+		.filter((name: string) => !PRESERVED.has(name));
+
+	cachedTables = tables;
+	return tables;
 }
 
 /**
