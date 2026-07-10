@@ -45,6 +45,22 @@ export type CallApiOptions = {
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type RouteHandler = (event: any) => Response | Promise<Response>;
 
+/**
+ * Anything with a `fetch`, i.e. the Hono app. The trailing args are `any[]`
+ * because Hono types its `env` parameter concretely, and a narrower type here
+ * would fail to accept it (parameter contravariance).
+ */
+type FetchTarget = {
+	// eslint-disable-next-line @typescript-eslint/no-explicit-any
+	fetch: (request: Request, ...rest: any[]) => Response | Promise<Response>;
+};
+
+type CallTarget = RouteHandler | FetchTarget;
+
+function isFetchTarget(target: CallTarget): target is FetchTarget {
+	return typeof (target as FetchTarget).fetch === 'function';
+}
+
 function createCookieJar(initial: Record<string, string>) {
 	const jar = new Map(Object.entries(initial));
 
@@ -63,8 +79,30 @@ function createCookieJar(initial: Record<string, string>) {
 	return { cookies, jar };
 }
 
+function applySetCookies(response: Response, jar: Map<string, string>): void {
+	for (const header of response.headers.getSetCookie()) {
+		const [pair, ...attributes] = header.split(';');
+		const separator = pair.indexOf('=');
+		if (separator < 0) continue;
+
+		const name = pair.slice(0, separator).trim();
+		const value = decodeURIComponent(pair.slice(separator + 1).trim());
+
+		const expired = attributes.some((attribute) => {
+			const [key, raw] = attribute.split('=');
+			const flag = key.trim().toLowerCase();
+			if (flag === 'max-age') return Number(raw) <= 0;
+			if (flag === 'expires') return new Date(raw).getTime() <= Date.now();
+			return false;
+		});
+
+		if (expired || value === '') jar.delete(name);
+		else jar.set(name, value);
+	}
+}
+
 export async function callApi<T = unknown>(
-	handler: RouteHandler,
+	target: CallTarget,
 	options: CallApiOptions = {}
 ): Promise<ApiResponse<T>> {
 	const {
@@ -83,18 +121,28 @@ export async function callApi<T = unknown>(
 	const url = new URL(path, ORIGIN);
 	for (const [key, value] of Object.entries(query)) url.searchParams.set(key, value);
 
+	const { cookies, jar } = createCookieJar(initialCookies);
+
+	const requestHeaders: Record<string, string> = { ...headers };
+	if (jar.size > 0) {
+		// Hono reads cookies off the request; the SvelteKit shim reads the jar.
+		requestHeaders.cookie = [...jar].map(([name, value]) => `${name}=${value}`).join('; ');
+	}
+
 	const hasBody = body !== undefined && method !== 'GET';
+	if (hasBody) requestHeaders['content-type'] ??= 'application/json';
+
 	const request = new Request(url, {
 		method,
-		headers: hasBody ? { 'content-type': 'application/json', ...headers } : headers,
+		headers: requestHeaders,
 		body: hasBody ? JSON.stringify(body) : undefined
 	});
 
-	const { cookies, jar } = createCookieJar(initialCookies);
 	const db = await createDb({ env } as unknown as App.Platform);
 
 	const scheduled: Promise<unknown>[] = [];
 	const resolved = resolvePlayer ? await resolveCurrentPlayer(db, cookies) : null;
+	const currentPlayer = resolvePlayer ? (resolved?.player ?? null) : player;
 
 	const event = {
 		request,
@@ -103,7 +151,7 @@ export async function callApi<T = unknown>(
 		cookies,
 		locals: {
 			db,
-			player: resolvePlayer ? (resolved?.player ?? null) : player,
+			player: currentPlayer,
 			sessionId: resolved?.sessionId ?? null
 		},
 		getClientAddress: () => ip,
@@ -122,7 +170,14 @@ export async function callApi<T = unknown>(
 
 	let response: Response;
 	try {
-		response = await handler(event);
+		response = isFetchTarget(target)
+			? await target.fetch(request, {
+					db,
+					player: currentPlayer,
+					env,
+					waitUntil: (promise: Promise<unknown>) => scheduled.push(promise)
+				})
+			: await target(event);
 	} catch (err) {
 		// SvelteKit normally turns thrown `error()`/`redirect()` into responses.
 		if (isHttpError(err)) {
@@ -136,6 +191,11 @@ export async function callApi<T = unknown>(
 			throw err;
 		}
 	}
+
+	// A SvelteKit handler mutates the jar through the `cookies` shim; a Hono
+	// handler answers with Set-Cookie headers. Fold those back in so callers see
+	// one cookie jar either way.
+	applySetCookies(response, jar);
 
 	const text = await response.text();
 	let parsed: unknown = text;

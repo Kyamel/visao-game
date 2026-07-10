@@ -2,10 +2,10 @@
 // for information about these interfaces
 import type { Db } from '$lib/server/db';
 
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
-declare const __APP_VERSION__: string;
-
 declare global {
+	/** Injected by the `define` block in vite.config.ts. */
+	const __APP_VERSION__: string;
+
 	namespace App {
 		interface Platform {
 			env: Env & {

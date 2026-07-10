@@ -1,9 +1,11 @@
+import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { defineProject } from 'vitest/config';
 import { cloudflareTest, readD1Migrations } from '@cloudflare/vitest-pool-workers';
 
 const root = path.dirname(fileURLToPath(import.meta.url));
+const pkg = JSON.parse(readFileSync(path.join(root, 'package.json'), 'utf-8'));
 
 // Same splitter Wrangler uses for `d1 migrations apply`, so the schema under
 // test is byte-for-byte the one that ships. Reads only `*.sql`, ignores `meta/`.
@@ -32,8 +34,12 @@ export default defineProject({
 			// The routes and services reach for SvelteKit's ambient modules; inside
 			// the Workers pool there is no SvelteKit, so `dev`/`building` are stubbed.
 			'$app/environment': path.join(root, 'src/lib/server/testing/app-environment.ts'),
+			$api: path.join(root, 'src/api'),
 			$lib: path.join(root, 'src/lib')
 		}
+	},
+	define: {
+		__APP_VERSION__: JSON.stringify(pkg.version)
 	},
 	test: {
 		name: 'integration',

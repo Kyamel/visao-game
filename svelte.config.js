@@ -10,6 +10,12 @@ const config = {
 		files: {
 			routes: isStandalone ? 'src/routes-standalone' : 'src/routes'
 		},
+		// The Hono API lives outside `$lib/server` so the client can import
+		// `type ApiRoutes` for the RPC client without tripping the server-only
+		// import guard. Value imports still pull in `$lib/server` and fail there.
+		alias: {
+			$api: 'src/api'
+		},
 		adapter: isStandalone
 			? adapterStatic({
 					pages: 'standalone-dist',

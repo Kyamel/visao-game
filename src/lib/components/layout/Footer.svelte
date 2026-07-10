@@ -3,7 +3,6 @@
 	import { footerLogoUrl } from '$lib/assets/visao';
 	import Container from './Container.svelte';
 
-	// @ts-expect-error __APP_VERSION__ is defined by Vite during build
 	const appVersion: string = __APP_VERSION__;
 </script>
 
