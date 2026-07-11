@@ -5,12 +5,12 @@
 
 @font-face {
 	font-family: 'Aquire';
-	src: url('./assets/fonts/AquireRegular.ttf') format('truetype');
+	src: url('../assets/fonts/AquireRegular.ttf') format('truetype');
 }
 
 @font-face {
 	font-family: 'AquireBold';
-	src: url('./assets/fonts/AquireBold-8Ma60.otf') format('opentype');
+	src: url('../assets/fonts/AquireBold-8Ma60.otf') format('opentype');
 }
 
 :root {
@@ -53,4 +53,29 @@ textarea {
 img {
 	display: block;
 	max-width: 100%;
+}
+
+main {
+	display: block;
+}
+
+/* A visible focus ring for anything interactive that does not style its own.
+   Keyboard users get a consistent indicator; mouse users are unaffected. */
+:where(a, button, input, select, textarea, [tabindex]):focus-visible {
+	outline: 2px solid var(--color-brand);
+	outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	html {
+		scroll-behavior: auto;
+	}
+
+	*,
+	*::before,
+	*::after {
+		animation-duration: 0.01ms !important;
+		animation-iteration-count: 1 !important;
+		transition-duration: 0.01ms !important;
+	}
 }

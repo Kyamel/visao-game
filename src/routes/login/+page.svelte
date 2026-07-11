@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { Button, PageSection, Panel, SectionHeading } from '$lib/components';
+	import { Button, Field, PageSection, Panel, SectionHeading } from '$lib/components';
 	import { onMount } from 'svelte';
 	import { resolve } from '$app/paths';
 	import AuthAccountPanel from '$lib/views/auth/AuthAccountPanel.svelte';
@@ -136,15 +136,21 @@
 						</p>
 					{/if}
 
-					<label>
-						<span>Email ou nome de jogador</span>
-						<input bind:value={loginValue} type="text" placeholder="voce@exemplo.com ou seu_nome" />
-					</label>
+					<Field
+						label="Email ou nome de jogador"
+						bind:value={loginValue}
+						type="text"
+						autocomplete="username"
+						placeholder="voce@exemplo.com ou seu_nome"
+					/>
 
-					<label>
-						<span>Senha</span>
-						<input bind:value={loginPassword} type="password" placeholder="Sua senha" />
-					</label>
+					<Field
+						label="Senha"
+						bind:value={loginPassword}
+						type="password"
+						autocomplete="current-password"
+						placeholder="Sua senha"
+					/>
 
 					<Button onclick={submitLogin}>Entrar</Button>
 					<div class="inline-links">
@@ -215,18 +221,5 @@
 		text-decoration: underline;
 	}
 
-	label {
-		display: grid;
-		gap: var(--space-xs);
-	}
 
-	input {
-		width: 100%;
-		min-height: 48px;
-		border: 1px solid var(--color-border);
-		border-radius: var(--radius);
-		padding: 0 14px;
-		background: var(--color-input-bg);
-		color: var(--color-text);
-	}
 </style>

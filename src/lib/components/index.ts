@@ -22,8 +22,15 @@ export { default as Button } from './controls/Button.svelte';
 export { default as Pagination } from './controls/Pagination.svelte';
 export { default as ShareButton } from './controls/ShareButton.svelte';
 
+/* controls (cont.) */
+export { default as Field } from './controls/Field.svelte';
+export { default as IconButton } from './controls/IconButton.svelte';
+
 /* feedback */
 export { default as LoadingSpinner } from './feedback/LoadingSpinner.svelte';
 export { default as StatusChip } from './feedback/StatusChip.svelte';
 
-/* navigation — populated as primitives are extracted from the shell */
+/* navigation */
+export { default as Brand } from './navigation/Brand.svelte';
+export { default as NavItem } from './navigation/NavItem.svelte';
+export { default as SkipLink } from './navigation/SkipLink.svelte';

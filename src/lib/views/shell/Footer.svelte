@@ -1,4 +1,7 @@
 <script lang="ts">
+	// Brand logos (Facebook/Instagram/LinkedIn) are intentionally hand-rolled SVG:
+	// Lucide dropped brand icons in v1, so these are the canonical marks. Generic
+	// UI icons elsewhere come from @lucide/svelte.
 	import { Container } from '$lib/components';
 	import { resolve } from '$app/paths';
 	import { footerLogoUrl } from '$assets/visao';
@@ -24,7 +27,10 @@
 						class="footer__social-link"
 						aria-label="Facebook"
 					>
-						<svg class="footer__social-icon footer__social-icon--fill" viewBox="0 0 24 24"
+						<svg
+							class="footer__social-icon footer__social-icon--fill"
+							viewBox="0 0 24 24"
+							aria-hidden="true"
 							><path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z" /></svg
 						>
 					</a>
@@ -35,7 +41,7 @@
 						class="footer__social-link"
 						aria-label="Instagram"
 					>
-						<svg class="footer__social-icon" viewBox="0 0 24 24"
+						<svg class="footer__social-icon" viewBox="0 0 24 24" aria-hidden="true"
 							><rect
 								x="2"
 								y="2"
@@ -69,7 +75,10 @@
 						class="footer__social-link"
 						aria-label="LinkedIn"
 					>
-						<svg class="footer__social-icon footer__social-icon--fill" viewBox="0 0 24 24"
+						<svg
+							class="footer__social-icon footer__social-icon--fill"
+							viewBox="0 0 24 24"
+							aria-hidden="true"
 							><path
 								d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6zM2 9h4v12H2z"
 							/><circle cx="4" cy="4" r="2" /></svg

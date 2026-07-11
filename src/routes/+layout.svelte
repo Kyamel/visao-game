@@ -2,6 +2,7 @@
 	import { page } from '$app/state';
 	import { faviconUrl } from '$assets/visao';
 	import { locales, localizeHref } from '$lib/paraglide/runtime';
+	import { SkipLink } from '$lib/components';
 	import '$lib/styles.css';
 	import Header from '$lib/views/shell/Header.svelte';
 	import Footer from '$lib/views/shell/Footer.svelte';
@@ -10,9 +11,13 @@
 
 <svelte:head><link rel="icon" href={faviconUrl} type="image/png" /></svelte:head>
 
+<SkipLink />
+
 <Header current={page.url.pathname} />
 
-{@render children()}
+<main id="main-content">
+	{@render children()}
+</main>
 
 <Footer />
 
