@@ -10,7 +10,7 @@
 </script>
 
 <!-- href arrives already resolved from the caller (defaults to resolve('/')). -->
-<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -->
+<!-- eslint-disable svelte/no-navigation-without-resolve -->
 <a {href} class="brand">
 	<img src={logoUrl} alt="Visão Tecnologia e Sistemas" class="brand__logo" />
 	<span class="brand__name">{label}</span>

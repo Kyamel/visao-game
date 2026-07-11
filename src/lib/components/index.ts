@@ -15,6 +15,7 @@ export { default as Container } from './containers/Container.svelte';
 export { default as Panel } from './containers/Panel.svelte';
 export { default as PageSection } from './containers/PageSection.svelte';
 export { default as SectionHeading } from './containers/SectionHeading.svelte';
+export { default as Stack } from './containers/Stack.svelte';
 export { default as StatGrid } from './containers/StatGrid.svelte';
 
 /* controls */
@@ -27,8 +28,11 @@ export { default as Field } from './controls/Field.svelte';
 export { default as IconButton } from './controls/IconButton.svelte';
 
 /* feedback */
+export { default as EmptyState } from './feedback/EmptyState.svelte';
 export { default as LoadingSpinner } from './feedback/LoadingSpinner.svelte';
+export { default as Notice } from './feedback/Notice.svelte';
 export { default as StatusChip } from './feedback/StatusChip.svelte';
+export { default as StatusMessage } from './feedback/StatusMessage.svelte';
 
 /* navigation */
 export { default as Brand } from './navigation/Brand.svelte';

@@ -13,7 +13,7 @@
 </script>
 
 <!-- href arrives already resolved from the caller. -->
-<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -->
+<!-- eslint-disable svelte/no-navigation-without-resolve -->
 <a
 	{href}
 	class="nav-item"

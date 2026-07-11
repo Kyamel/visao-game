@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { Button, Field, PageSection, Panel, SectionHeading } from '$lib/components';
+	import { Button, Field, Notice, PageSection, Panel, SectionHeading, Stack, StatusMessage } from '$lib/components';
 	import { onMount } from 'svelte';
 	import { resolve } from '$app/paths';
 	import AuthAccountPanel from '$lib/views/auth/AuthAccountPanel.svelte';
@@ -114,26 +114,26 @@
 	/>
 
 	{#if loading}
-		<Panel><p class="muted">Carregando conta…</p></Panel>
+		<Panel><StatusMessage>Carregando conta…</StatusMessage></Panel>
 	{:else if authPlayer}
 		<Panel>
 			<AuthAccountPanel {authPlayer} onLogout={handleLogout} />
 
 			{#if message}
-				<p class="success">{message}</p>
+				<StatusMessage variant="success">{message}</StatusMessage>
 			{/if}
 			{#if errorMsg}
-				<p class="danger">{errorMsg}</p>
+				<StatusMessage variant="danger">{errorMsg}</StatusMessage>
 			{/if}
 		</Panel>
 	{:else}
-		<div class="auth-grid">
+		<Stack gap="md">
 			<Panel>
-				<div class="form">
+				<Stack gap="md">
 					{#if pendingRunNotice}
-						<p class="pending-note">
+						<Notice>
 							Ao entrar, sua última run pendente será vinculada automaticamente à conta.
-						</p>
+						</Notice>
 					{/if}
 
 					<Field
@@ -153,70 +153,44 @@
 					/>
 
 					<Button onclick={submitLogin}>Entrar</Button>
-					<div class="inline-links">
-						<a href={resolve('/recover')} class:highlight={rateLimited}>Esqueci minha senha</a>
-						<a href={resolve('/signup')}>Criar conta</a>
-					</div>
-				</div>
 
-				{#if message}
-					<p class="success">{message}</p>
-				{/if}
-				{#if errorMsg}
-					<p class="danger">{errorMsg}</p>
-				{/if}
+					<Stack direction="row" gap="md">
+						<a
+							class="link"
+							href={resolve('/recover')}
+							class:link--highlight={rateLimited}
+						>
+							Esqueci minha senha
+						</a>
+						<a class="link" href={resolve('/signup')}>Criar conta</a>
+					</Stack>
+
+					{#if message}
+						<StatusMessage variant="success">{message}</StatusMessage>
+					{/if}
+					{#if errorMsg}
+						<StatusMessage variant="danger">{errorMsg}</StatusMessage>
+					{/if}
+				</Stack>
 			</Panel>
 
 			<AuthHowItWorksPanel />
-		</div>
+		</Stack>
 	{/if}
 </PageSection>
 
 <style>
-	.muted {
-		color: var(--color-muted);
-	}
-
-	.danger {
-		color: var(--color-danger);
-	}
-
-	.success {
+	.link {
 		color: var(--color-brand);
-	}
-
-	.pending-note {
-		margin: 0;
-		color: var(--color-text);
-		background: var(--color-brand-light);
-		border: 1px solid var(--color-brand-alpha-35);
-		border-radius: var(--radius);
-		padding: 12px 14px;
-	}
-
-	.auth-grid,
-	.form {
-		display: grid;
-		gap: var(--space-md);
-	}
-
-	.inline-links {
-		display: flex;
-		gap: var(--space-md);
-		flex-wrap: wrap;
 		font-size: var(--text-sm);
-	}
-
-	.inline-links a {
-		color: var(--color-brand);
 		text-decoration: none;
 	}
 
-	.inline-links a:hover {
+	.link:hover {
 		text-decoration: underline;
 	}
 
-	.inline-links a.highlight {
+	.link--highlight {
 		font-weight: var(--fw-black);
 		text-decoration: underline;
 	}

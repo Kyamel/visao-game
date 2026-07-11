@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { Button, Field, PageSection, Panel, SectionHeading } from '$lib/components';
+	import { Button, Field, PageSection, Panel, SectionHeading, Stack, StatusMessage } from '$lib/components';
 	import { page } from '$app/state';
 	import { persistPlayer, readErrorMessage } from '$lib/client/auth-page';
 
@@ -107,18 +107,22 @@
 			: 'Peça um link de redefinição usando seu email ou nome de jogador.'}
 	/>
 
-	<div class="auth-grid">
+	<Stack gap="md">
 		<Panel>
-			<div class="form">
-				<p class="eyebrow">Recuperação de senha</p>
-				<h2>{isResetFlow ? 'Definir nova senha' : 'Esqueceu sua senha?'}</h2>
-				<p class="muted">
+			<Stack gap="md">
+				<div>
+					<p class="eyebrow">Recuperação de senha</p>
+					<h2 class="panel-title">
+						{isResetFlow ? 'Definir nova senha' : 'Esqueceu sua senha?'}
+					</h2>
+				</div>
+				<StatusMessage>
 					{#if isResetFlow}
 						Escolha uma nova senha para recuperar o acesso à sua conta.
 					{:else}
 						Informe seu email ou nome de jogador e enviaremos um link de redefinição.
 					{/if}
-				</p>
+				</StatusMessage>
 
 				{#if isResetFlow}
 					<Field
@@ -137,10 +141,10 @@
 						placeholder="Repita a nova senha"
 					/>
 
-					<div class="actions">
+					<Stack direction="row" gap="sm" align="start">
 						<Button onclick={submitPasswordResetConfirm}>Salvar nova senha</Button>
 						<Button variant="secondary" href="/login">Voltar ao login</Button>
-					</div>
+					</Stack>
 				{:else}
 					<Field
 						label="Email ou nome de jogador"
@@ -150,21 +154,21 @@
 						placeholder="voce@exemplo.com ou seu_nome"
 					/>
 
-					<div class="actions">
+					<Stack direction="row" gap="sm" align="start">
 						<Button onclick={submitPasswordResetRequest} disabled={cooldownSeconds > 0}>
 							{cooldownSeconds > 0 ? `Aguardar ${cooldownSeconds}s` : 'Enviar link'}
 						</Button>
 						<Button variant="secondary" href="/login">Voltar ao login</Button>
-					</div>
+					</Stack>
 				{/if}
-			</div>
 
-			{#if message}
-				<p class="success">{message}</p>
-			{/if}
-			{#if errorMsg}
-				<p class="danger">{errorMsg}</p>
-			{/if}
+				{#if message}
+					<StatusMessage variant="success">{message}</StatusMessage>
+				{/if}
+				{#if errorMsg}
+					<StatusMessage variant="danger">{errorMsg}</StatusMessage>
+				{/if}
+			</Stack>
 		</Panel>
 
 		<Panel>
@@ -175,33 +179,21 @@
 				<li>Se o email não chegar, confira a caixa de spam e tente novamente.</li>
 			</ul>
 		</Panel>
-	</div>
+	</Stack>
 </PageSection>
 
 <style>
-	.muted {
-		color: var(--color-muted);
-	}
-
-	.danger {
-		color: var(--color-danger);
-	}
-
-	.success {
+	.eyebrow {
+		margin: 0;
 		color: var(--color-brand);
+		font-size: var(--text-xs);
+		font-weight: var(--fw-bold);
+		text-transform: uppercase;
+		letter-spacing: 0.16em;
 	}
 
-	.auth-grid,
-	.form {
-		display: grid;
-		gap: var(--space-md);
-	}
-
-	.actions {
-		display: flex;
-		gap: var(--space-sm);
-		flex-wrap: wrap;
-		align-items: start;
+	.panel-title {
+		margin: 4px 0 0;
 	}
 
 	.rules {
