@@ -7,6 +7,7 @@
  */
 
 import { resolveEngineDefinition } from 'visao-engine/registry';
+import { fairplayBackedEngine } from '$lib/server/engine/fairplay-backed-engine';
 import { EndReason } from 'visao-engine/types';
 import type { RunContext, InputFrame, SimulationResult, RunEndReason } from 'visao-engine/types';
 import { RunRejectionReason } from '$lib/types';
@@ -36,10 +37,11 @@ export function validateRun(
 	inputs: InputFrame[],
 	finalTick: number
 ): ValidationOutcome {
-	const engine = resolveEngineDefinition(ctx.engineVersion);
-	if (!engine) {
+	const resolved = resolveEngineDefinition(ctx.engineVersion);
+	if (!resolved) {
 		return { valid: false, reason: RunRejectionReason.UnsupportedEngineVersion };
 	}
+	const engine = fairplayBackedEngine(resolved);
 
 	if (finalTick < 0) {
 		return { valid: false, reason: RunRejectionReason.InvalidFinalTick };

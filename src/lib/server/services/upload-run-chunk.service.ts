@@ -1,6 +1,7 @@
 import { error } from '@sveltejs/kit';
 import { EndReason } from 'visao-engine/types';
 import { resolveEngineDefinition } from 'visao-engine/registry';
+import { fairplayBackedEngine } from '$lib/server/engine/fairplay-backed-engine';
 import type { Db } from '$lib/server/db/client';
 import { hashToken } from '../antiabuse/fingerprint';
 import type { SubmitRunChunkInput } from '../antiabuse/submit-run-chunk.schema';
@@ -97,7 +98,9 @@ export async function uploadRunChunkService(
 		};
 	}
 
-	const engine = resolveEngineDefinition(run.engine_version);
+	const resolvedEngine = resolveEngineDefinition(run.engine_version);
+	// The authoritative simulation runs through the fairplay executable.
+	const engine = resolvedEngine ? fairplayBackedEngine(resolvedEngine) : null;
 	if (!engine?.simulateChunk) {
 		return {
 			success: false,

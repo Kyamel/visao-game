@@ -1,19 +1,30 @@
 import type { EngineDefinition } from './definition';
-import type {
-	ChunkSimulationResult,
-	EngineConfig,
-	InputFrame,
-	RunContext,
-	SimulationResult
+import {
+	EndReason,
+	type ChunkSimulationResult,
+	type EngineConfig,
+	type InputFrame,
+	type RunContext,
+	type SimulationResult
 } from './types';
 import type {
 	FairplayCommandFrame,
+	FairplayRngState,
 	FairplayExecutableDefinition,
 	FairplayRunContext,
 	FairplaySimulationCheckpoint,
 	FairplaySimulationResult,
 	FairplayValidationDecision
 } from 'fairplay-core/types';
+
+/**
+ * The engine embeds its Mulberry32 rng inside the world snapshot it returns as
+ * `checkpoint`, and restores it from there — it never reads the Fairplay
+ * checkpoint's own `rng` field. So that field is vestigial for this adapter, and
+ * this sentinel documents it: the reproducible rng state lives in `state`, not
+ * here. A game authored directly against fairplay-core would populate it.
+ */
+const EMBEDDED_RNG: FairplayRngState = { algorithm: 'mulberry32', state: 0 };
 
 export const VISAO_GAME_ID = 'visao-game';
 
@@ -71,18 +82,32 @@ export function createVisaoFairplayExecutable(
 		defaultConfig: engine.defaultConfig,
 		simulate(input) {
 			const ctx = toEngineRunContext(input.context, engine);
-			const result = engine.simulate(
-				ctx,
-				fairplayCommandsToInputFrames(input.inputs),
-				input.finalTick
-			);
+			const frames = fairplayCommandsToInputFrames(input.inputs);
+			const activeCommands = input.inputs.at(-1)?.commands ?? [];
 
+			// Prefer the chunk path so the returned checkpoint carries the real
+			// world state (rng included) and can be resumed. `engine.simulate` is
+			// exactly this minus the checkpoint, so delegating loses nothing — it
+			// only stops throwing away the resumable state, which was the bug.
+			if (engine.simulateChunk) {
+				const result = engine.simulateChunk(ctx, null, frames, input.finalTick, 0);
+				return toFairplayResult(fullRunResult(result), {
+					protocolVersion: 1,
+					tick: result.finalTick,
+					rng: EMBEDDED_RNG,
+					state: result.checkpoint,
+					activeCommands
+				});
+			}
+
+			// Engine without chunk support: no resumable checkpoint is possible.
+			const result = engine.simulate(ctx, frames, input.finalTick);
 			return toFairplayResult(result, {
 				protocolVersion: 1,
 				tick: result.finalTick,
-				rng: { algorithm: 'mulberry32', state: 1 },
+				rng: EMBEDDED_RNG,
 				state: null,
-				activeCommands: input.inputs.at(-1)?.commands ?? []
+				activeCommands
 			});
 		},
 		simulateChunk: engine.simulateChunk
@@ -103,7 +128,7 @@ export function createVisaoFairplayExecutable(
 					return toFairplayResult(result, {
 						protocolVersion: 1,
 						tick: result.finalTick,
-						rng: { algorithm: 'mulberry32', state: 1 },
+						rng: EMBEDDED_RNG,
 						state: result.checkpoint,
 						activeCommands:
 							input.inputs.at(-1)?.commands ??
@@ -128,6 +153,22 @@ function toEngineRunContext(
 		seed: context.seed,
 		engineVersion: engine.engineVersion,
 		config: context.config
+	};
+}
+
+/**
+ * A chunk result seen as a whole-run result: a run still `Running` at its final
+ * tick is `Finished`, which is exactly what `engine.simulate` reports. This
+ * keeps `simulate()` identical to the direct call even though it now goes
+ * through the chunk path.
+ */
+function fullRunResult(result: ChunkSimulationResult): SimulationResult {
+	return {
+		finalTick: result.finalTick,
+		score: result.score,
+		reason: result.reason === EndReason.Running ? EndReason.Finished : result.reason,
+		hash: result.hash,
+		killStats: result.killStats
 	};
 }
 

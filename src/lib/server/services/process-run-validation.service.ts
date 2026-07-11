@@ -1,5 +1,6 @@
 import type { Db } from '$lib/server/db/client';
 import { resolveEngineDefinition } from 'visao-engine/registry';
+import { fairplayBackedEngine } from '$lib/server/engine/fairplay-backed-engine';
 import {
 	EndReason,
 	type EngineConfig,
@@ -41,8 +42,8 @@ export async function processRunValidationService(db: Db, runId: string): Promis
 		reason: (run.end_reason as RunEndReason | null) ?? EndReason.Death
 	} as const;
 
-	const engine = resolveEngineDefinition(run.engine_version);
-	if (!engine) {
+	const resolvedEngine = resolveEngineDefinition(run.engine_version);
+	if (!resolvedEngine) {
 		await RunRepository.markRejectedIfAwaitingValidation(
 			db,
 			runId,
@@ -50,6 +51,8 @@ export async function processRunValidationService(db: Db, runId: string): Promis
 		);
 		return;
 	}
+	// The authoritative simulation runs through the fairplay executable.
+	const engine = fairplayBackedEngine(resolvedEngine);
 
 	const sanity = checkScoreSanity({
 		score: claim.score,

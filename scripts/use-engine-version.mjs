@@ -4,9 +4,12 @@ import process from 'node:process';
 import readline from 'node:readline/promises';
 
 const projectRoot = process.cwd();
-const registryPath = path.join(projectRoot, 'src/lib/engine/registry.ts');
-const currentPath = path.join(projectRoot, 'src/lib/engine/current.ts');
-const currentConstantsPath = path.join(projectRoot, 'src/lib/engine/current-constants.ts');
+const registryPath = path.join(projectRoot, 'packages/visao-engine/src/registry.ts');
+const currentPath = path.join(projectRoot, 'packages/visao-engine/src/current.ts');
+const currentConstantsPath = path.join(
+	projectRoot,
+	'packages/visao-engine/src/current-constants.ts'
+);
 
 function parseRegisteredVersions(registrySource) {
 	const importMatches = [
@@ -18,7 +21,7 @@ function parseRegisteredVersions(registrySource) {
 		/const\s+registeredEngines\s*=\s*\[([^[\]]*)\]\s+as\s+const;/
 	);
 	if (!registeredMatch) {
-		throw new Error('Could not find `registeredEngines` in src/lib/engine/registry.ts');
+		throw new Error('Could not find `registeredEngines` in packages/visao-engine/src/registry.ts');
 	}
 
 	return registeredMatch[1]
@@ -39,7 +42,9 @@ function parseRegisteredVersions(registrySource) {
 function parseCurrentVersion(currentSource) {
 	const match = currentSource.match(/CURRENT_ENGINE_VERSION\s*=\s*'([^']+)'/);
 	if (!match) {
-		throw new Error('Could not find `CURRENT_ENGINE_VERSION` in src/lib/engine/current.ts');
+		throw new Error(
+			'Could not find `CURRENT_ENGINE_VERSION` in packages/visao-engine/src/current.ts'
+		);
 	}
 
 	return match[1];

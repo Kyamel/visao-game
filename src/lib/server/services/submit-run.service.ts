@@ -1,5 +1,6 @@
 import { error } from '@sveltejs/kit';
 import { resolveEngineDefinition } from 'visao-engine/registry';
+import { fairplayBackedEngine } from '$lib/server/engine/fairplay-backed-engine';
 import type { Db } from '$lib/server/db/client';
 import { hashIp, hashToken } from '../antiabuse/fingerprint';
 import { validateChunkSubmit } from '../antiabuse/run-chunk-validator';
@@ -116,8 +117,8 @@ export async function submitRunService(
 		};
 	}
 
-	const engine = resolveEngineDefinition(run.engine_version);
-	if (!engine) {
+	const resolvedEngine = resolveEngineDefinition(run.engine_version);
+	if (!resolvedEngine) {
 		await RunRepository.markRejected(db, runId, RunRejectionReason.UnsupportedEngineVersion);
 		return {
 			success: false,
@@ -125,6 +126,8 @@ export async function submitRunService(
 			reason: RunRejectionReason.UnsupportedEngineVersion
 		};
 	}
+	// The authoritative simulation runs through the fairplay executable.
+	const engine = fairplayBackedEngine(resolvedEngine);
 
 	const ctx = {
 		runId,

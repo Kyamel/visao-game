@@ -36,7 +36,6 @@
 		"@eslint/compat": "^2.0.2",
 		"@eslint/js": "10.0.1",
 		"@inlang/paraglide-js": "^2.10.0",
-		"@libsql/client": "^0.17.0",
 		"@playwright/test": "^1.58.2",
 		"@sveltejs/adapter-cloudflare": "^7.2.8",
 		"@sveltejs/adapter-static": "3.0.10",
@@ -75,7 +74,9 @@
 		"visao-engine": "*",
 		"zod": "^4.3.6"
 	},
-	"workspaces": ["packages/*"],
+	"workspaces": [
+		"packages/*"
+	],
 	"overrides": {
 		"esbuild": "^0.25.0"
 	}

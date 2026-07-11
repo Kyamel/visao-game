@@ -95,4 +95,76 @@ describe('visao fairplay adapter', () => {
 			killStats: directSecondChunk.killStats
 		});
 	});
+
+	it('produces a resumable checkpoint from simulate(), not a dead one', () => {
+		// The bug: simulate() used to return `state: null`, so a run started with
+		// it could never be resumed. It now delegates to the chunk path.
+		const engine = getCurrentEngineDefinition();
+		const fairplay = createVisaoFairplayExecutable(engine);
+		if (!fairplay.simulateChunk) throw new Error('current engine must support chunks');
+
+		const context: FairplayRunContext<typeof engine.defaultConfig> = {
+			runId: 'run-resumable',
+			gameId: VISAO_GAME_ID,
+			buildId: engine.engineVersion,
+			seed: '0000000c',
+			config: engine.defaultConfig
+		};
+
+		// Simulate the first half, then resume from its checkpoint...
+		const firstHalf = fairplay.simulate({
+			context,
+			inputs: inputFramesToFairplayCommands([{ tick: 0, buttons: 0 }]),
+			finalTick: 300
+		});
+		expect(firstHalf.checkpoint.state).not.toBeNull();
+
+		const resumed = fairplay.simulateChunk({
+			context,
+			checkpoint: firstHalf.checkpoint,
+			inputs: [],
+			toTick: 599
+		});
+
+		// ...and it must land exactly where a single run to tick 599 does.
+		const monolithic = fairplay.simulate({
+			context,
+			inputs: inputFramesToFairplayCommands([{ tick: 0, buttons: 0 }]),
+			finalTick: 599
+		});
+
+		expect(resumed.result.score).toBe(monolithic.result.score);
+		expect(resumed.result.hash).toBe(monolithic.result.hash);
+		expect(resumed.result.reason).toBe(monolithic.result.reason);
+	});
+
+	it('keeps simulate() identical to the direct engine call', () => {
+		// Delegating to the chunk path must not change the whole-run result: a run
+		// still running at finalTick is reported Finished, just like engine.simulate.
+		const engine = getCurrentEngineDefinition();
+		const fairplay = createVisaoFairplayExecutable(engine);
+		const context: FairplayRunContext<typeof engine.defaultConfig> = {
+			runId: 'run-parity',
+			gameId: VISAO_GAME_ID,
+			buildId: engine.engineVersion,
+			seed: '8a91d4c2',
+			config: engine.defaultConfig
+		};
+		const engineContext = {
+			runId: context.runId,
+			seed: context.seed,
+			engineVersion: engine.engineVersion,
+			config: context.config
+		};
+
+		for (const finalTick of [30, 300, 599]) {
+			const adapted = fairplay.simulate({
+				context,
+				inputs: inputFramesToFairplayCommands([{ tick: 0, buttons: 0 }]),
+				finalTick
+			});
+			const direct = engine.simulate(engineContext, [{ tick: 0, buttons: 0 }], finalTick);
+			expect(adapted.result).toEqual(direct);
+		}
+	});
 });

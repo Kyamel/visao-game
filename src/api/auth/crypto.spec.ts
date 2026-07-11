@@ -1,26 +1,25 @@
 import { describe, expect, it } from 'vitest';
-import {
-	hashPassword as legacyHashPassword,
-	verifyPassword as legacyVerifyPassword
-} from '$lib/server/auth/password';
 import { generateOpaqueToken, hashPassword, sha256Base64Url, verifyPassword } from './crypto';
 
 const PASSWORD = 'correct horse battery staple';
 
+/**
+ * Golden values produced by the pre-migration auth code (the opaque-session
+ * `password.ts` / `session.ts`, since deleted). Accounts and in-flight links
+ * created before the migration carry hashes of exactly this shape, so the new
+ * crypto must keep reading them. Pinning literals — rather than importing the
+ * old code — makes the guarantee permanent and lets the legacy modules go.
+ */
+const LEGACY_PASSWORD_HASH =
+	'pbkdf2_sha256$100000$irDblJwJtX6B57vFZRTTQQ$NKRb01TWwoaqutVJKeGVWCEjnLZa6tPfNQ99ICLFnTU';
+const LEGACY_OPAQUE_TOKEN = 'a-known-opaque-token-value-123456';
+const LEGACY_OPAQUE_TOKEN_HASH = 'uz17el0hSvtxRlkIp-JazGlsja6USYfvIdFlDqyfzcA';
+
 describe('auth crypto', () => {
-	it('reads password hashes written by the implementation it replaces', async () => {
-		// If this ever fails, every existing account is locked out.
-		const legacyHash = await legacyHashPassword(PASSWORD);
-
-		expect(await verifyPassword(PASSWORD, legacyHash)).toBe(true);
-		expect(await verifyPassword('wrong password!!', legacyHash)).toBe(false);
-	});
-
-	it('writes password hashes the old implementation still accepts', async () => {
-		const hash = await hashPassword(PASSWORD);
-
-		expect(await legacyVerifyPassword(PASSWORD, hash)).toBe(true);
-		expect(await legacyVerifyPassword('wrong password!!', hash)).toBe(false);
+	it('still verifies a password hashed by the code it replaced', async () => {
+		// If this ever fails, every account created before the migration is locked out.
+		expect(await verifyPassword(PASSWORD, LEGACY_PASSWORD_HASH)).toBe(true);
+		expect(await verifyPassword('wrong password!!', LEGACY_PASSWORD_HASH)).toBe(false);
 	});
 
 	it('salts, so the same password never hashes twice the same way', async () => {
@@ -37,12 +36,10 @@ describe('auth crypto', () => {
 		expect(await verifyPassword(PASSWORD, 'pbkdf2_sha256$0$a$b')).toBe(false);
 	});
 
-	it('hashes opaque tokens the same way the existing session code does', async () => {
-		// Verification and password-reset tokens already in flight must keep working.
-		const { hashOpaqueToken } = await import('$lib/server/auth/session');
-		const token = generateOpaqueToken();
-
-		expect(await sha256Base64Url(token)).toBe(await hashOpaqueToken(token));
+	it('hashes opaque tokens the same way the old session code did', async () => {
+		// Verification and password-reset links issued before the migration hash to
+		// exactly this, and must keep resolving.
+		expect(await sha256Base64Url(LEGACY_OPAQUE_TOKEN)).toBe(LEGACY_OPAQUE_TOKEN_HASH);
 	});
 
 	it('generates url-safe tokens with no padding', async () => {
