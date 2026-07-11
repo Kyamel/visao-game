@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { bgGalaxyUrl } from '$lib/assets/images';
+	import { bgGalaxyUrl } from '$assets/images';
 	import Button from '../ui/Button.svelte';
 	import Container from './Container.svelte';
 

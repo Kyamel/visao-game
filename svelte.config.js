@@ -15,6 +15,7 @@ const config = {
 		// import guard. Value imports still pull in `$lib/server` and fail there.
 		alias: {
 			$api: 'src/api',
+			$assets: 'src/assets',
 			// Workspace packages resolved to source: the alias makes Vite treat them
 			// as first-party TS, sidestepping the node_modules-transform dance. The
 			// package.json still gives the boundary and the `file:` consumption story.

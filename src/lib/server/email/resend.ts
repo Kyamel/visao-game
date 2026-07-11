@@ -1,5 +1,5 @@
 import { dev } from '$app/environment';
-import { logoTextUrl } from '$lib/assets/visao';
+import { logoTextUrl } from '$assets/visao';
 
 function ctaButton(href: string, label: string): string {
 	return `

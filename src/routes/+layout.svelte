@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { page } from '$app/state';
-	import { faviconUrl } from '$lib/assets/visao';
+	import { faviconUrl } from '$assets/visao';
 	import { locales, localizeHref } from '$lib/paraglide/runtime';
 	import '$lib/styles.css';
 	import Header from '$lib/components/layout/Header.svelte';

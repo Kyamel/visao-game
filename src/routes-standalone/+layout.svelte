@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { faviconUrl } from '$lib/assets/visao';
+	import { faviconUrl } from '$assets/visao';
 	import '$lib/tokens.css';
 	import '$lib/styles.css';
 	let { children } = $props();

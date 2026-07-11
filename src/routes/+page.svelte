@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { disputeUrl, jogueUrl, pontueUrl } from '$lib/assets/images';
+	import { disputeUrl, jogueUrl, pontueUrl } from '$assets/images';
 	import Container from '$lib/components/layout/Container.svelte';
 	import HeroPanel from '$lib/components/layout/HeroPanel.svelte';
 	import SectionHeading from '$lib/components/layout/SectionHeading.svelte';

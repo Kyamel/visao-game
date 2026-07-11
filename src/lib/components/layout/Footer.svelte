@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
-	import { footerLogoUrl } from '$lib/assets/visao';
+	import { footerLogoUrl } from '$assets/visao';
 	import Container from './Container.svelte';
 
 	const appVersion: string = __APP_VERSION__;
