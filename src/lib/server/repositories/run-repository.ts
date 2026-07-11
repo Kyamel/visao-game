@@ -2,7 +2,7 @@ import type { Db } from '$lib/server/db/client';
 import { runs, runInputChunks, runValidationCheckpoints } from '$lib/server/db/schema';
 import type { InferSelectModel } from 'drizzle-orm';
 import { and, asc, desc, eq, gt, gte, inArray, isNotNull, isNull, lt, or, sql } from 'drizzle-orm';
-import type { InputFrame } from '$lib/engine/types';
+import type { InputFrame } from 'visao-engine/types';
 import { RunRejectionReason } from '$lib/types';
 
 export type Run = InferSelectModel<typeof runs>;

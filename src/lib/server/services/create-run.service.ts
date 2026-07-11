@@ -1,11 +1,11 @@
 import { error } from '@sveltejs/kit';
 import type { Db } from '$lib/server/db/client';
-import { getActiveEngineDefinition } from '$lib/engine/loader';
+import { getActiveEngineDefinition } from 'visao-engine/loader';
 import { RunRepository } from '../repositories/run-repository';
 import { hashIp, hashToken, generateSeed } from '../antiabuse/fingerprint';
 import type { CreateRunInput } from '../antiabuse/create-run.schema';
 import type { CreateRunResponse } from '../dto/run.dto';
-import type { EngineConfig } from '$lib/engine/types';
+import type { EngineConfig } from 'visao-engine/types';
 import type { CurrentPlayer } from '../auth/current-player';
 
 const MAX_STARTS_PER_MINUTE = 20;

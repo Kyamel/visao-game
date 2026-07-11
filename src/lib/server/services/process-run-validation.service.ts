@@ -1,11 +1,11 @@
 import type { Db } from '$lib/server/db/client';
-import { resolveEngineDefinition } from '$lib/engine/registry';
+import { resolveEngineDefinition } from 'visao-engine/registry';
 import {
 	EndReason,
 	type EngineConfig,
 	type RunEndReason,
 	type SimulationResult
-} from '$lib/engine/types';
+} from 'visao-engine/types';
 import { checkScoreSanity } from '../antiabuse/score-rules';
 import { compareClaimToSimulation, validateRun } from '../antiabuse/run-validator';
 import { RunRejectionReason } from '$lib/types';

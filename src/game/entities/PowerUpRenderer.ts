@@ -1,7 +1,7 @@
 import type Phaser from 'phaser';
-import type { EngineFrame } from '$lib/engine/types';
+import type { EngineFrame } from 'visao-engine/types';
 import { syncPool, type SpritePool } from '../rendering/syncPool';
-import { PowerUpKind } from '$lib/engine/types';
+import { PowerUpKind } from 'visao-engine/types';
 
 type PowerUpFrame = EngineFrame['powerUps'][number];
 

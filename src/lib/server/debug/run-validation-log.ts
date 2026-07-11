@@ -1,5 +1,5 @@
 import { dev } from '$app/environment';
-import type { InputFrame, SimulationResult } from '$lib/engine/types';
+import type { InputFrame, SimulationResult } from 'visao-engine/types';
 import type { ClientRunClaim } from '$lib/server/antiabuse/run-validator';
 
 type ValidationLogEvent = 'run_submit_received' | 'run_submit_rejected' | 'run_submit_validated';

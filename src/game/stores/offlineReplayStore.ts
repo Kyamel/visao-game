@@ -1,4 +1,4 @@
-import type { EngineConfig, InputFrame, RunEndReason } from '$lib/engine/types';
+import type { EngineConfig, InputFrame, RunEndReason } from 'visao-engine/types';
 import type { ReplayData } from '../types';
 
 export type OfflineReplayEntry = {

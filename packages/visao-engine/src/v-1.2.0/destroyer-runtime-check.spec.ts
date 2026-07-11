@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { EnemyKind, EngineEventKind } from '$lib/engine/types';
+import { EnemyKind, EngineEventKind } from '../types';
 import {
 	DESTROYER_GHOST_KILLS_REQUIRED,
 	DESTROYER_HP,
@@ -11,7 +11,7 @@ import { step } from './step';
 import { createInitialWorld } from './world';
 
 describe('destroyer runtime check', () => {
-	it('uses the v1.2.1 exported constants throughout the summon flow', () => {
+	it('uses the v1.2.0 exported constants throughout the summon flow', () => {
 		const world = createInitialWorld('8a91d4c2');
 		world.ghostKillCount = DESTROYER_GHOST_KILLS_REQUIRED - 1;
 
@@ -61,14 +61,11 @@ describe('destroyer runtime check', () => {
 		}
 
 		const destroyer = world.enemies.find((enemy) => enemy.kind === EnemyKind.Destroyer);
-		const destroyerFrame = spawned
-			? step(world, 0).enemies.find((enemy) => enemy.kind === EnemyKind.Destroyer)
-			: undefined;
 		expect(spawned).toBe(true);
 		expect(destroyer).toBeTruthy();
-		expect(DESTROYER_R).toBe(120);
+		expect(DESTROYER_R).toBe(220);
 		expect(destroyer?.hp).toBe(DESTROYER_HP);
 		expect(destroyer?.maxHp).toBe(DESTROYER_HP);
-		expect(destroyerFrame?.hitRadius).toBe(DESTROYER_R);
+		expect(destroyer?.y).toBe(DESTROYER_SPAWN_Y);
 	});
 });

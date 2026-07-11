@@ -1,8 +1,8 @@
 import { error } from '@sveltejs/kit';
 import { defineEndpoint } from '$api/endpoint';
 import { replayResponseSchema, runIdParamSchema } from '$api/contracts/run';
-import { EndReason, type EngineConfig } from '$lib/engine/types';
-import { resolveEngineDefinition } from '$lib/engine/registry';
+import { EndReason, type EngineConfig } from 'visao-engine/types';
+import { resolveEngineDefinition } from 'visao-engine/registry';
 import { RunRepository } from '$lib/server/repositories/run-repository';
 
 export const runReplay = defineEndpoint({

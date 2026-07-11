@@ -1,5 +1,5 @@
 import { error } from '@sveltejs/kit';
-import { resolveEngineDefinition } from '$lib/engine/registry';
+import { resolveEngineDefinition } from 'visao-engine/registry';
 import type { Db } from '$lib/server/db/client';
 import { hashIp, hashToken } from '../antiabuse/fingerprint';
 import { validateChunkSubmit } from '../antiabuse/run-chunk-validator';

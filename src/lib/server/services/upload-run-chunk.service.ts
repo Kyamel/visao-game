@@ -1,6 +1,6 @@
 import { error } from '@sveltejs/kit';
-import { EndReason } from '$lib/engine/types';
-import { resolveEngineDefinition } from '$lib/engine/registry';
+import { EndReason } from 'visao-engine/types';
+import { resolveEngineDefinition } from 'visao-engine/registry';
 import type { Db } from '$lib/server/db/client';
 import { hashToken } from '../antiabuse/fingerprint';
 import type { SubmitRunChunkInput } from '../antiabuse/submit-run-chunk.schema';

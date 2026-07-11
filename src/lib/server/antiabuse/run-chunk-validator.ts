@@ -9,9 +9,9 @@
  * (no_inputs, missing_prevalidated_inputs, chunk_resume_not_supported).
  */
 
-import { EndReason } from '$lib/engine/types';
-import type { InputFrame, KillStats, RunContext, SimulationReason } from '$lib/engine/types';
-import type { EngineDefinition } from '$lib/engine/registry';
+import { EndReason } from 'visao-engine/types';
+import type { InputFrame, KillStats, RunContext, SimulationReason } from 'visao-engine/types';
+import type { EngineDefinition } from 'visao-engine/registry';
 import type { RunValidationCheckpoint } from '../repositories/run-repository';
 import { RunRejectionReason } from '$lib/types';
 

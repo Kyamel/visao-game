@@ -36,7 +36,9 @@ export default defineProject({
 			// the Workers pool there is no SvelteKit, so `dev`/`building` are stubbed.
 			'$app/environment': path.join(root, 'src/lib/server/testing/app-environment.ts'),
 			$api: path.join(root, 'src/api'),
-			$lib: path.join(root, 'src/lib')
+			$lib: path.join(root, 'src/lib'),
+			'fairplay-core': path.join(root, 'packages/fairplay-core/src'),
+			'visao-engine': path.join(root, 'packages/visao-engine/src')
 		}
 	},
 	define: {

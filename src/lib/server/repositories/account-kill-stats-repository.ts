@@ -1,8 +1,8 @@
 import type { Db } from '$lib/server/db/client';
 import { accountKillStats } from '$lib/server/db/schema';
 import { eq, sql } from 'drizzle-orm';
-import type { KillStats } from '$lib/engine/types';
-import { EnemyKind } from '$lib/engine/types';
+import type { KillStats } from 'visao-engine/types';
+import { EnemyKind } from 'visao-engine/types';
 
 export const AccountKillStatsRepository = {
 	/**

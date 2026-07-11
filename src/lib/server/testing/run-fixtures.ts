@@ -1,7 +1,7 @@
 import { env } from 'cloudflare:test';
-import { MAX_TICKS } from '$lib/engine/constants';
-import { getCurrentEngineDefinition } from '$lib/engine/registry';
-import type { InputFrame, RunContext, SimulationResult } from '$lib/engine/types';
+import { MAX_TICKS } from 'visao-engine/constants';
+import { getCurrentEngineDefinition } from 'visao-engine/registry';
+import type { InputFrame, RunContext, SimulationResult } from 'visao-engine/types';
 import { hashIp, hashToken } from '$lib/server/antiabuse/fingerprint';
 import { createDb, type Db } from '$lib/server/db/client';
 import { RunRepository } from '$lib/server/repositories/run-repository';

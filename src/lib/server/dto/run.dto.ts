@@ -1,4 +1,4 @@
-import type { EngineConfig } from '$lib/engine/types';
+import type { EngineConfig } from 'visao-engine/types';
 
 export type CreateRunResponse = {
 	runId: string;

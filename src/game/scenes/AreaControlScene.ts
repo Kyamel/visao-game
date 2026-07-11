@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { InputBits } from '$lib/engine/types';
+import { InputBits } from 'visao-engine/types';
 import { GAME_WIDTH, GAME_HEIGHT } from '../config';
 import { uiPx } from '../ui';
 

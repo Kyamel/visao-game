@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { EnemyKind } from '$lib/engine/types';
+import { EnemyKind } from '../types';
 import { createInitialWorld } from './world';
 import { step } from './step';
 

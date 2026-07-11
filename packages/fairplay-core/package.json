@@ -1,0 +1,16 @@
+{
+	"name": "fairplay-core",
+	"version": "0.1.0",
+	"description": "Generic deterministic-simulation SDK for games validated by the Fairplay SaaS. Rng is injected into step, kept separate from game state, so any tick-fixed game can implement it.",
+	"private": true,
+	"type": "module",
+	"exports": {
+		".": "./src/index.ts",
+		"./rng": "./src/rng.ts",
+		"./runner": "./src/runner.ts",
+		"./types": "./src/types.ts"
+	},
+	"files": [
+		"src"
+	]
+}

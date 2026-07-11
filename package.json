@@ -70,9 +70,12 @@
 		"wrangler": "^4.76.0"
 	},
 	"dependencies": {
+		"fairplay-core": "*",
 		"phaser": "^3.90.0",
+		"visao-engine": "*",
 		"zod": "^4.3.6"
 	},
+	"workspaces": ["packages/*"],
 	"overrides": {
 		"esbuild": "^0.25.0"
 	}

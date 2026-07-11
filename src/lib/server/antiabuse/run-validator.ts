@@ -6,9 +6,9 @@
  * of truth for the official score and end_reason.
  */
 
-import { resolveEngineDefinition } from '$lib/engine/registry';
-import { EndReason } from '$lib/engine/types';
-import type { RunContext, InputFrame, SimulationResult, RunEndReason } from '$lib/engine/types';
+import { resolveEngineDefinition } from 'visao-engine/registry';
+import { EndReason } from 'visao-engine/types';
+import type { RunContext, InputFrame, SimulationResult, RunEndReason } from 'visao-engine/types';
 import { RunRejectionReason } from '$lib/types';
 
 export type ValidationOutcome =

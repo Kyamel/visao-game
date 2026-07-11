@@ -1,11 +1,11 @@
-import type { EngineDefinition } from '$lib/engine/definition';
+import type { EngineDefinition } from './definition';
 import type {
 	ChunkSimulationResult,
 	EngineConfig,
 	InputFrame,
 	RunContext,
 	SimulationResult
-} from '$lib/engine/types';
+} from './types';
 import type {
 	FairplayCommandFrame,
 	FairplayExecutableDefinition,
@@ -13,7 +13,7 @@ import type {
 	FairplaySimulationCheckpoint,
 	FairplaySimulationResult,
 	FairplayValidationDecision
-} from '$lib/fairplay/types';
+} from 'fairplay-core/types';
 
 export const VISAO_GAME_ID = 'visao-game';
 

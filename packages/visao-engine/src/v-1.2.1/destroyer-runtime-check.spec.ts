@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { EnemyKind, EngineEventKind } from '$lib/engine/types';
+import { EnemyKind, EngineEventKind } from '../types';
 import {
 	DESTROYER_GHOST_KILLS_REQUIRED,
 	DESTROYER_HP,
@@ -11,7 +11,7 @@ import { step } from './step';
 import { createInitialWorld } from './world';
 
 describe('destroyer runtime check', () => {
-	it('uses the v1.2.2 exported constants throughout the summon flow', () => {
+	it('uses the v1.2.1 exported constants throughout the summon flow', () => {
 		const world = createInitialWorld('8a91d4c2');
 		world.ghostKillCount = DESTROYER_GHOST_KILLS_REQUIRED - 1;
 

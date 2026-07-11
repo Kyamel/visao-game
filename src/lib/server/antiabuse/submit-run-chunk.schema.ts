@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { MAX_TICKS } from '$lib/engine/constants';
+import { MAX_TICKS } from 'visao-engine/constants';
 
 const inputFrameSchema = z.object({
 	tick: z.number().int().min(0),

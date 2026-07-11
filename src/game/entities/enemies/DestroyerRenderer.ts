@@ -1,5 +1,5 @@
-import type { EngineFrame } from '$lib/engine/types';
-import { EnemyKind } from '$lib/engine/types';
+import type { EngineFrame } from 'visao-engine/types';
+import { EnemyKind } from 'visao-engine/types';
 import { BaseEnemyRenderer } from './BaseEnemyRenderer';
 import { TextureKey } from '../../enums';
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { getCurrentEngineDefinition } from '$lib/engine/registry';
-import type { FairplayRunContext } from '$lib/fairplay/types';
+import { getCurrentEngineDefinition } from './registry';
+import type { FairplayRunContext } from 'fairplay-core/types';
 import {
 	VISAO_GAME_ID,
 	createVisaoFairplayExecutable,

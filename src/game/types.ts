@@ -1,4 +1,4 @@
-import type { EngineConfig, InputFrame, RunEndReason } from '../lib/engine/v-1.0.0/types';
+import type { EngineConfig, InputFrame, RunEndReason } from 'visao-engine/types';
 
 export type RunValidationStatus = 'receiving' | 'queued' | 'processing' | 'validated';
 

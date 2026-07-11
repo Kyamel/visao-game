@@ -14,7 +14,12 @@ const config = {
 		// `type ApiRoutes` for the RPC client without tripping the server-only
 		// import guard. Value imports still pull in `$lib/server` and fail there.
 		alias: {
-			$api: 'src/api'
+			$api: 'src/api',
+			// Workspace packages resolved to source: the alias makes Vite treat them
+			// as first-party TS, sidestepping the node_modules-transform dance. The
+			// package.json still gives the boundary and the `file:` consumption story.
+			'fairplay-core': 'packages/fairplay-core/src',
+			'visao-engine': 'packages/visao-engine/src'
 		},
 		adapter: isStandalone
 			? adapterStatic({

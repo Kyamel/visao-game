@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { COURSES } from '$lib/constants';
-import { MAX_TICKS } from '$lib/engine/constants';
-import { EndReason } from '$lib/engine/types';
+import { MAX_TICKS } from 'visao-engine/constants';
+import { EndReason } from 'visao-engine/types';
 
 const inputFrameSchema = z.object({
 	tick: z.number().int().min(0),

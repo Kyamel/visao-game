@@ -2,7 +2,7 @@ import type { ReplayData } from '../types';
 import { createPhaserGame } from './createPhaserGame';
 import { ensureGameFontsLoaded } from './loadGameFonts';
 import type { ReplayHandle, ReplayHostOptions } from './types';
-import { TICK_RATE } from '$lib/engine/constants';
+import { TICK_RATE } from 'visao-engine/constants';
 import type { ReplayScene } from '../scenes/ReplayScene';
 import { assetManifest } from '../assetManifest';
 

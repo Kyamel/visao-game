@@ -1,8 +1,8 @@
 import Phaser from 'phaser';
 import { STARFIELD_SPEED, GAME_HEIGHT, GAME_WIDTH } from '../config';
-import { EnemyKind } from '$lib/engine/types';
-import type { EngineFrame } from '$lib/engine/types';
-import { KAMIKAZE_WARNING_MARGIN } from '$lib/engine/constants';
+import { EnemyKind } from 'visao-engine/types';
+import type { EngineFrame } from 'visao-engine/types';
+import { KAMIKAZE_WARNING_MARGIN } from 'visao-engine/constants';
 import { TextureKey } from '../enums';
 import { BulletRenderer } from '../entities/BulletRenderer';
 import { PowerUpRenderer } from '../entities/PowerUpRenderer';

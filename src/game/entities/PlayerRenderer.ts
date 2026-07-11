@@ -1,6 +1,6 @@
 import type Phaser from 'phaser';
-import type { EngineFrame } from '$lib/engine/types';
-import { PLAYER_START_X, PLAYER_START_Y } from '$lib/engine/constants';
+import type { EngineFrame } from 'visao-engine/types';
+import { PLAYER_START_X, PLAYER_START_Y } from 'visao-engine/constants';
 
 type PlayerFrame = EngineFrame['player'];
 

@@ -1,5 +1,5 @@
 import type { PageServerLoad } from './$types';
-import { resolveEngineDefinition } from '$lib/engine/registry';
+import { resolveEngineDefinition } from 'visao-engine/registry';
 import { createDb } from '$lib/server/db/client';
 import { RunRepository } from '$lib/server/repositories/run-repository';
 

@@ -6,15 +6,15 @@
 
 import Phaser from 'phaser';
 import { GAME_WIDTH, GAME_HEIGHT } from '../config';
-import { resolveEngineDefinition } from '$lib/engine/registry';
-import { TICK_RATE, KAMIKAZE_AIM_TICKS, KAMIKAZE_LOCK_TICKS } from '$lib/engine/constants';
+import { resolveEngineDefinition } from 'visao-engine/registry';
+import { TICK_RATE, KAMIKAZE_AIM_TICKS, KAMIKAZE_LOCK_TICKS } from 'visao-engine/constants';
 import { AudioKey } from '../enums';
-import { EnemyKind, EngineEventKind } from '$lib/engine/types';
-import type { EngineFrame, EngineEvent } from '$lib/engine/types';
+import { EnemyKind, EngineEventKind } from 'visao-engine/types';
+import type { EngineFrame, EngineEvent } from 'visao-engine/types';
 import type { ReplayData } from '../types';
 import { uiFont, uiPx } from '../ui';
-import type { EngineDefinition } from '$lib/engine/registry';
-import type { ReplaySession } from '$lib/engine/registry';
+import type { EngineDefinition } from 'visao-engine/registry';
+import type { ReplaySession } from 'visao-engine/registry';
 import type { HudScene } from './HudScene';
 import type { PauseScene } from './PauseScene';
 import type { WorldScene } from './WorldScene';

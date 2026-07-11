@@ -14,7 +14,7 @@
 		type OfflineReplayMeta
 	} from './stores/offlineReplayStore';
 	import type { GameOverData } from './types';
-	import { EndReason } from '$lib/engine/types';
+	import { EndReason } from 'visao-engine/types';
 	import { formatScore } from '$lib/client/format';
 
 	let {
