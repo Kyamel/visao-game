@@ -1,8 +1,7 @@
 <script lang="ts">
+	import { Container, SectionHeading } from '$lib/components';
 	import { disputeUrl, jogueUrl, pontueUrl } from '$assets/images';
-	import Container from '$lib/components/layout/Container.svelte';
-	import HeroPanel from '$lib/components/layout/HeroPanel.svelte';
-	import SectionHeading from '$lib/components/layout/SectionHeading.svelte';
+	import HeroPanel from '$lib/views/shell/HeroPanel.svelte';
 
 	const campaignSteps = [
 		{

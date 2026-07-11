@@ -1,10 +1,7 @@
 <script lang="ts">
+	import { Button, PageSection, Panel, SectionHeading } from '$lib/components';
 	import { apiFetch } from '$lib/client/api';
 	import { onMount } from 'svelte';
-	import Button from '$lib/components/ui/Button.svelte';
-	import PageSection from '$lib/components/layout/PageSection.svelte';
-	import Panel from '$lib/components/ui/Panel.svelte';
-	import SectionHeading from '$lib/components/layout/SectionHeading.svelte';
 	import { fetchAuthSession } from '$lib/client/auth';
 
 	type Session = {

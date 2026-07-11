@@ -1,7 +1,6 @@
 <script lang="ts">
+	import { Pagination, ShareButton } from '$lib/components';
 	import { resolve } from '$app/paths';
-	import Pagination from '../ui/Pagination.svelte';
-	import ShareButton from '../ui/ShareButton.svelte';
 	import type { PaginatedRuns } from '$lib/types';
 	import { formatScore } from '$lib/client/format';
 

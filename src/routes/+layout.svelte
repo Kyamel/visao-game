@@ -3,8 +3,8 @@
 	import { faviconUrl } from '$assets/visao';
 	import { locales, localizeHref } from '$lib/paraglide/runtime';
 	import '$lib/styles.css';
-	import Header from '$lib/components/layout/Header.svelte';
-	import Footer from '$lib/components/layout/Footer.svelte';
+	import Header from '$lib/views/shell/Header.svelte';
+	import Footer from '$lib/views/shell/Footer.svelte';
 	let { children } = $props();
 </script>
 

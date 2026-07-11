@@ -1,8 +1,8 @@
 <script lang="ts">
 	import { onMount, onDestroy, tick } from 'svelte';
-	import GameViewport from '$lib/components/game/GameViewport.svelte';
-	import ReplayTimeline from '$lib/components/game/ReplayTimeline.svelte';
-	import StandaloneGameOver from '$lib/components/game/StandaloneGameOver.svelte';
+	import GameViewport from '$lib/views/game/GameViewport.svelte';
+	import ReplayTimeline from '$lib/views/game/ReplayTimeline.svelte';
+	import StandaloneGameOver from '$lib/views/game/StandaloneGameOver.svelte';
 	import type { GameHandle, ReplayHandle } from './runtime/types';
 	import { updateLocalBestScore } from './stores/localBest';
 	import {

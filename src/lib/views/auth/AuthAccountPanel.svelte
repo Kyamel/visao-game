@@ -1,5 +1,5 @@
 <script lang="ts">
-	import Button from '$lib/components/ui/Button.svelte';
+	import { Button } from '$lib/components';
 	import { COURSE_LABELS } from '$lib/constants';
 	import type { AuthPlayer } from '$lib/types';
 

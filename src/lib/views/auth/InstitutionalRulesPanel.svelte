@@ -1,5 +1,5 @@
 <script lang="ts">
-	import Panel from '$lib/components/ui/Panel.svelte';
+	import { Panel } from '$lib/components';
 </script>
 
 <Panel>

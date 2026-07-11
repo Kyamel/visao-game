@@ -1,12 +1,8 @@
 <script lang="ts">
+	import { Button, PageSection, Panel, SectionHeading, StatusChip } from '$lib/components';
 	import { onMount } from 'svelte';
 	import { COURSE_LABELS } from '$lib/constants';
 	import { resolve } from '$app/paths';
-	import Button from '$lib/components/ui/Button.svelte';
-	import PageSection from '$lib/components/layout/PageSection.svelte';
-	import Panel from '$lib/components/ui/Panel.svelte';
-	import SectionHeading from '$lib/components/layout/SectionHeading.svelte';
-	import StatusChip from '$lib/components/ui/StatusChip.svelte';
 	import { fetchAuthSession } from '$lib/client/auth';
 	import type { AuthPlayer, FollowerEntry } from '$lib/types';
 	import { formatScore, formatDate } from '$lib/client/format';

@@ -1,8 +1,6 @@
 <script lang="ts">
+	import { Pagination, Panel, ShareButton } from '$lib/components';
 	import { resolve } from '$app/paths';
-	import Panel from '../ui/Panel.svelte';
-	import Pagination from '../ui/Pagination.svelte';
-	import ShareButton from '../ui/ShareButton.svelte';
 	import type { TableRow } from '$lib/types';
 	import { formatScore } from '$lib/client/format';
 

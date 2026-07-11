@@ -1,10 +1,8 @@
 <script lang="ts">
+	import { PageSection, Panel, SectionHeading } from '$lib/components';
 	import { onMount } from 'svelte';
 	import { SvelteURLSearchParams } from 'svelte/reactivity';
-	import LeaderboardTable from '$lib/components/data/LeaderboardTable.svelte';
-	import PageSection from '$lib/components/layout/PageSection.svelte';
-	import Panel from '$lib/components/ui/Panel.svelte';
-	import SectionHeading from '$lib/components/layout/SectionHeading.svelte';
+	import LeaderboardTable from '$lib/views/data/LeaderboardTable.svelte';
 	import { COURSE_LABELS, COURSES } from '$lib/constants';
 	import type { LeaderboardMode, LeaderboardResponse, TableRow } from '$lib/types';
 

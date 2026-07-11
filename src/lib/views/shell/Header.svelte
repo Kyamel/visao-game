@@ -1,9 +1,9 @@
 <script lang="ts">
+	import { Container } from '$lib/components';
 	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { logoUrl } from '$assets/visao';
-	import Container from './Container.svelte';
 	import { logout } from '$lib/client/auth';
 	import { authState } from '$lib/client/auth-state.svelte';
 	import { loadAuthPlayer, persistPlayer } from '$lib/client/auth-page';

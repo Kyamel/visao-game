@@ -1,13 +1,10 @@
 <script lang="ts">
+	import { Button, PageSection, Panel, SectionHeading } from '$lib/components';
 	import { apiFetch } from '$lib/client/api';
 	import { onMount } from 'svelte';
 	import { page } from '$app/state';
-	import Button from '$lib/components/ui/Button.svelte';
-	import PageSection from '$lib/components/layout/PageSection.svelte';
-	import Panel from '$lib/components/ui/Panel.svelte';
-	import SectionHeading from '$lib/components/layout/SectionHeading.svelte';
-	import AuthAccountPanel from '$lib/components/auth/AuthAccountPanel.svelte';
-	import InstitutionalRulesPanel from '$lib/components/auth/InstitutionalRulesPanel.svelte';
+	import AuthAccountPanel from '$lib/views/auth/AuthAccountPanel.svelte';
+	import InstitutionalRulesPanel from '$lib/views/auth/InstitutionalRulesPanel.svelte';
 	import { logout } from '$lib/client/auth';
 	import { loadAuthPlayer, persistPlayer, readErrorMessage } from '$lib/client/auth-page';
 	import type { AuthPlayer } from '$lib/types';

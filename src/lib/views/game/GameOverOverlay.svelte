@@ -1,7 +1,7 @@
 <script lang="ts">
+	import { Button, ShareButton } from '$lib/components';
 	import { onDestroy, onMount } from 'svelte';
 	import { SvelteURLSearchParams } from 'svelte/reactivity';
-	import Button from '$lib/components/ui/Button.svelte';
 	import { COURSE_LABELS } from '$lib/constants';
 	import { fetchAuthSession } from '$lib/client/auth';
 	import { savePendingAuthRun } from '$lib/client/pending-auth-run';
@@ -9,7 +9,6 @@
 	import type { GameOverData, SubmitRunResponse } from '../../../game/types';
 	import type { AuthPlayer } from '$lib/types';
 	import { formatScore } from '$lib/client/format';
-	import ShareButton from '$lib/components/ui/ShareButton.svelte';
 	import { RunRejectionReason } from '$lib/types';
 	import ghostIconUrl from '../../../game/assets/sprites/animations/ghost/ghost_0.svg?url';
 
