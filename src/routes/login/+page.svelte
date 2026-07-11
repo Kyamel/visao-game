@@ -220,6 +220,4 @@
 		font-weight: var(--fw-black);
 		text-decoration: underline;
 	}
-
-
 </style>

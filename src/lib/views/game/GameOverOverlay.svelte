@@ -521,7 +521,7 @@
 		border-radius: 20px;
 		background: #0b1524;
 		color: #f4efe5;
-		border: 1px solid rgba(255, 255, 255, 0.08);
+		border: 1px solid var(--color-white-alpha-8);
 		box-shadow: 0 24px 80px rgba(0, 0, 0, 0.45);
 		max-height: min(100%, 720px);
 		overflow: auto;
@@ -586,7 +586,7 @@
 		gap: 6px;
 		padding: 12px;
 		border-radius: 14px;
-		background: rgba(255, 255, 255, 0.04);
+		background: var(--color-white-alpha-4);
 	}
 
 	.anonymous-copy {
@@ -617,7 +617,7 @@
 		min-height: 42px;
 		border-radius: 10px;
 		border: 1px solid rgba(255, 255, 255, 0.12);
-		background: rgba(255, 255, 255, 0.06);
+		background: var(--color-white-alpha-6);
 		color: inherit;
 		padding: 0 12px;
 	}
@@ -633,8 +633,8 @@
 		gap: 12px;
 		padding: 14px 16px;
 		border-radius: 16px;
-		background: rgba(255, 255, 255, 0.04);
-		border: 1px solid rgba(255, 255, 255, 0.08);
+		background: var(--color-white-alpha-4);
+		border: 1px solid var(--color-white-alpha-8);
 	}
 
 	.ghost-bonus-label {

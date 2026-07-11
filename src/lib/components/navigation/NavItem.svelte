@@ -14,7 +14,12 @@
 
 <!-- href arrives already resolved from the caller. -->
 <!-- eslint-disable-next-line svelte/no-navigation-without-resolve -->
-<a {href} class="nav-item" class:nav-item--active={active} aria-current={active ? 'page' : undefined}>
+<a
+	{href}
+	class="nav-item"
+	class:nav-item--active={active}
+	aria-current={active ? 'page' : undefined}
+>
 	{@render children()}
 </a>
 

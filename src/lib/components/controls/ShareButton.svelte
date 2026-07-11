@@ -245,7 +245,7 @@
 		min-height: 48px;
 		border-radius: 999px;
 		border: 1px solid rgba(255, 255, 255, 0.14);
-		background: rgba(255, 255, 255, 0.06);
+		background: var(--color-white-alpha-6);
 		color: inherit;
 		font-size: 0.9rem;
 		font-weight: 700;
@@ -254,7 +254,7 @@
 	}
 
 	.trigger:hover {
-		background: rgba(255, 255, 255, 0.1);
+		background: var(--color-white-alpha-10);
 	}
 
 	.trigger.icon-only {
@@ -283,7 +283,7 @@
 		z-index: 50;
 		min-width: 180px;
 		background: #111d2e;
-		border: 1px solid rgba(255, 255, 255, 0.1);
+		border: 1px solid var(--color-white-alpha-10);
 		border-radius: 12px;
 		padding: 6px;
 		box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
@@ -307,7 +307,7 @@
 	}
 
 	.item:hover {
-		background: rgba(255, 255, 255, 0.08);
+		background: var(--color-white-alpha-8);
 		color: #f4efe5;
 	}
 

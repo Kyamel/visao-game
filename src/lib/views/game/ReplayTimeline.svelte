@@ -201,14 +201,14 @@
 		padding: 5px;
 		border: none;
 		border-radius: 6px;
-		background: rgba(255, 255, 255, 0.1);
-		color: #ddecc8;
+		background: var(--color-white-alpha-10);
+		color: var(--color-text);
 		cursor: pointer;
 		transition: background 0.15s;
 	}
 
 	.skip-btn:hover {
-		background: rgba(255, 255, 255, 0.2);
+		background: var(--color-white-alpha-20);
 	}
 
 	.skip-btn svg {
@@ -229,7 +229,7 @@
 		left: 0;
 		top: 0;
 		height: 100%;
-		background: #8db34b;
+		background: var(--color-brand);
 		border-radius: 2px;
 		pointer-events: none;
 	}
@@ -240,7 +240,7 @@
 		height: 4px;
 		-webkit-appearance: none;
 		appearance: none;
-		background: rgba(255, 255, 255, 0.2);
+		background: var(--color-white-alpha-20);
 		border-radius: 2px;
 		outline: none;
 		cursor: pointer;
@@ -253,7 +253,7 @@
 		width: 14px;
 		height: 14px;
 		border-radius: 50%;
-		background: #8db34b;
+		background: var(--color-brand);
 		cursor: pointer;
 		box-shadow: 0 0 4px rgba(0, 0, 0, 0.5);
 		transition: transform 0.1s;
@@ -264,7 +264,7 @@
 		height: 14px;
 		border: none;
 		border-radius: 50%;
-		background: #8db34b;
+		background: var(--color-brand);
 		cursor: pointer;
 		box-shadow: 0 0 4px rgba(0, 0, 0, 0.5);
 	}
@@ -278,7 +278,7 @@
 		bottom: 12px;
 		transform: translateX(-50%);
 		background: rgba(0, 0, 0, 0.85);
-		color: #ddecc8;
+		color: var(--color-text);
 		font-size: 11px;
 		padding: 2px 6px;
 		border-radius: 4px;

@@ -70,7 +70,12 @@
 							<a href={resolve('/')} class="dropdown-item" role="menuitem" onclick={closeDropdown}>
 								Início
 							</a>
-							<a href={resolve('/play')} class="dropdown-item" role="menuitem" onclick={closeDropdown}>
+							<a
+								href={resolve('/play')}
+								class="dropdown-item"
+								role="menuitem"
+								onclick={closeDropdown}
+							>
 								Jogar
 							</a>
 							<a

@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { Button, PageSection, Panel, SectionHeading } from '$lib/components';
+	import { Button, Field, PageSection, Panel, SectionHeading } from '$lib/components';
 	import { onMount } from 'svelte';
 	import { resolve } from '$app/paths';
 	import AuthAccountPanel from '$lib/views/auth/AuthAccountPanel.svelte';
@@ -133,12 +133,15 @@
 						</p>
 					{/if}
 
-					<label>
-						<span>Nome único</span>
-						<input bind:value={registerUsername} type="text" placeholder="seu_nome" />
-					</label>
+					<Field
+						label="Nome único"
+						bind:value={registerUsername}
+						type="text"
+						autocomplete="username"
+						placeholder="seu_nome"
+					/>
 
-					<label>
+					<label class="select-field">
 						<span>Curso (opcional)</span>
 						<select bind:value={registerCourse}>
 							{#each COURSES as course (course)}
@@ -147,19 +150,21 @@
 						</select>
 					</label>
 
-					<label>
-						<span>Email</span>
-						<input bind:value={registerEmail} type="email" placeholder="voce@exemplo.com" />
-					</label>
+					<Field
+						label="Email"
+						bind:value={registerEmail}
+						type="email"
+						autocomplete="email"
+						placeholder="voce@exemplo.com"
+					/>
 
-					<label>
-						<span>Senha</span>
-						<input
-							bind:value={registerPassword}
-							type="password"
-							placeholder="Mínimo de 8 caracteres"
-						/>
-					</label>
+					<Field
+						label="Senha"
+						bind:value={registerPassword}
+						type="password"
+						autocomplete="new-password"
+						placeholder="Mínimo de 8 caracteres"
+					/>
 
 					<Button onclick={submitRegister}>Criar conta</Button>
 					<div class="inline-links">
@@ -230,7 +235,6 @@
 		gap: var(--space-xs);
 	}
 
-	input,
 	select {
 		width: 100%;
 		min-height: 48px;

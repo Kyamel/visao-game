@@ -55,7 +55,7 @@
 		background: linear-gradient(180deg, rgba(8, 15, 26, 0.98), rgba(6, 12, 22, 0.98));
 		box-shadow:
 			0 24px 48px rgba(0, 0, 0, 0.45),
-			inset 0 1px 0 rgba(255, 255, 255, 0.04);
+			inset 0 1px 0 var(--color-white-alpha-4);
 	}
 
 	.eyebrow {
@@ -71,7 +71,7 @@
 		font-size: clamp(2.75rem, 7vw, 4rem);
 		line-height: 0.95;
 		font-weight: 900;
-		color: #b8de6b;
+		color: var(--color-brand-dark);
 	}
 
 	.meta {
@@ -89,7 +89,7 @@
 		border-radius: 999px;
 		border: 1px solid var(--color-brand-alpha-30);
 		background: var(--color-brand-alpha-12);
-		color: #b8de6b;
+		color: var(--color-brand-dark);
 		font-size: 0.85rem;
 		font-weight: 700;
 	}

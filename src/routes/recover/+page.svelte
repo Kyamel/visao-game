@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { Button, PageSection, Panel, SectionHeading } from '$lib/components';
+	import { Button, Field, PageSection, Panel, SectionHeading } from '$lib/components';
 	import { page } from '$app/state';
 	import { persistPlayer, readErrorMessage } from '$lib/client/auth-page';
 
@@ -121,37 +121,34 @@
 				</p>
 
 				{#if isResetFlow}
-					<label>
-						<span>Nova senha</span>
-						<input
-							bind:value={resetPassword}
-							type="password"
-							placeholder="Mínimo de 8 caracteres"
-						/>
-					</label>
+					<Field
+						label="Nova senha"
+						bind:value={resetPassword}
+						type="password"
+						autocomplete="new-password"
+						placeholder="Mínimo de 8 caracteres"
+					/>
 
-					<label>
-						<span>Confirmar nova senha</span>
-						<input
-							bind:value={resetPasswordConfirm}
-							type="password"
-							placeholder="Repita a nova senha"
-						/>
-					</label>
+					<Field
+						label="Confirmar nova senha"
+						bind:value={resetPasswordConfirm}
+						type="password"
+						autocomplete="new-password"
+						placeholder="Repita a nova senha"
+					/>
 
 					<div class="actions">
 						<Button onclick={submitPasswordResetConfirm}>Salvar nova senha</Button>
 						<Button variant="secondary" href="/login">Voltar ao login</Button>
 					</div>
 				{:else}
-					<label>
-						<span>Email ou nome de jogador</span>
-						<input
-							bind:value={forgotLogin}
-							type="text"
-							placeholder="voce@exemplo.com ou seu_nome"
-						/>
-					</label>
+					<Field
+						label="Email ou nome de jogador"
+						bind:value={forgotLogin}
+						type="text"
+						autocomplete="username"
+						placeholder="voce@exemplo.com ou seu_nome"
+					/>
 
 					<div class="actions">
 						<Button onclick={submitPasswordResetRequest} disabled={cooldownSeconds > 0}>
@@ -205,21 +202,6 @@
 		gap: var(--space-sm);
 		flex-wrap: wrap;
 		align-items: start;
-	}
-
-	label {
-		display: grid;
-		gap: var(--space-xs);
-	}
-
-	input {
-		width: 100%;
-		min-height: 48px;
-		border: 1px solid var(--color-border);
-		border-radius: var(--radius);
-		padding: 0 14px;
-		background: var(--color-input-bg);
-		color: var(--color-text);
 	}
 
 	.rules {
