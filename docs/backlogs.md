@@ -12,7 +12,7 @@
 - Perfis de jogador, follow e followers
 - Auth com sessao, verificacao de email e reset de senha
 - Badge institucional por email principal verificado `@ufop.edu.br`
-- Build standalone para `/game`
+- Build only-game para `/game`
 
 ## Proximas evolucoes sugeridas
 

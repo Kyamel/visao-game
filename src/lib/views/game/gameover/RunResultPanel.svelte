@@ -3,7 +3,7 @@
 	import Trophy from '@lucide/svelte/icons/trophy';
 	import User from '@lucide/svelte/icons/user';
 	import { formatScore } from '$lib/client/format';
-	import type { SubmitRunResponse } from '../../../../game/types';
+	import type { SubmitRunResponse } from '@visao/game/types';
 
 	/** Presentational summary shown once a run has been submitted: either the
 	 * "still validating" queue state or the final rank badges + navigation. */

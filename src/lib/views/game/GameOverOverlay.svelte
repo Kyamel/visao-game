@@ -12,8 +12,8 @@
 	import { COURSE_LABELS } from '$lib/constants';
 	import { fetchAuthSession } from '$lib/client/auth';
 	import { savePendingAuthRun } from '$lib/client/pending-auth-run';
-	import { submitRun, SubmitRunHttpError } from '../../../game/api/runClient';
-	import type { GameOverData, SubmitRunResponse } from '../../../game/types';
+	import { submitRun, SubmitRunHttpError } from '@visao/game/api/runClient';
+	import type { GameOverData, SubmitRunResponse } from '@visao/game/types';
 	import type { AuthPlayer } from '$lib/types';
 	import { formatScore } from '$lib/client/format';
 	import { RunRejectionReason } from '$lib/types';

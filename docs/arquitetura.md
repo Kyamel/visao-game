@@ -19,7 +19,7 @@ Engine compartilhada em TypeScript
 Cloudflare Workers + D1
   -> runtime principal e persistencia
 
-Build standalone estatico
+Build only-game estatico
   -> /game offline, sem backend
 ```
 
@@ -68,20 +68,21 @@ Na pratica, novas runs tentam fechar de forma sincrona no `submit` final usando 
 
 ## Camadas do codigo
 
-### `src/lib/engine`
+### `packages/visao-engine`
 
 - runtime deterministico versionado
 - `EngineDefinition`, `registry.ts` e `current.ts`
 - sessoes de gameplay, replay e simulacao pura
 - multiplas versoes historicas convivendo no repo
 
-Hoje novas runs usam a versao ativa definida em `src/lib/engine/current.ts`. Runs antigas continuam resolvendo a implementacao exata pelo registro.
+Hoje novas runs usam a versao ativa definida em `packages/visao-engine/src/current.ts`. Runs antigas continuam resolvendo a implementacao exata pelo registro.
 
-### `src/game`
+### `packages/visao-game`
 
 - cenas do Phaser
 - HUD, pause, audio, sprites e overlays
 - leitura do `EngineFrame` produzido pela engine
+- exports de runtime e componentes Svelte consumidos pelo servidor
 
 Phaser nao calcula score nem colisao. Ele so renderiza o frame atual e dispara efeitos visuais/sonoros.
 
@@ -107,7 +108,7 @@ Phaser nao calcula score nem colisao. Ele so renderiza o frame atual e dispara e
 
 ## Runtime deterministico versionado
 
-O contrato central da engine fica em `src/lib/engine/definition.ts`.
+O contrato central da engine fica em `packages/visao-engine/src/definition.ts`.
 
 Cada versao registrada expoe:
 

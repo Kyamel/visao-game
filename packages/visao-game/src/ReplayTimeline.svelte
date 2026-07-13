@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { onMount, onDestroy } from 'svelte';
-	import type { ReplayHandle } from '../../../game/runtime/types';
+	import type { ReplayHandle } from './runtime/types';
 
 	let { handle }: { handle: ReplayHandle } = $props();
 

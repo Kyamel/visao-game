@@ -1,4 +1,4 @@
-// $lib/game/scenes/GameScene.ts
+// packages/visao-game/src/scenes/GameScene.ts
 //
 // Renderer puro da engine determinística.
 // TODA a lógica de jogo (colisões, spawns, score, power-ups, boss) está em step.ts.
@@ -14,7 +14,7 @@ import type { EngineFrame, EngineEvent, RunContext } from 'visao-engine/types';
 import { TICK_RATE, KAMIKAZE_AIM_TICKS, KAMIKAZE_LOCK_TICKS } from 'visao-engine/constants';
 import type { StartRunResponse, GameOverData, SubmitRunChunkPayload } from '../types';
 import { RunChunkHttpError, startRun, uploadRunChunk } from '../api/runClient';
-import { getRunChunkTargetTickLimit } from '$lib/run-chunks';
+import { getRunChunkTargetTickLimit } from '../runChunks';
 import { uiFont, uiPx } from '../ui';
 import { saveOfflineReplay } from '../stores/offlineReplayStore';
 import type { HudScene } from './HudScene';
@@ -188,6 +188,10 @@ export class GameScene extends Phaser.Scene {
 		}
 	};
 
+	private getApiBaseUrl() {
+		return this.registry.get('__apiBaseUrl') as string | undefined;
+	}
+
 	constructor() {
 		super('game');
 	}
@@ -295,7 +299,7 @@ export class GameScene extends Phaser.Scene {
 			if (this.isSubSceneActive('world')) this.scene.stop('world');
 		});
 
-		// Expõe pause/resume para o host externo (ex: StandaloneApp)
+		// Expõe pause/resume para o host externo (ex: OnlyGame)
 		this.registry.set('__hostPause', () => {
 			if (!this.isPaused && !this.isGameOver && !this.isWaitingForRun) this.togglePause();
 		});
@@ -326,7 +330,7 @@ export class GameScene extends Phaser.Scene {
 					startedAt: new Date().toISOString()
 				};
 			} else {
-				this.runMeta = await startRun();
+				this.runMeta = await startRun({ apiBaseUrl: this.getApiBaseUrl() });
 			}
 
 			const ctx: RunContext = {
@@ -784,15 +788,18 @@ export class GameScene extends Phaser.Scene {
 
 		this.chunkUploadInFlight = true;
 
-		void uploadRunChunk({
-			runId: this.runMeta.runId,
-			submitToken: this.runMeta.submitToken,
-			chunkIndex: pending.chunkIndex,
-			fromTick: pending.fromTick,
-			toTick: pending.toTick,
-			initialButtons: pending.initialButtons,
-			inputs: pending.inputs
-		})
+		void uploadRunChunk(
+			{
+				runId: this.runMeta.runId,
+				submitToken: this.runMeta.submitToken,
+				chunkIndex: pending.chunkIndex,
+				fromTick: pending.fromTick,
+				toTick: pending.toTick,
+				initialButtons: pending.initialButtons,
+				inputs: pending.inputs
+			},
+			{ apiBaseUrl: this.getApiBaseUrl() }
+		)
 			.then((result) => {
 				if (!result.success || result.acceptedChunkIndex !== pending.chunkIndex) {
 					this.recordRunChunkFailure(pending, result.reason ?? 'chunk_not_accepted');

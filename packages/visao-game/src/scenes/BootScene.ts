@@ -1,4 +1,4 @@
-// $lib/game/scenes/BootScene.ts
+// packages/visao-game/src/scenes/BootScene.ts
 import Phaser from 'phaser';
 import { logoUrl } from '$assets/visao';
 import { GAME_HEIGHT, GAME_WIDTH } from '../config';

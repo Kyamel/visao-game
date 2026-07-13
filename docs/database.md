@@ -6,7 +6,7 @@ O runtime principal usa `Cloudflare D1`.
 
 No desenvolvimento local, `createDb(...)` usa o binding local do Wrangler (`getPlatformProxy`) e persiste em `.wrangler/state/v3/d1`.
 
-O build standalone nao usa banco.
+O build only-game nao usa banco.
 
 ## Tabelas principais
 

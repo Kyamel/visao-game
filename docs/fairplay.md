@@ -74,7 +74,7 @@ continuam ativos.
 ## Adapter do Visao Game
 
 O adapter do jogo atual nao fica dentro de `src/lib/fairplay`. Ele vive em
-`src/lib/engine/fairplay-adapter.ts`, porque conhece o contrato legado
+`packages/visao-engine/src/fairplay-adapter.ts`, porque conhece o contrato legado
 `EngineDefinition` e detalhes do Visao Game.
 
 Esse adapter expõe:

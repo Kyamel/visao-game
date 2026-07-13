@@ -1,11 +1,11 @@
 <script lang="ts">
 	import { Button, LoadingSpinner } from '$lib/components';
 	import { onDestroy, onMount, tick } from 'svelte';
-	import GameViewport from '$lib/views/game/GameViewport.svelte';
+	import GameViewport from '@visao/game/GameViewport.svelte';
 	import GameOverOverlay from '$lib/views/game/GameOverOverlay.svelte';
-	import type { GameHandle } from '../../../game/runtime/types';
-	import type { GameOverData } from '../../../game/types';
-	import { updateLocalBestScore } from '../../../game/stores/localBest';
+	import type { GameHandle } from '@visao/game/runtime/types';
+	import type { GameOverData } from '@visao/game/types';
+	import { updateLocalBestScore } from '@visao/game/stores/localBest';
 
 	let container = $state<HTMLDivElement | null>(null);
 	let gameHandle: GameHandle | null = null;
@@ -30,7 +30,7 @@
 
 	onMount(async () => {
 		try {
-			const { createGameRunner } = await import('../../../game/runtime/createGameRunner');
+			const { createGameRunner } = await import('@visao/game/runtime');
 			gameHandle = await createGameRunner(container!, {
 				onGameOver: (data) => {
 					if (data.invalidRun) {

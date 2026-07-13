@@ -1,6 +1,7 @@
+import type { PageServerLoad } from './$types';
 import { redirect } from '@sveltejs/kit';
 
-export function load({ url }) {
+export const load: PageServerLoad = ({ url }) => {
 	const nextUrl = new URL(url);
 	const mode = url.searchParams.get('mode');
 	const token = url.searchParams.get('token');
@@ -36,4 +37,4 @@ export function load({ url }) {
 	}
 
 	throw redirect(308, '/login');
-}
+};

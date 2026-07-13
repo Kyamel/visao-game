@@ -24,6 +24,7 @@ export type ReplayHandle = BaseRunnerHandle & {
 };
 
 export type GameHostOptions = GameHostCallbacks & {
+	apiBaseUrl?: string;
 	assetBaseUrl?: string;
 	offline?: boolean;
 };

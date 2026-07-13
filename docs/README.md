@@ -11,7 +11,7 @@ Esta pasta concentra a referencia atual do projeto. A ideia e manter poucos arqu
 | `api.md`                         | Conferir as rotas HTTP realmente expostas hoje                        |
 | `database.md`                    | Ver schema, estados de run e operacao do D1                           |
 | `leaderboards.md`                | Entender regras de ranking, identidade e pendencias de validacao      |
-| `deploy.md`                      | Operar Cloudflare e build standalone                                  |
+| `deploy.md`                      | Operar Cloudflare e build only-game                                   |
 | `backlogs.md`                    | Ver o que ja entrou e proximas evolucoes sugeridas                    |
 | `fairplay.md`                    | Ver o contrato generico criado para simulacao deterministica          |
 | `saas-deterministic-platform.md` | Planejar a evolucao para SDK Phaser + SaaS generico de validacao      |
@@ -31,14 +31,14 @@ O Visao Game e um shooter vertical mobile-first usado como experiencia gamificad
 
 ## Stack atual
 
-| Camada            | Tecnologia                          |
-| ----------------- | ----------------------------------- |
-| Site e API        | SvelteKit                           |
-| Runtime do jogo   | Phaser 3                            |
-| Simulacao         | TypeScript puro em `src/lib/engine` |
-| ORM               | Drizzle ORM                         |
-| Deploy principal  | Cloudflare Workers + D1             |
-| Build alternativo | Static standalone para `/game`      |
+| Camada            | Tecnologia                                 |
+| ----------------- | ------------------------------------------ |
+| Site e API        | SvelteKit                                  |
+| Runtime do jogo   | Phaser 3                                   |
+| Simulacao         | TypeScript puro em `packages/visao-engine` |
+| ORM               | Drizzle ORM                                |
+| Deploy principal  | Cloudflare Workers + D1                    |
+| Build alternativo | Static only-game para `/game`              |
 
 ## Superficies principais
 
@@ -48,7 +48,7 @@ O Visao Game e um shooter vertical mobile-first usado como experiencia gamificad
 - `/me`, `/player/:playerId`, `/following`, `/followed`: perfil e camada social
 - `/login`, `/signup`, `/recover`, `/verify`, `/auth`: autenticacao e estado da conta
 - `/sessions`: dispositivos e sessoes ativas
-- `/game`: build standalone/offline fora do shell principal
+- `/game`: build only-game/offline fora do shell principal
 
 ## Fluxo resumido da run
 
@@ -64,8 +64,8 @@ O Visao Game e um shooter vertical mobile-first usado como experiencia gamificad
 
 ## Pastas importantes
 
-- `src/lib/engine`: runtime deterministico versionado
-- `src/game`: renderer e cenas Phaser
+- `packages/visao-engine`: runtime deterministico versionado
+- `packages/visao-game`: renderer, cenas Phaser e wrappers Svelte do jogo
 - `src/lib/server`: auth, banco, repositorios e servicos
 - `src/routes/(server)`: paginas do app e fronteira HTTP com shell principal
 - `src/routes/game`: build estatico do jogo offline

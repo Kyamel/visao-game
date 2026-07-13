@@ -67,6 +67,10 @@ export async function createGameRunner(
 		game.registry.set('__assetBaseUrl', options.assetBaseUrl);
 	}
 
+	if (options.apiBaseUrl) {
+		game.registry.set('__apiBaseUrl', options.apiBaseUrl);
+	}
+
 	if (options.offline) {
 		game.registry.set('__offline', true);
 	}

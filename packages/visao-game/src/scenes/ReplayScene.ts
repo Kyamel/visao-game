@@ -1,4 +1,4 @@
-// $lib/game/scenes/ReplayScene.ts
+// packages/visao-game/src/scenes/ReplayScene.ts
 //
 // Renderiza um replay determinístico usando a engine canônica.
 // Phaser é apenas o renderer — toda a lógica vem da engine.
@@ -25,7 +25,7 @@ import {
 	writePersistedBool,
 	writePersistedNumber
 } from '../stores/gameStore';
-import { formatScore } from '$lib/client/format';
+import { formatScore } from '../format';
 
 const MAX_FRAME_DELTA_MS = 250;
 const LS_DEBUG_KEY = 'vj_debug_collision';

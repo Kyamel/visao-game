@@ -4,8 +4,8 @@ This directory contains the deterministic gameplay engine and its versioning lay
 
 The short version:
 
-- `src/lib/engine/*` defines the public contract used by the app
-- `src/lib/engine/v-x.y.z/*` contains one concrete engine implementation
+- `packages/visao-engine/src/*` defines the public contract used by the app
+- `packages/visao-engine/src/v-x.y.z/*` contains one concrete engine implementation
 - `registry.ts` registers all available versions
 - `loader.ts` decides which version is active for **new** runs
 - stored runs/replays always resolve the engine by their own `engineVersion`
@@ -50,19 +50,19 @@ Version implementation:
 
 The rest of the app should depend on the root files:
 
-- `$lib/engine/types`
-- `$lib/engine/constants`
-- `$lib/engine/session`
-- `$lib/engine/replay`
-- `$lib/engine/definition`
-- `$lib/engine/registry`
-- `$lib/engine/loader`
+- `visao-engine/types`
+- `visao-engine/constants`
+- `visao-engine/session`
+- `visao-engine/replay`
+- `visao-engine/definition`
+- `visao-engine/registry`
+- `visao-engine/loader`
 
 These are the stable boundaries between the app and versioned engine code.
 
 For constants specifically:
 
-- generic app code should import from `$lib/engine/constants`
+- generic app code should import from `visao-engine/constants`
 - version-local engine code should import from `./constants`
 - version folders should never re-export from root `constants.ts`, because that file is a deploy-time proxy and would create circular dependencies
 - if a version mostly inherits constants from an older one, re-export from that older version instead of from a root shared file
@@ -92,7 +92,7 @@ There are two different lookup helpers:
 
 The project uses deploy-time selection:
 
-- `src/lib/engine/current.ts` exports `CURRENT_ENGINE_VERSION`
+- `packages/visao-engine/src/current.ts` exports `CURRENT_ENGINE_VERSION`
 - new runs always use that version
 - changing the shipped engine version is part of the deploy process
 
@@ -101,8 +101,8 @@ The project uses deploy-time selection:
 If you want the current default engine:
 
 ```ts
-import { getCurrentEngineDefinition } from '$lib/engine/registry';
-import type { RunContext } from '$lib/engine/types';
+import { getCurrentEngineDefinition } from 'visao-engine/registry';
+import type { RunContext } from 'visao-engine/types';
 
 const engine = getCurrentEngineDefinition();
 
@@ -122,7 +122,7 @@ console.log(frame.tick, frame.score);
 If you want the active engine configured for new runs on the server:
 
 ```ts
-import { getActiveEngineDefinition } from '$lib/engine/loader';
+import { getActiveEngineDefinition } from 'visao-engine/loader';
 
 const engine = getActiveEngineDefinition();
 const session = engine.createSession({
@@ -150,7 +150,7 @@ The command updates both:
 If you want to resume a replay or validate an old run:
 
 ```ts
-import { resolveEngineDefinition } from '$lib/engine/registry';
+import { resolveEngineDefinition } from 'visao-engine/registry';
 
 const engine = resolveEngineDefinition(storedRun.engineVersion);
 if (!engine) throw new Error('Unknown engine version');

@@ -4,7 +4,7 @@ import type { GameOverData } from '../types';
 import { AudioKey, TextureKey } from '../enums';
 import { updateLocalBestScore } from '../stores/localBest';
 import { uiFont, uiPx } from '../ui';
-import { formatScore } from '$lib/client/format';
+import { formatScore } from '../format';
 
 export class GameOverScene extends Phaser.Scene {
 	constructor() {

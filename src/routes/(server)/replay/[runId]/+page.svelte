@@ -2,11 +2,11 @@
 	import { Button, LoadingSpinner } from '$lib/components';
 	import { onDestroy, onMount, tick } from 'svelte';
 	import { page } from '$app/state';
-	import GameViewport from '$lib/views/game/GameViewport.svelte';
-	import ReplayTimeline from '$lib/views/game/ReplayTimeline.svelte';
+	import GameViewport from '@visao/game/GameViewport.svelte';
+	import ReplayTimeline from '@visao/game/ReplayTimeline.svelte';
 	import type { PageData } from './$types';
-	import type { ReplayHandle } from '../../../../game/runtime/types';
-	import type { ReplayData } from '../../../../game/types';
+	import type { ReplayHandle } from '@visao/game/runtime/types';
+	import type { ReplayData } from '@visao/game/types';
 
 	const imageUrl =
 		'https://visao-game.lucascamelo03.workers.dev/assets/share-preview.png?v=2026-04-13';
@@ -49,7 +49,7 @@
 
 			const data: ReplayData = await res.json();
 			replayData = data;
-			const { createReplayRunner } = await import('../../../../game/runtime/createReplayRunner');
+			const { createReplayRunner } = await import('@visao/game/runtime');
 			handle = await createReplayRunner(container!, data);
 			await tick();
 			handle.refresh?.();

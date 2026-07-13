@@ -6,8 +6,17 @@ import type {
 	SubmitRunResponse
 } from '../types';
 
-export async function startRun(): Promise<StartRunResponse> {
-	const response = await fetch('/api/run/start', {
+export type RunClientOptions = {
+	apiBaseUrl?: string | URL;
+};
+
+function apiUrl(path: `/api/${string}`, options: RunClientOptions = {}): string {
+	if (!options.apiBaseUrl) return path;
+	return new URL(path, options.apiBaseUrl).toString();
+}
+
+export async function startRun(options: RunClientOptions = {}): Promise<StartRunResponse> {
+	const response = await fetch(apiUrl('/api/run/start', options), {
 		method: 'POST',
 		headers: { 'content-type': 'application/json' },
 		body: JSON.stringify({})
@@ -46,8 +55,11 @@ function responseHeadersToRecord(headers: Headers): Record<string, string> {
 	return result;
 }
 
-export async function submitRun(payload: SubmitRunPayload): Promise<SubmitRunResponse> {
-	const response = await fetch('/api/run/submit', {
+export async function submitRun(
+	payload: SubmitRunPayload,
+	options: RunClientOptions = {}
+): Promise<SubmitRunResponse> {
+	const response = await fetch(apiUrl('/api/run/submit', options), {
 		method: 'POST',
 		headers: { 'content-type': 'application/json' },
 		body: JSON.stringify(payload)
@@ -61,9 +73,10 @@ export async function submitRun(payload: SubmitRunPayload): Promise<SubmitRunRes
 }
 
 export async function uploadRunChunk(
-	payload: SubmitRunChunkPayload
+	payload: SubmitRunChunkPayload,
+	options: RunClientOptions = {}
 ): Promise<SubmitRunChunkResponse> {
-	const response = await fetch(`/api/run/${payload.runId}/chunks`, {
+	const response = await fetch(apiUrl(`/api/run/${payload.runId}/chunks`, options), {
 		method: 'POST',
 		headers: { 'content-type': 'application/json' },
 		body: JSON.stringify({

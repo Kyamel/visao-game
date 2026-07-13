@@ -232,7 +232,7 @@ Isso e um sinal forte de que a engine foi desenhada com um estado deterministico
 
 #### 1. Contrato publico de checkpoint
 
-Hoje o contrato publico da engine (`src/lib/engine/definition.ts` e `src/lib/engine/session.ts`) nao define um tipo estavel de checkpoint entre versoes.
+Hoje o contrato publico da engine (`packages/visao-engine/src/definition.ts` e `packages/visao-engine/src/session.ts`) nao define um tipo estavel de checkpoint entre versoes.
 
 Precisamos introduzir algo como:
 

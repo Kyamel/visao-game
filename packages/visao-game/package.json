@@ -1,0 +1,32 @@
+{
+	"name": "@visao/game",
+	"private": true,
+	"version": "0.1.0",
+	"type": "module",
+	"exports": {
+		".": "./src/index.ts",
+		"./Game.svelte": "./src/Game.svelte",
+		"./GameViewport.svelte": "./src/GameViewport.svelte",
+		"./ReplayTimeline.svelte": "./src/ReplayTimeline.svelte",
+		"./GameOver.svelte": "./src/GameOver.svelte",
+		"./api/runClient": "./src/api/runClient.ts",
+		"./assets/*": "./src/assets/*",
+		"./config": "./src/config.ts",
+		"./runChunks": "./src/runChunks.ts",
+		"./runtime": "./src/runtime/index.ts",
+		"./runtime/types": "./src/runtime/types.ts",
+		"./stores/localBest": "./src/stores/localBest.ts",
+		"./types": "./src/types.ts"
+	},
+	"files": [
+		"src"
+	],
+	"dependencies": {
+		"@lucide/svelte": "1.24.0",
+		"phaser": "^3.90.0",
+		"visao-engine": "*"
+	},
+	"peerDependencies": {
+		"svelte": "^5.0.0"
+	}
+}

@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { formatScore } from '$lib/client/format';
-	import ghostIconUrl from '../../../../game/assets/sprites/animations/ghost/ghost_0.svg?url';
+	import ghostIconUrl from '@visao/game/assets/sprites/animations/ghost/ghost_0.svg?url';
 
 	/** Ghost capture bonus summary. Renders one ghost icon per captured ghost
 	 * and the total bonus. Self-contained: the caller only passes the count. */

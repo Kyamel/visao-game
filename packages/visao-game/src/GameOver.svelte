@@ -1,9 +1,7 @@
 <script lang="ts">
-	import { Button } from '$lib/components';
 	import Trophy from '@lucide/svelte/icons/trophy';
 	import RotateCcw from '@lucide/svelte/icons/rotate-ccw';
-	import type { GameOverData } from '../../../game/types';
-	import { formatScore } from '$lib/client/format';
+	import type { GameOverData } from './types';
 
 	let {
 		data,
@@ -14,6 +12,10 @@
 		isPersonalBest: boolean;
 		onrestart: () => void;
 	} = $props();
+
+	function formatScore(score: number) {
+		return score.toLocaleString('pt-BR');
+	}
 </script>
 
 <div class="overlay">
@@ -29,10 +31,10 @@
 
 		<hr />
 
-		<Button size="xl" onclick={onrestart}>
+		<button class="restart-btn" type="button" onclick={onrestart}>
 			<RotateCcw size={20} aria-hidden="true" />
 			Jogar de novo
-		</Button>
+		</button>
 	</div>
 </div>
 
@@ -113,5 +115,34 @@
 		margin: 2px 0;
 		border: none;
 		border-top: 1px solid var(--color-border);
+	}
+
+	.restart-btn {
+		min-height: 48px;
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		gap: 10px;
+		padding: 12px 18px;
+		border: 0;
+		border-radius: 8px;
+		background: var(--color-brand);
+		color: #07100b;
+		font: inherit;
+		font-weight: 800;
+		cursor: pointer;
+		transition:
+			transform 0.15s ease,
+			background 0.15s ease;
+	}
+
+	.restart-btn:hover {
+		background: var(--color-brand-dark);
+		transform: translateY(-1px);
+	}
+
+	.restart-btn:focus-visible {
+		outline: 3px solid var(--color-brand-alpha-30);
+		outline-offset: 2px;
 	}
 </style>

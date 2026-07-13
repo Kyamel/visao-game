@@ -7,7 +7,7 @@ node_modules
 .wrangler
 /.svelte-kit
 /build
-/standalone-dist
+/only-game-dist
 /server-dist
 /game-dist
 

@@ -1,9 +1,9 @@
 <script lang="ts">
-	import StandaloneApp from '../../game/Standalonegame.svelte';
+	import OnlyGame from '@visao/game/Game.svelte';
 </script>
 
 <svelte:head>
 	<title>Visão Challenge</title>
 </svelte:head>
 
-<StandaloneApp offline={true} />
+<OnlyGame offline={true} />

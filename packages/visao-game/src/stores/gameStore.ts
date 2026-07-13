@@ -1,4 +1,4 @@
-// $lib/game/stores/gameStore.ts
+// packages/visao-game/src/stores/gameStore.ts
 // Persistência simples com fallback para IndexedDB quando localStorage não está disponível.
 
 type PersistedBool = boolean;

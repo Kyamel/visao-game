@@ -1,9 +1,9 @@
 <script lang="ts">
 	import { onMount, onDestroy, tick } from 'svelte';
 	import X from '@lucide/svelte/icons/x';
-	import GameViewport from '$lib/views/game/GameViewport.svelte';
-	import ReplayTimeline from '$lib/views/game/ReplayTimeline.svelte';
-	import StandaloneGameOver from '$lib/views/game/StandaloneGameOver.svelte';
+	import GameViewport from './GameViewport.svelte';
+	import ReplayTimeline from './ReplayTimeline.svelte';
+	import OnlyGameOver from './GameOver.svelte';
 	import type { GameHandle, ReplayHandle } from './runtime/types';
 	import { updateLocalBestScore } from './stores/localBest';
 	import {
@@ -16,13 +16,14 @@
 	} from './stores/offlineReplayStore';
 	import type { GameOverData } from './types';
 	import { EndReason } from 'visao-engine/types';
-	import { formatScore } from '$lib/client/format';
 
 	let {
 		assetBaseUrl = undefined,
+		apiBaseUrl = undefined,
 		offline = true
 	}: {
 		assetBaseUrl?: string;
+		apiBaseUrl?: string;
 		offline?: boolean;
 	} = $props();
 
@@ -54,8 +55,8 @@
 		if (!container) return;
 		const { createGameRunner, createOfflineRunner } = await import('./runtime/createGameRunner');
 		gameHandle = offline
-			? await createOfflineRunner(container, { assetBaseUrl, onGameOver })
-			: await createGameRunner(container, { assetBaseUrl, onGameOver });
+			? await createOfflineRunner(container, { apiBaseUrl, assetBaseUrl, onGameOver })
+			: await createGameRunner(container, { apiBaseUrl, assetBaseUrl, onGameOver });
 		await tick();
 		gameHandle?.refresh?.();
 		requestAnimationFrame(() => gameHandle?.refresh?.());
@@ -122,6 +123,10 @@
 		return reason;
 	}
 
+	function formatScore(score: number) {
+		return score.toLocaleString('pt-BR');
+	}
+
 	function formatDateTime(value: string) {
 		const date = new Date(value);
 		if (Number.isNaN(date.getTime())) return value;
@@ -144,7 +149,7 @@
 	});
 </script>
 
-<div class="standalone-page">
+<div class="only-game-page">
 	<GameViewport pageOffset="0px">
 		<div data-game-canvas {@attach bindContainer}></div>
 		{#snippet overlay()}
@@ -238,7 +243,7 @@
 					</div>
 				</div>
 			{:else if gameOverData}
-				<StandaloneGameOver
+				<OnlyGameOver
 					data={gameOverData}
 					isPersonalBest={gameOverIsPersonalBest}
 					onrestart={handleRestart}
@@ -249,7 +254,7 @@
 </div>
 
 <style>
-	.standalone-page {
+	.only-game-page {
 		min-height: 100dvh;
 		display: grid;
 		place-items: center;
@@ -259,7 +264,7 @@
 	}
 
 	@media (max-width: 768px) {
-		.standalone-page {
+		.only-game-page {
 			padding: 0;
 		}
 	}

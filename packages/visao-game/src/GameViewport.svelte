@@ -1,6 +1,6 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
-	import { GAME_HEIGHT, GAME_WIDTH } from '../../../game/config';
+	import { GAME_HEIGHT, GAME_WIDTH } from './config';
 
 	let {
 		id = undefined,

@@ -19,7 +19,7 @@ Dominio esperado: `desafio.visaojunior.com.br`
 - adapter Cloudflare
 - usa D1
 
-### Build standalone
+### Build only-game
 
 - rota `/game` em `src/routes`
 - adapter static
@@ -48,11 +48,11 @@ npm run preview
 # deploy cloudflare
 npm run deploy
 
-# build standalone
-npm run build:standalone
+# build only-game
+npm run build:only-game
 
-# preview standalone
-npm run preview:standalone
+# preview only-game
+npm run preview:only-game
 ```
 
 ## Migrations D1
