@@ -21,7 +21,9 @@ export type RankingEntry = {
 export type LeaderboardResponse = {
 	mode: LeaderboardMode;
 	version: string | null;
+	month: string | null;
 	availableVersions: string[];
+	availableMonths: string[];
 	entries: RankingEntry[];
 	pendingEntries: RankingEntry[];
 	total: number;

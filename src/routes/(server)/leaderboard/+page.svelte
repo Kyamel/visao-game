@@ -13,6 +13,7 @@
 
 	let mode = $state<LeaderboardMode>('arcade');
 	let version = $state('');
+	let month = $state('');
 	let course = $state<Course | ''>('');
 	let loading = $state(true);
 	let errorMsg = $state('');
@@ -21,11 +22,13 @@
 	let total = $state(0);
 	let page = $state(1);
 	let availableVersions = $state<string[]>([]);
+	let availableMonths = $state<string[]>([]);
 	const allVersionsValue = '';
 	const perPage = 50;
 	let latestRequestId = 0;
 
 	const VALID_MODES: LeaderboardMode[] = ['arcade', 'ranked', 'institutional'];
+	const INSTITUTIONAL_COURSES = COURSES.filter((item) => item !== 'nenhum');
 
 	function toCourse(value: string | null): Course | '' {
 		return COURSES.includes(value as Course) ? (value as Course) : '';
@@ -39,6 +42,8 @@
 		if (pageParam > 0) page = pageParam;
 		const versionParam = params.get('version');
 		if (versionParam) version = versionParam;
+		const monthParam = params.get('month');
+		if (monthParam && /^\d{4}-(0[1-9]|1[0-2])$/.test(monthParam)) month = monthParam;
 		const courseParam = params.get('course');
 		course = toCourse(courseParam);
 	}
@@ -47,6 +52,7 @@
 		const params = new SvelteURLSearchParams({ mode });
 		if (page > 1) params.set('page', String(page));
 		if (version) params.set('version', version);
+		if (month) params.set('month', month);
 		if (course) params.set('course', course);
 		history.replaceState({}, '', '?' + params.toString());
 	}
@@ -62,6 +68,7 @@
 					mode,
 					page,
 					version: version || undefined,
+					month: month || undefined,
 					course: mode === 'institutional' && course ? course : undefined
 				}
 			});
@@ -70,6 +77,7 @@
 			}
 
 			availableVersions = data.availableVersions;
+			availableMonths = data.availableMonths;
 			total = data.total;
 			rows = data.entries.map((entry) => ({
 				rank: entry.rank,
@@ -134,6 +142,13 @@
 		void load();
 	}
 
+	function handleMonthChange(nextMonth: string) {
+		month = nextMonth;
+		page = 1;
+		syncUrl();
+		void load();
+	}
+
 	function handleCourseChange(nextCourse: string) {
 		course = toCourse(nextCourse);
 		page = 1;
@@ -160,23 +175,26 @@
 
 	<Panel>
 		<div class="filters">
-			<div class="btn-group">
-				<button class:active={mode === 'arcade'} onclick={() => setMode('arcade')}>
-					<Gamepad2 size={16} aria-hidden="true" />
-					Arcade
-				</button>
-				<button class:active={mode === 'ranked'} onclick={() => setMode('ranked')}>
-					<Medal size={16} aria-hidden="true" />
-					Rankeada
-				</button>
-				<button class:active={mode === 'institutional'} onclick={() => setMode('institutional')}>
-					<Landmark size={16} aria-hidden="true" />
-					Institucional
-				</button>
+			<div class="mode-field">
+				<span>Modo</span>
+				<div class="btn-group">
+					<button class:active={mode === 'arcade'} onclick={() => setMode('arcade')}>
+						<Gamepad2 size={16} aria-hidden="true" />
+						Arcade
+					</button>
+					<button class:active={mode === 'ranked'} onclick={() => setMode('ranked')}>
+						<Medal size={16} aria-hidden="true" />
+						Rankeada
+					</button>
+					<button class:active={mode === 'institutional'} onclick={() => setMode('institutional')}>
+						<Landmark size={16} aria-hidden="true" />
+						Institucional
+					</button>
+				</div>
 			</div>
 
 			{#if mode === 'institutional'}
-				<label class="field">
+				<label class="field field--course">
 					<span>Curso</span>
 					<select
 						bind:value={course}
@@ -184,14 +202,14 @@
 							handleCourseChange((event.currentTarget as HTMLSelectElement).value)}
 					>
 						<option value={allVersionsValue}>Todos</option>
-						{#each COURSES as item (item)}
+						{#each INSTITUTIONAL_COURSES as item (item)}
 							<option value={item}>{COURSE_LABELS[item]}</option>
 						{/each}
 					</select>
 				</label>
 			{/if}
 
-			<label class="field">
+			<label class="field field--version">
 				<span>Versão</span>
 				<select
 					bind:value={version}
@@ -200,6 +218,19 @@
 				>
 					<option value={allVersionsValue}>Todos</option>
 					{#each availableVersions as item (item)}
+						<option value={item}>{item}</option>
+					{/each}
+				</select>
+			</label>
+
+			<label class="field field--month">
+				<span>Ano-mês</span>
+				<select
+					bind:value={month}
+					onchange={(event) => handleMonthChange((event.currentTarget as HTMLSelectElement).value)}
+				>
+					<option value={allVersionsValue}>Todos</option>
+					{#each availableMonths as item (item)}
 						<option value={item}>{item}</option>
 					{/each}
 				</select>
@@ -221,13 +252,13 @@
 			onPageChange={handlePageChange}
 			title={mode === 'arcade'
 				? version
-					? `Placares gerais (${version})`
-					: 'Placares gerais'
+					? `Placares gerais (${version}${month ? ` - ${month}` : ''})`
+					: `Placares gerais${month ? ` (${month})` : ''}`
 				: mode === 'ranked'
 					? version
-						? `Placares autenticadas (${version})`
-						: 'Placares autenticadas'
-					: `${version ? `Placares UFOP verificadas (${version})` : 'Placares UFOP verificadas'}${course ? ` - ${COURSE_LABELS[course as keyof typeof COURSE_LABELS] ?? course}` : ''}`}
+						? `Placares autenticadas (${version}${month ? ` - ${month}` : ''})`
+						: `Placares autenticadas${month ? ` (${month})` : ''}`
+					: `${version ? `Placares UFOP verificadas (${version}${month ? ` - ${month}` : ''})` : `Placares UFOP verificadas${month ? ` (${month})` : ''}`}${course ? ` - ${COURSE_LABELS[course as keyof typeof COURSE_LABELS] ?? course}` : ''}`}
 		/>
 	{/if}
 </PageSection>
@@ -242,25 +273,39 @@
 	}
 
 	.btn-group {
-		display: flex;
-		gap: var(--space-sm);
-		flex-wrap: wrap;
+		display: inline-flex;
+		gap: 4px;
+		padding: 4px;
+		border: 1px solid var(--color-white-alpha-10);
+		border-radius: var(--radius-sm);
+		background: var(--color-white-alpha-6);
 	}
+
+	.mode-field {
+		display: grid;
+		gap: var(--space-sm);
+	}
+
+	.mode-field > span,
+	.field span {
+		font-size: var(--text-base);
+		color: var(--color-muted);
+	}
+
 	.btn-group button {
 		display: inline-flex;
 		align-items: center;
 		justify-content: center;
 		gap: 6px;
-		border: 1px solid var(--color-brand-alpha-30);
-		background: var(--color-surface);
+		min-width: 0;
+		border: 0;
+		border-radius: calc(var(--radius-sm) - 2px);
+		background: transparent;
 		color: var(--color-muted);
-		padding: 12px var(--space-md);
-		border-radius: var(--radius-full);
+		padding: 8px 12px;
+		font: inherit;
 		font-weight: var(--fw-bold);
 		cursor: pointer;
-		transition:
-			background var(--transition-fast),
-			color var(--transition-fast);
 	}
 	.btn-group button.active {
 		background: var(--color-brand);
@@ -268,13 +313,18 @@
 	}
 
 	.field {
+		--field-width: 160px;
+
 		display: grid;
 		gap: var(--space-sm);
-		min-width: 220px;
+		width: var(--field-width);
+		min-width: min(100%, var(--field-width));
 	}
-	.field span {
-		font-size: var(--text-base);
-		color: var(--color-muted);
+	.field--course {
+		--field-width: 190px;
+	}
+	.field--month {
+		--field-width: 140px;
 	}
 	.field select {
 		width: 100%;
@@ -284,5 +334,30 @@
 		padding: 0 14px;
 		background: var(--color-input-bg);
 		color: var(--color-text);
+	}
+
+	@media (max-width: 560px) {
+		.filters {
+			display: grid;
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+			gap: var(--space-md);
+		}
+
+		.mode-field,
+		.field {
+			width: 100%;
+		}
+
+		.btn-group {
+			display: grid;
+			grid-template-columns: 1fr;
+			width: 100%;
+		}
+	}
+
+	@media (max-width: 360px) {
+		.filters {
+			grid-template-columns: 1fr;
+		}
 	}
 </style>

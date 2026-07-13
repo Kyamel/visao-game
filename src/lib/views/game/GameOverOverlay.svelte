@@ -232,21 +232,21 @@
 
 			if (error instanceof SubmitRunHttpError) {
 				void submitError({
+					runId: data.runId,
+					status: error.status,
+					responseHeaders: error.responseHeaders,
+					payload: {
 						runId: data.runId,
-						status: error.status,
-						responseHeaders: error.responseHeaders,
-						payload: {
-							runId: data.runId,
-							submitToken: data.submitToken,
-							finalTick: data.finalTick,
-							inputs: data.inputs,
-							clientSummary: {
-								score: data.score,
-								durationMs: data.duration * 1000,
-								reason: data.endReason
-							}
+						submitToken: data.submitToken,
+						finalTick: data.finalTick,
+						inputs: data.inputs,
+						clientSummary: {
+							score: data.score,
+							durationMs: data.duration * 1000,
+							reason: data.endReason
 						}
-					}).catch(() => {});
+					}
+				}).catch(() => {});
 			}
 		} finally {
 			isSaving = false;
@@ -431,10 +431,14 @@
 		place-items: center;
 		background: color-mix(in srgb, #040b14 78%, transparent);
 		padding: 16px;
+		overflow: hidden;
 	}
 
 	.card {
-		width: min(100%, 430px);
+		box-sizing: border-box;
+		width: min(430px, calc(100vw - 32px));
+		max-width: 100%;
+		min-width: 0;
 		display: grid;
 		gap: 12px;
 		padding: 18px;
@@ -444,7 +448,12 @@
 		border: 1px solid var(--color-white-alpha-8);
 		box-shadow: 0 24px 80px rgba(0, 0, 0, 0.45);
 		max-height: min(100%, 720px);
-		overflow: auto;
+		overflow-y: auto;
+		overflow-x: hidden;
+	}
+
+	.card > * {
+		min-width: 0;
 	}
 
 	.eyebrow,
@@ -465,6 +474,7 @@
 		display: flex;
 		align-items: center;
 		gap: 10px;
+		min-width: 0;
 	}
 
 	.score {
@@ -472,6 +482,8 @@
 		line-height: 1;
 		font-weight: 900;
 		flex: 1;
+		min-width: 0;
+		overflow-wrap: anywhere;
 	}
 
 	.badge {
@@ -516,9 +528,14 @@
 	}
 
 	.anonymous-actions {
-		display: flex;
-		flex-wrap: wrap;
+		display: grid;
+		grid-template-columns: 1fr;
 		gap: 8px;
+	}
+
+	.anonymous-actions :global(.button) {
+		width: 100%;
+		min-width: 0;
 	}
 
 	.account-box p {
@@ -591,6 +608,7 @@
 		}
 
 		.card {
+			width: min(100%, calc(100vw - 20px));
 			gap: 10px;
 			padding: 14px;
 			border-radius: 18px;

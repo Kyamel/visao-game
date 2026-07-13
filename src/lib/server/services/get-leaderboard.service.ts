@@ -16,6 +16,20 @@ function resolveLeaderboardVersion(version?: string | null): string | null {
 	return version?.trim() || null;
 }
 
+function resolveLeaderboardMonth(month?: string | null) {
+	const value = month?.trim() || null;
+	if (!value) return { value: null, range: undefined };
+
+	const [year, monthNumber] = value.split('-').map(Number);
+	return {
+		value,
+		range: {
+			startIso: new Date(Date.UTC(year, monthNumber - 1, 1)).toISOString(),
+			endIso: new Date(Date.UTC(year, monthNumber, 1)).toISOString()
+		}
+	};
+}
+
 function annotatePlayingEntries(
 	entries: RankingEntry[],
 	currentPlayerId?: string | null,
@@ -42,43 +56,66 @@ export async function getLeaderboardService(
 	mode: LeaderboardMode,
 	page = 1,
 	version?: string | null,
+	month?: string | null,
 	course?: string | null,
 	currentPlayerId?: string | null
 ): Promise<LeaderboardResponse> {
 	const leaderboardVersion = resolveLeaderboardVersion(version);
 	const leaderboardFilter = leaderboardVersion ?? undefined;
+	const leaderboardMonth = resolveLeaderboardMonth(month);
 	const courseFilter = course?.trim() || undefined;
 	const offset = (page - 1) * PER_PAGE;
 	const RECEIVING_STALE_MS = 10 * 60 * 1000;
 	const activeAfterIso = new Date(Date.now() - RECEIVING_STALE_MS).toISOString();
 
-	const [page_data, availableVersions, pendingRuns, hasReceivingRun] = await Promise.all([
-		mode === 'arcade'
-			? RankingRepository.getArcadeEntriesPaginated(db, leaderboardFilter, PER_PAGE, offset)
-			: mode === 'ranked'
-				? RankingRepository.getRankedEntriesPaginated(db, leaderboardFilter, PER_PAGE, offset)
-				: mode === 'institutional'
-					? RankingRepository.getInstitutionalEntriesPaginated(
+	const [page_data, availableVersions, availableMonths, pendingRuns, hasReceivingRun] =
+		await Promise.all([
+			mode === 'arcade'
+				? RankingRepository.getArcadeEntriesPaginated(
+						db,
+						leaderboardFilter,
+						leaderboardMonth.range,
+						PER_PAGE,
+						offset
+					)
+				: mode === 'ranked'
+					? RankingRepository.getRankedEntriesPaginated(
 							db,
 							leaderboardFilter,
-							courseFilter,
+							leaderboardMonth.range,
 							PER_PAGE,
 							offset
 						)
-					: Promise.reject(error(400, 'Invalid leaderboard mode.')),
-		RunRepository.listLeaderboardVersions(db),
-		currentPlayerId
-			? RunRepository.findPendingByPlayerId(db, currentPlayerId, leaderboardFilter)
-			: Promise.resolve([]),
-		currentPlayerId
-			? RunRepository.hasReceivingRunByPlayerId(
-					db,
-					currentPlayerId,
-					leaderboardFilter,
-					activeAfterIso
-				)
-			: Promise.resolve(false)
-	]);
+					: mode === 'institutional'
+						? RankingRepository.getInstitutionalEntriesPaginated(
+								db,
+								leaderboardFilter,
+								leaderboardMonth.range,
+								courseFilter,
+								PER_PAGE,
+								offset
+							)
+						: Promise.reject(error(400, 'Invalid leaderboard mode.')),
+			RunRepository.listLeaderboardVersions(db),
+			RunRepository.listLeaderboardMonths(db),
+			currentPlayerId
+				? RunRepository.findPendingByPlayerId(
+						db,
+						currentPlayerId,
+						leaderboardFilter,
+						leaderboardMonth.range
+					)
+				: Promise.resolve([]),
+			currentPlayerId
+				? RunRepository.hasReceivingRunByPlayerId(
+						db,
+						currentPlayerId,
+						leaderboardFilter,
+						leaderboardMonth.range,
+						activeAfterIso
+					)
+				: Promise.resolve(false)
+		]);
 
 	const annotatedEntries = annotatePlayingEntries(
 		page_data.entries.map((entry, index) => ({
@@ -103,7 +140,9 @@ export async function getLeaderboardService(
 	return {
 		mode,
 		version: leaderboardVersion,
+		month: leaderboardMonth.value,
 		availableVersions,
+		availableMonths,
 		entries: annotatedEntries,
 		pendingEntries: pendingRuns.map((run) => ({
 			rank: null,

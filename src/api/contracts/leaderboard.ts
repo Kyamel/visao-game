@@ -14,6 +14,11 @@ export const leaderboardQuerySchema = z.object({
 	mode: leaderboardModeSchema.optional().default('arcade'),
 	page: z.coerce.number().int().min(1).optional().default(1),
 	version: z.string().min(1).optional().describe('Filter by leaderboard version.'),
+	month: z
+		.string()
+		.regex(/^\d{4}-(0[1-9]|1[0-2])$/)
+		.optional()
+		.describe('Filter by run finish month in YYYY-MM format.'),
 	course: z.enum(COURSES).optional().describe('Institutional board only.')
 });
 
@@ -42,7 +47,9 @@ export const leaderboardResponseSchema = named(
 	z.object({
 		mode: leaderboardModeSchema,
 		version: z.string().nullable(),
+		month: z.string().nullable(),
 		availableVersions: z.array(z.string()),
+		availableMonths: z.array(z.string()),
 		entries: z.array(rankingEntrySchema),
 		pendingEntries: z.array(rankingEntrySchema),
 		total: z.number().int(),

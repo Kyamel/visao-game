@@ -1,7 +1,9 @@
 import type { Db } from '$lib/server/db/client';
 import { accounts, accountEmails, runs } from '$lib/server/db/schema';
-import { and, desc, eq, inArray, sql } from 'drizzle-orm';
+import { and, desc, eq, gte, inArray, lt, sql } from 'drizzle-orm';
 import { isUfopInstitutionalEmail } from '$lib/server/auth/institutional-email';
+
+type LeaderboardMonthRange = { startIso: string; endIso: string };
 
 type BaseRun = {
 	runId: string;
@@ -112,9 +114,11 @@ async function getPrimaryEmailMap(db: Db, accountIds: string[]) {
 
 async function getAuthenticatedBestRuns(
 	db: Db,
-	leaderboardVersion?: string
+	leaderboardVersion?: string,
+	monthRange?: LeaderboardMonthRange
 ): Promise<RankedEntry[]> {
 	const versionClause = buildVersionClause(leaderboardVersion);
+	const monthClause = buildMonthClause(monthRange);
 
 	const rows = await db.all<{
 		id: string;
@@ -149,6 +153,7 @@ async function getAuthenticatedBestRuns(
 				and r.account_id is not null
 				and r.official_score is not null
 				${versionClause}
+				${monthClause}
 		)
 		select
 			ba.id,
@@ -189,9 +194,16 @@ async function getAuthenticatedBestRuns(
 	});
 }
 
-async function getAnonymousRuns(db: Db, leaderboardVersion?: string): Promise<RankedEntry[]> {
+async function getAnonymousRuns(
+	db: Db,
+	leaderboardVersion?: string,
+	monthRange?: LeaderboardMonthRange
+): Promise<RankedEntry[]> {
 	const where = [eq(runs.status, 'validated'), eq(runs.identity_kind, 'anonymous')];
 	if (leaderboardVersion) where.push(eq(runs.leaderboard_version, leaderboardVersion));
+	if (monthRange) {
+		where.push(gte(runs.finished_at, monthRange.startIso), lt(runs.finished_at, monthRange.endIso));
+	}
 
 	const rows = await db
 		.select()
@@ -221,6 +233,12 @@ function buildVersionClause(leaderboardVersion?: string) {
 	return leaderboardVersion ? sql`and r.leaderboard_version = ${leaderboardVersion}` : sql.empty();
 }
 
+function buildMonthClause(monthRange?: LeaderboardMonthRange) {
+	return monthRange
+		? sql`and r.finished_at >= ${monthRange.startIso} and r.finished_at < ${monthRange.endIso}`
+		: sql.empty();
+}
+
 async function getSingleNumber(
 	db: Db,
 	query: ReturnType<typeof sql>,
@@ -232,34 +250,45 @@ async function getSingleNumber(
 }
 
 export const RankingRepository = {
-	async getArcadeEntries(db: Db, leaderboardVersion?: string): Promise<RankedEntry[]> {
+	async getArcadeEntries(
+		db: Db,
+		leaderboardVersion?: string,
+		monthRange?: LeaderboardMonthRange
+	): Promise<RankedEntry[]> {
 		const [anonymousRuns, authenticatedRuns] = await Promise.all([
-			getAnonymousRuns(db, leaderboardVersion),
-			getAuthenticatedBestRuns(db, leaderboardVersion)
+			getAnonymousRuns(db, leaderboardVersion, monthRange),
+			getAuthenticatedBestRuns(db, leaderboardVersion, monthRange)
 		]);
 		return sortLeaderboardEntries([...anonymousRuns, ...authenticatedRuns]);
 	},
 
-	async getRankedEntries(db: Db, leaderboardVersion?: string): Promise<RankedEntry[]> {
-		return getAuthenticatedBestRuns(db, leaderboardVersion);
+	async getRankedEntries(
+		db: Db,
+		leaderboardVersion?: string,
+		monthRange?: LeaderboardMonthRange
+	): Promise<RankedEntry[]> {
+		return getAuthenticatedBestRuns(db, leaderboardVersion, monthRange);
 	},
 
 	async getInstitutionalEntries(
 		db: Db,
 		leaderboardVersion?: string,
+		monthRange?: LeaderboardMonthRange,
 		course?: string
 	): Promise<RankedEntry[]> {
-		const ranked = await getAuthenticatedBestRuns(db, leaderboardVersion);
+		const ranked = await getAuthenticatedBestRuns(db, leaderboardVersion, monthRange);
 		return ranked.filter((entry) => entry.institutional && (!course || entry.course === course));
 	},
 
 	async getArcadeEntriesPaginated(
 		db: Db,
 		leaderboardVersion?: string,
+		monthRange?: LeaderboardMonthRange,
 		limit = 50,
 		offset = 0
 	): Promise<LeaderboardPage> {
 		const vc = buildVersionClause(leaderboardVersion);
+		const mc = buildMonthClause(monthRange);
 		const rows = await db.all<LeaderboardPageRow>(sql`
 			with best_auth as (
 				select
@@ -276,6 +305,7 @@ export const RankingRepository = {
 				  and r.account_id is not null
 				  and r.official_score is not null
 				  ${vc}
+				  ${mc}
 			),
 			pool as (
 				select r.id, null as account_id, r.leaderboard_name, r.leaderboard_course,
@@ -286,6 +316,7 @@ export const RankingRepository = {
 				  and r.identity_kind = 'anonymous'
 				  and r.official_score is not null
 				  ${vc}
+				  ${mc}
 				union all
 				select id, account_id, leaderboard_name, leaderboard_course,
 					official_score, engine_version, leaderboard_version, finished_at, identity_kind
@@ -315,10 +346,12 @@ export const RankingRepository = {
 	async getRankedEntriesPaginated(
 		db: Db,
 		leaderboardVersion?: string,
+		monthRange?: LeaderboardMonthRange,
 		limit = 50,
 		offset = 0
 	): Promise<LeaderboardPage> {
 		const vc = buildVersionClause(leaderboardVersion);
+		const mc = buildMonthClause(monthRange);
 		const rows = await db.all<LeaderboardPageRow>(sql`
 			with best_auth as (
 				select
@@ -335,6 +368,7 @@ export const RankingRepository = {
 				  and r.account_id is not null
 				  and r.official_score is not null
 				  ${vc}
+				  ${mc}
 			),
 			eligible as (
 				select
@@ -365,11 +399,13 @@ export const RankingRepository = {
 	async getInstitutionalEntriesPaginated(
 		db: Db,
 		leaderboardVersion?: string,
+		monthRange?: LeaderboardMonthRange,
 		course?: string,
 		limit = 50,
 		offset = 0
 	): Promise<LeaderboardPage> {
 		const vc = buildVersionClause(leaderboardVersion);
+		const mc = buildMonthClause(monthRange);
 		const courseClause = course ? sql`and ba.leaderboard_course = ${course}` : sql.empty();
 		const rows = await db.all<LeaderboardPageRow>(sql`
 			with best_auth as (
@@ -387,6 +423,7 @@ export const RankingRepository = {
 				  and r.account_id is not null
 				  and r.official_score is not null
 				  ${vc}
+				  ${mc}
 			),
 			eligible as (
 				select

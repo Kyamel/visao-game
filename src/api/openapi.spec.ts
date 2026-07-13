@@ -48,7 +48,7 @@ describe('the OpenAPI document', () => {
 	it('documents the query parameters the leaderboard actually accepts', () => {
 		const names = doc.paths['/api/leaderboard'].get.parameters?.map((p) => p.name).sort();
 
-		expect(names).toEqual(['course', 'mode', 'page', 'version']);
+		expect(names).toEqual(['course', 'mode', 'month', 'page', 'version']);
 		expect(doc.paths['/api/leaderboard'].get.parameters?.every((p) => p.in === 'query')).toBe(true);
 	});
 

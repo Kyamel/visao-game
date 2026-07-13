@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
+import { eq } from 'drizzle-orm';
 import type { Db } from '$lib/server/db/client';
+import { runs } from '$lib/server/db/schema';
 import type { LeaderboardResponse } from '$lib/server/dto/ranking.dto';
 import { callApi } from '$lib/server/testing/call-api';
 import { resetDatabase } from '$lib/server/testing/reset-database';
@@ -132,5 +134,28 @@ describe('GET /api/leaderboard', () => {
 		const res = await fetchLeaderboard();
 
 		expect(res.body.availableVersions.length).toBeGreaterThan(0);
+	});
+
+	it('filters the board by finish month while defaulting to all months', async () => {
+		await playValidatedRun('June');
+		await db
+			.update(runs)
+			.set({ finished_at: '2026-06-15T12:00:00.000Z' })
+			.where(eq(runs.leaderboard_name, 'June'));
+
+		await playValidatedRun('July');
+		await db
+			.update(runs)
+			.set({ finished_at: '2026-07-15T12:00:00.000Z' })
+			.where(eq(runs.leaderboard_name, 'July'));
+
+		const all = await fetchLeaderboard();
+		expect(all.body.total).toBe(2);
+		expect(all.body.month).toBeNull();
+		expect(all.body.availableMonths).toEqual(['2026-07', '2026-06']);
+
+		const july = await fetchLeaderboard({ month: '2026-07' });
+		expect(july.body).toMatchObject({ month: '2026-07', total: 1 });
+		expect(july.body.entries.map((entry) => entry.name)).toEqual(['July']);
 	});
 });

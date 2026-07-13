@@ -7,7 +7,9 @@ import { processRunValidationService } from '$lib/server/services/process-run-va
 
 const RECEIVING_STALE_MS = 10 * 60 * 1000;
 
-function withContractCourse<T extends { course: string }>(entry: T): Omit<T, 'course'> & {
+function withContractCourse<T extends { course: string }>(
+	entry: T
+): Omit<T, 'course'> & {
 	course: Course;
 } {
 	return { ...entry, course: entry.course as Course };
@@ -29,6 +31,7 @@ export const listLeaderboard = defineEndpoint({
 			query.mode,
 			query.page,
 			query.version,
+			query.month,
 			query.course,
 			player?.id
 		);

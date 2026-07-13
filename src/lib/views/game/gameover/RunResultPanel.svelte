@@ -116,12 +116,14 @@
 	}
 
 	.actions {
-		display: flex;
+		display: grid;
+		grid-template-columns: 1fr;
 		gap: 8px;
 	}
 
 	.actions > :global(*) {
-		flex: 1;
+		width: 100%;
+		min-width: 0;
 	}
 
 	.rank {

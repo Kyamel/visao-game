@@ -9,6 +9,7 @@ export type Run = InferSelectModel<typeof runs>;
 export type RunValidationCheckpoint = InferSelectModel<typeof runValidationCheckpoints>;
 export type PendingRunStatus = 'queued' | 'processing';
 export type RunHistorySort = 'recent' | 'score';
+type LeaderboardMonthRange = { startIso: string; endIso: string };
 
 export type CreateRunData = {
 	seed: string;
@@ -426,15 +427,30 @@ export const RunRepository = {
 		return rows.map((r) => r.version);
 	},
 
+	async listLeaderboardMonths(db: Db): Promise<string[]> {
+		const monthExpression = sql<string>`substr(${runs.finished_at}, 1, 7)`;
+		const rows = await db
+			.selectDistinct({ month: monthExpression })
+			.from(runs)
+			.where(and(eq(runs.status, 'validated'), isNotNull(runs.finished_at)))
+			.orderBy(desc(monthExpression));
+		return rows.map((r) => r.month);
+	},
+
 	async findPendingByPlayerId(
 		db: Db,
 		playerId: string,
 		leaderboardVersion?: string,
+		monthRange?: LeaderboardMonthRange,
 		limit = 10
 	): Promise<Run[]> {
 		const where = [eq(runs.account_id, playerId), inArray(runs.status, ['queued', 'processing'])];
 		if (leaderboardVersion) {
 			where.push(eq(runs.leaderboard_version, leaderboardVersion));
+		}
+		if (monthRange) {
+			const pendingAt = sql<string>`coalesce(${runs.finished_at}, ${runs.submitted_at}, ${runs.started_at})`;
+			where.push(gte(pendingAt, monthRange.startIso), lt(pendingAt, monthRange.endIso));
 		}
 
 		return db
@@ -449,16 +465,19 @@ export const RunRepository = {
 		db: Db,
 		playerId: string,
 		leaderboardVersion?: string,
+		monthRange?: LeaderboardMonthRange,
 		activeAfterIso?: string
 	): Promise<boolean> {
 		const where = [eq(runs.account_id, playerId), eq(runs.status, 'receiving')];
+		const receivingAt = sql<string>`coalesce(${runs.last_chunk_received_at}, ${runs.started_at})`;
 		if (leaderboardVersion) {
 			where.push(eq(runs.leaderboard_version, leaderboardVersion));
 		}
+		if (monthRange) {
+			where.push(gte(receivingAt, monthRange.startIso), lt(receivingAt, monthRange.endIso));
+		}
 		if (activeAfterIso) {
-			where.push(
-				gt(sql`coalesce(${runs.last_chunk_received_at}, ${runs.started_at})`, activeAfterIso)
-			);
+			where.push(gt(receivingAt, activeAfterIso));
 		}
 
 		return (await db.$count(runs, and(...where))) > 0;

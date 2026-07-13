@@ -243,6 +243,19 @@ export const runs = sqliteTable(
 			table.official_score,
 			table.finished_at
 		),
+		leaderboardMonthPageIndex: index('runs_leaderboard_month_page_index').on(
+			table.status,
+			table.identity_kind,
+			table.finished_at,
+			table.official_score
+		),
+		leaderboardVersionMonthPageIndex: index('runs_leaderboard_version_month_page_index').on(
+			table.status,
+			table.identity_kind,
+			table.leaderboard_version,
+			table.finished_at,
+			table.official_score
+		),
 		authenticatedBestRunIndex: index('runs_authenticated_best_run_index').on(
 			table.status,
 			table.identity_kind,
