@@ -48,8 +48,14 @@ export const DEFAULT_AUTH_POLICY: AuthPolicy = {
 
 /** visao-game: verification unlocks the ranked and institutional boards, not the app. */
 export const VISAO_AUTH_POLICY: AuthPolicy = {
-	...DEFAULT_AUTH_POLICY,
 	emailVerification: 'optional',
 	// Short, because revoking a session cannot take effect any faster than this.
-	accessTokenTtlSeconds: 60 * 5
+	accessTokenTtlSeconds: 60 * 5,
+	refreshTokenTtlSeconds: DEFAULT_AUTH_POLICY.refreshTokenTtlSeconds,
+	emailVerificationTtlSeconds: DEFAULT_AUTH_POLICY.emailVerificationTtlSeconds,
+	passwordResetTtlSeconds: DEFAULT_AUTH_POLICY.passwordResetTtlSeconds,
+	resendCooldownSeconds: DEFAULT_AUTH_POLICY.resendCooldownSeconds,
+	refreshReuseLeewaySeconds: DEFAULT_AUTH_POLICY.refreshReuseLeewaySeconds,
+	maxFailedLoginAttempts: DEFAULT_AUTH_POLICY.maxFailedLoginAttempts,
+	failedLoginWindowSeconds: DEFAULT_AUTH_POLICY.failedLoginWindowSeconds
 };
