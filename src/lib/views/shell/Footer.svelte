@@ -3,6 +3,8 @@
 	// Lucide dropped brand icons in v1, so these are the canonical marks. Generic
 	// UI icons elsewhere come from @lucide/svelte.
 	import { Container } from '$lib/components';
+	import ArrowUpRight from '@lucide/svelte/icons/arrow-up-right';
+	import Heart from '@lucide/svelte/icons/heart';
 	import { resolve } from '$app/paths';
 	import { footerLogoUrl } from '$assets/visao';
 
@@ -101,9 +103,11 @@
 					href="https://www.visaojunior.com.br/"
 					target="_blank"
 					rel="noopener"
-					class="footer__link"
+					class="footer__link footer__link--external"
 				>
-					visaojunior.com.br ↗
+					visaojunior.com.br
+					<ArrowUpRight size={14} aria-hidden="true" />
+					<span class="sr-only">(abre em nova aba)</span>
 				</a>
 				<a
 					href="https://api.whatsapp.com/send?phone=553193327631"
@@ -122,7 +126,11 @@
 
 	<div class="footer__bar">
 		<div class="footer__bar-content">
-			<span>© {new Date().getFullYear()} Feito com 💚 por Visão Tecnologia e Sistemas</span>
+			<span class="footer__made"
+				>© {new Date().getFullYear()} Feito com
+				<Heart size={14} fill="currentColor" aria-hidden="true" /><span class="sr-only">amor</span> por
+				Visão Tecnologia e Sistemas</span
+			>
 			<span class="footer__version">v{appVersion}</span>
 		</div>
 	</div>
@@ -209,13 +217,26 @@
 
 	.footer__link {
 		color: var(--color-on-dark-muted);
-	}
-
-	.footer__link {
 		transition: color var(--transition-fast);
 	}
 
 	.footer__link:hover {
+		color: var(--color-brand);
+	}
+
+	.footer__link--external {
+		display: inline-flex;
+		align-items: center;
+		gap: 4px;
+	}
+
+	.footer__made {
+		display: inline-flex;
+		align-items: center;
+		gap: 4px;
+	}
+
+	.footer__made :global(svg) {
 		color: var(--color-brand);
 	}
 

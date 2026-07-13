@@ -59,6 +59,20 @@ main {
 	display: block;
 }
 
+/* Visually hidden, but still announced by screen readers. Use for accessible
+   names/context that shouldn't be shown (e.g. a label next to a decorative icon). */
+.sr-only {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	padding: 0;
+	margin: -1px;
+	overflow: hidden;
+	clip: rect(0, 0, 0, 0);
+	white-space: nowrap;
+	border: 0;
+}
+
 /* A visible focus ring for anything interactive that does not style its own.
    Keyboard users get a consistent indicator; mouse users are unaffected. */
 :where(a, button, input, select, textarea, [tabindex]):focus-visible {

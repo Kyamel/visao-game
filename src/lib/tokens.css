@@ -23,17 +23,17 @@
 	/* Chrome (nav / topbar — always dark) */
 	--color-nav: #111418;
 	--color-topbar: #3d5a1c;
-	--color-on-dark: rgba(255, 255, 255, 0.88);
-	--color-on-dark-muted: rgba(255, 255, 255, 0.55);
+	--color-on-dark: rgba(255, 255, 255, 0.92);
+	--color-on-dark-muted: rgba(255, 255, 255, 0.66);
 
 	/* Page surfaces*/
 	--color-bg: #0c110a;
 	--color-surface: #151c11;
 	--color-surface-alt: #1c2616;
 	--color-surface-raise: #22301a;
-	--color-text: #ddecc8;
-	--color-muted: #7d9468;
-	--color-border: rgba(141, 179, 75, 0.11);
+	--color-text: #e2f0d0;
+	--color-muted: #9cb383;
+	--color-border: rgba(141, 179, 75, 0.16);
 	--color-input-bg: #192215;
 
 	/* White alpha variants
@@ -43,11 +43,12 @@
 	--color-white-alpha-8: rgba(255, 255, 255, 0.08); /* hero card border, footer hr */
 	--color-white-alpha-10: rgba(255, 255, 255, 0.1); /* pagination border */
 	--color-white-alpha-20: rgba(255, 255, 255, 0.2); /* ghost link border */
-	--color-white-alpha-50: rgba(255, 255, 255, 0.5); /* hero subtitle */
-	--color-white-alpha-75: rgba(255, 255, 255, 0.75); /* hero body text */
+	--color-white-alpha-50: rgba(255, 255, 255, 0.62); /* hero subtitle */
+	--color-white-alpha-75: rgba(255, 255, 255, 0.82); /* hero body text */
 
 	/* Danger / Error */
-	--color-danger: #e07070;
+	--color-danger: #f08a8a;
+	--color-on-danger: #2b0808; /* dark text on danger-colored surfaces */
 	--color-danger-bg: rgba(255, 80, 80, 0.12);
 	--color-danger-border: rgba(255, 80, 80, 0.2);
 	--color-danger-bg-panel: rgba(255, 80, 80, 0.3); /* error panel border */

@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { Button, ShareButton } from '$lib/components';
+	import Trophy from '@lucide/svelte/icons/trophy';
 	import { onDestroy, onMount } from 'svelte';
 	import { SvelteURLSearchParams } from 'svelte/reactivity';
 	import { COURSE_LABELS } from '$lib/constants';
@@ -359,7 +360,7 @@
 		{/if}
 
 		{#if isPersonalBest}
-			<div class="badge">🌟 Novo recorde pessoal</div>
+			<div class="badge"><Trophy size={15} aria-hidden="true" /> Novo recorde pessoal</div>
 		{/if}
 
 		<hr />
@@ -557,6 +558,8 @@
 
 	.badge {
 		display: inline-flex;
+		align-items: center;
+		gap: 6px;
 		width: fit-content;
 		padding: 6px 10px;
 		border-radius: 999px;

@@ -9,6 +9,7 @@
 		StatusChip,
 		StatusMessage
 	} from '$lib/components';
+	import UserMinus from '@lucide/svelte/icons/user-minus';
 	import { onMount } from 'svelte';
 	import { COURSE_LABELS } from '$lib/constants';
 	import { resolve } from '$app/paths';
@@ -104,16 +105,16 @@
 		</Panel>
 	{:else}
 		<Panel>
-			<DataTable>
+			<DataTable caption="Jogadores que você segue">
 					<thead>
 						<tr>
-							<th>#</th>
-							<th>Jogador</th>
-							<th>Curso</th>
-							<th>Status</th>
-							<th>Melhor score</th>
-							<th>Seguindo desde</th>
-							<th></th>
+							<th scope="col">#</th>
+							<th scope="col">Jogador</th>
+							<th scope="col">Curso</th>
+							<th scope="col">Status</th>
+							<th scope="col">Melhor score</th>
+							<th scope="col">Seguindo desde</th>
+							<th scope="col"><span class="sr-only">Ações</span></th>
 						</tr>
 					</thead>
 					<tbody>
@@ -138,8 +139,11 @@
 										class="unfollow-btn"
 										disabled={unfollowingId === entry.playerId}
 										onclick={() => entry.playerId && unfollow(entry.playerId)}
-										title="Deixar de seguir">✕</button
+										aria-label={`Deixar de seguir ${entry.name}`}
+										title="Deixar de seguir"
 									>
+										<UserMinus size={16} aria-hidden="true" />
+									</button>
 								</td>
 							</tr>
 						{/each}
@@ -174,12 +178,14 @@
 	}
 
 	.unfollow-btn {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
 		background: var(--color-danger-bg);
 		border: 1px solid var(--color-danger-border);
 		border-radius: var(--radius-sm);
 		color: var(--color-danger);
-		padding: 3px var(--space-sm);
+		padding: 6px;
 		cursor: pointer;
-		font-size: var(--text-xs);
 	}
 </style>

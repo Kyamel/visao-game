@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { Button, Container } from '$lib/components';
+	import ArrowRight from '@lucide/svelte/icons/arrow-right';
 	import { bgGalaxyUrl } from '$assets/images';
 
 	const highlightCards = [
@@ -35,7 +36,10 @@
 				</p>
 
 				<div class="hero__actions">
-					<Button href="/play" size="xl">Jogar agora →</Button>
+					<Button href="/play" size="xl">
+						Jogar agora
+						<ArrowRight size={20} aria-hidden="true" />
+					</Button>
 					<Button href="/leaderboard" variant="ghost" size="xl">Ver Leaderboards</Button>
 				</div>
 			</div>

@@ -9,6 +9,8 @@
 		StatusChip,
 		StatusMessage
 	} from '$lib/components';
+	import UserPlus from '@lucide/svelte/icons/user-plus';
+	import UserMinus from '@lucide/svelte/icons/user-minus';
 	import { onMount } from 'svelte';
 	import { page } from '$app/state';
 	import RunHistoryTable from '$lib/views/data/RunHistoryTable.svelte';
@@ -184,7 +186,13 @@
 								disabled={followLoading}
 								onclick={toggleFollow}
 							>
-								{profile.isFollowing ? 'Deixar de seguir' : '+ Seguir'}
+								{#if profile.isFollowing}
+									<UserMinus size={18} aria-hidden="true" />
+									Deixar de seguir
+								{:else}
+									<UserPlus size={18} aria-hidden="true" />
+									Seguir
+								{/if}
 							</Button>
 						</Stack>
 					{/if}

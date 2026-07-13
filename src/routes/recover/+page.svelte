@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { Button, Field, PageSection, Panel, SectionHeading, Stack, StatusMessage } from '$lib/components';
+	import Send from '@lucide/svelte/icons/send';
 	import { page } from '$app/state';
 	import { persistPlayer, readErrorMessage } from '$lib/client/auth-page';
 
@@ -156,7 +157,12 @@
 
 					<Stack direction="row" gap="sm" align="start">
 						<Button onclick={submitPasswordResetRequest} disabled={cooldownSeconds > 0}>
-							{cooldownSeconds > 0 ? `Aguardar ${cooldownSeconds}s` : 'Enviar link'}
+							{#if cooldownSeconds > 0}
+								Aguardar {cooldownSeconds}s
+							{:else}
+								<Send size={17} aria-hidden="true" />
+								Enviar link
+							{/if}
 						</Button>
 						<Button variant="secondary" href="/login">Voltar ao login</Button>
 					</Stack>

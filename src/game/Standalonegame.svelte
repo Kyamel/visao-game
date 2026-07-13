@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { onMount, onDestroy, tick } from 'svelte';
+	import X from '@lucide/svelte/icons/x';
 	import GameViewport from '$lib/views/game/GameViewport.svelte';
 	import ReplayTimeline from '$lib/views/game/ReplayTimeline.svelte';
 	import StandaloneGameOver from '$lib/views/game/StandaloneGameOver.svelte';
@@ -192,8 +193,10 @@
 								class="replay-close"
 								type="button"
 								onclick={closeReplayPanel}
-								aria-label="Fechar">✕</button
+								aria-label="Fechar"
 							>
+								<X size={18} aria-hidden="true" />
+							</button>
 						</div>
 
 						{#if replays.length === 0}
@@ -337,10 +340,12 @@
 	}
 
 	.replay-close {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
 		border: none;
 		background: transparent;
 		color: #ddecc8;
-		font-size: 18px;
 		cursor: pointer;
 		line-height: 1;
 	}

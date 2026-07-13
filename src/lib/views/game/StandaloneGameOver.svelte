@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { Button } from '$lib/components';
+	import Trophy from '@lucide/svelte/icons/trophy';
 	import type { GameOverData } from '../../../game/types';
 	import { formatScore } from '$lib/client/format';
 
@@ -21,7 +22,7 @@
 		<p class="meta">Pontos · {data.duration}s</p>
 
 		{#if isPersonalBest}
-			<div class="badge">⭐ Novo recorde pessoal!</div>
+			<div class="badge"><Trophy size={15} aria-hidden="true" /> Novo recorde pessoal!</div>
 			<p class="best-hint">Salvo no navegador.</p>
 		{/if}
 
@@ -84,6 +85,9 @@
 	}
 
 	.badge {
+		display: inline-flex;
+		align-items: center;
+		gap: 6px;
 		align-self: flex-start;
 		padding: 7px 14px;
 		border-radius: 999px;

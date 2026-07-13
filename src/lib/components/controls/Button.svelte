@@ -38,6 +38,7 @@
 		display: inline-flex;
 		align-items: center;
 		justify-content: center;
+		gap: var(--space-sm);
 		min-height: 48px;
 		padding: 0 var(--space-lg);
 		font-weight: var(--fw-black);

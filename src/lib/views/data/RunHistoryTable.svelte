@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { DataTable, Pagination, ShareButton, StatusMessage } from '$lib/components';
+	import Play from '@lucide/svelte/icons/play';
 	import { resolve } from '$app/paths';
 	import type { PaginatedRuns } from '$lib/types';
 	import { formatScore } from '$lib/client/format';
@@ -57,17 +58,17 @@
 {:else if !runs || runs.runs.length === 0}
 	<StatusMessage>Nenhuma partida encontrada.</StatusMessage>
 {:else}
-	<DataTable>
+	<DataTable caption="Histórico de partidas">
 		<thead>
 			<tr>
-				<th>#</th>
-				<th>Score</th>
-				<th>Duração</th>
-				<th>Fim</th>
-				<th>Versão</th>
-				<th>Data</th>
-				<th></th>
-				<th></th>
+				<th scope="col">#</th>
+				<th scope="col">Score</th>
+				<th scope="col">Duração</th>
+				<th scope="col">Fim</th>
+				<th scope="col">Versão</th>
+				<th scope="col">Data</th>
+				<th scope="col"><span class="sr-only">Replay</span></th>
+				<th scope="col"><span class="sr-only">Compartilhar</span></th>
 			</tr>
 		</thead>
 		<tbody>
@@ -81,7 +82,14 @@
 					<td class="muted sm">{fmtDate(run.finishedAt)}</td>
 					<td>
 						{#if run.validationStatus === 'validated'}
-							<a href={resolve(`/replay/${run.id}`)} class="replay-link" title="Ver replay">▶</a>
+							<a
+								href={resolve(`/replay/${run.id}`)}
+								class="replay-link"
+								aria-label="Ver replay desta partida"
+								title="Ver replay"
+							>
+								<Play size={16} aria-hidden="true" />
+							</a>
 						{:else}
 							<span class="muted sm">—</span>
 						{/if}

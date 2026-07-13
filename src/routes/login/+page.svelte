@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { Button, Field, Notice, PageSection, Panel, SectionHeading, Stack, StatusMessage } from '$lib/components';
+	import LogIn from '@lucide/svelte/icons/log-in';
 	import { onMount } from 'svelte';
 	import { resolve } from '$app/paths';
 	import AuthAccountPanel from '$lib/views/auth/AuthAccountPanel.svelte';
@@ -152,7 +153,10 @@
 						placeholder="Sua senha"
 					/>
 
-					<Button onclick={submitLogin}>Entrar</Button>
+					<Button onclick={submitLogin}>
+						<LogIn size={18} aria-hidden="true" />
+						Entrar
+					</Button>
 
 					<Stack direction="row" gap="md">
 						<a

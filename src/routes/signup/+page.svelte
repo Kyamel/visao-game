@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { Button, Field, Notice, PageSection, Panel, SectionHeading, Stack, StatusMessage } from '$lib/components';
+	import UserPlus from '@lucide/svelte/icons/user-plus';
 	import { onMount } from 'svelte';
 	import { resolve } from '$app/paths';
 	import AuthAccountPanel from '$lib/views/auth/AuthAccountPanel.svelte';
@@ -164,7 +165,10 @@
 						placeholder="Mínimo de 8 caracteres"
 					/>
 
-					<Button onclick={submitRegister}>Criar conta</Button>
+					<Button onclick={submitRegister}>
+						<UserPlus size={18} aria-hidden="true" />
+						Criar conta
+					</Button>
 
 					<Stack direction="row" gap="md">
 						<a class="link" href={resolve('/login')}>Já tenho conta</a>

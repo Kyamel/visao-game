@@ -5,12 +5,19 @@
 	 * A horizontally-scrollable table shell with the shared cell styling. Pages
 	 * provide `<thead>`/`<tbody>` as children; the base `table`/`th`/`td` look
 	 * (which followed, following and the leaderboard each re-declared) lives here.
+	 *
+	 * `caption` gives the table an accessible name for screen readers. It is
+	 * visually hidden but announced, so always pass a short description of the
+	 * table's contents.
 	 */
-	let { children } = $props<{ children: Snippet }>();
+	let { caption, children } = $props<{ caption?: string; children: Snippet }>();
 </script>
 
 <div class="table-shell">
 	<table>
+		{#if caption}
+			<caption class="sr-only">{caption}</caption>
+		{/if}
 		{@render children()}
 	</table>
 </div>

@@ -9,6 +9,8 @@
 		StatusChip,
 		StatusMessage
 	} from '$lib/components';
+	import UserPlus from '@lucide/svelte/icons/user-plus';
+	import Check from '@lucide/svelte/icons/check';
 	import { onMount } from 'svelte';
 	import { COURSE_LABELS } from '$lib/constants';
 	import { resolve } from '$app/paths';
@@ -101,16 +103,16 @@
 		</Panel>
 	{:else}
 		<Panel>
-			<DataTable>
+			<DataTable caption="Jogadores que seguem você">
 				<thead>
 						<tr>
-							<th>#</th>
-							<th>Jogador</th>
-							<th>Curso</th>
-							<th>Status</th>
-							<th>Melhor score</th>
-							<th>Segue desde</th>
-							<th></th>
+							<th scope="col">#</th>
+							<th scope="col">Jogador</th>
+							<th scope="col">Curso</th>
+							<th scope="col">Status</th>
+							<th scope="col">Melhor score</th>
+							<th scope="col">Segue desde</th>
+							<th scope="col"><span class="sr-only">Ações</span></th>
 						</tr>
 					</thead>
 					<tbody>
@@ -137,7 +139,13 @@
 											disabled={entry.isFollowing || followLoadingId === entry.playerId}
 											onclick={() => entry.playerId && followBack(entry.playerId)}
 										>
-											{entry.isFollowing ? 'Seguindo' : 'Seguir de volta'}
+											{#if entry.isFollowing}
+												<Check size={15} aria-hidden="true" />
+												Seguindo
+											{:else}
+												<UserPlus size={15} aria-hidden="true" />
+												Seguir de volta
+											{/if}
 										</button>
 									{/if}
 								</td>
@@ -171,11 +179,14 @@
 	}
 
 	.follow-btn {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--space-xs);
 		border: none;
 		border-radius: var(--radius-sm);
 		padding: 6px var(--space-sm);
 		background: var(--color-brand);
-		color: var(--color-brand-dark);
+		color: var(--color-on-brand);
 		font-size: var(--text-xs);
 		font-weight: var(--fw-bold);
 		cursor: pointer;
