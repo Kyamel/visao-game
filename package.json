@@ -28,6 +28,8 @@
 		"db:generate": "drizzle-kit generate",
 		"engine:list": "node scripts/use-engine-version.mjs --list",
 		"engine:use": "node scripts/use-engine-version.mjs",
+		"secrets:list": "wrangler secret list",
+		"secrets:jwt": "wrangler secret put JWT_SECRET",
 		"deploy": "npm run build && wrangler deploy",
 		"cf-typegen": "wrangler types ./src/worker-configuration.d.ts"
 	},

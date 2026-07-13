@@ -82,7 +82,36 @@ wrangler d1 execute visao-game-db --local --file=./dump.sql
 
 ## Variaveis de ambiente
 
+### Local
+
+O Wrangler carrega `.dev.vars` apenas no desenvolvimento local (`wrangler dev` /
+`npm run preview`). Esse arquivo nao e enviado para o Worker em producao.
+
+```bash
+cp .dev.vars.example .dev.vars
+```
+
+### Producao
+
+`JWT_SECRET` e obrigatorio em producao. Sem ele, qualquer request do app principal
+falha com 500 porque o servidor nao consegue validar/criar cookies de auth.
+
+```bash
+# gere um valor longo e guarde em um gerenciador de senhas
+openssl rand -base64 48
+
+# depois cole o valor quando o Wrangler pedir
+npm run secrets:jwt
+```
+
+Para conferir os secrets cadastrados:
+
+```bash
+npm run secrets:list
+```
+
 ```text
+JWT_SECRET
 APP_BASE_URL
 RESEND_API_KEY
 RESEND_FROM_EMAIL
@@ -90,6 +119,7 @@ BUG_REPORT_TO_EMAIL
 ```
 
 `APP_BASE_URL` e usado para montar links absolutos em email. Se estiver ausente, o servidor usa `url.origin`.
+`RESEND_API_KEY` e `RESEND_FROM_EMAIL` sao necessarios para enviar emails reais.
 `BUG_REPORT_TO_EMAIL` e opcional; se estiver ausente, os reports vao para `bugs@mail.visaojunior.com.br`.
 
 ## Observacoes
