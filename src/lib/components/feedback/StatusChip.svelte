@@ -5,7 +5,7 @@
 		variant = 'default',
 		children
 	}: {
-		variant?: 'default' | 'verified' | 'pending';
+		variant?: 'default' | 'verified' | 'pending' | 'current';
 		children: Snippet;
 	} = $props();
 </script>
@@ -14,6 +14,7 @@
 	class="chip"
 	class:chip--verified={variant === 'verified'}
 	class:chip--pending={variant === 'pending'}
+	class:chip--current={variant === 'current'}
 >
 	{@render children()}
 </span>
@@ -38,5 +39,16 @@
 	.chip--pending {
 		background: color-mix(in srgb, var(--color-warning, #f59e0b) 16%, white);
 		color: #8a5a00;
+	}
+
+	/* A compact, solid brand pill — e.g. "this session". */
+	.chip--current {
+		min-height: 0;
+		padding: 2px 8px;
+		background: var(--color-brand);
+		color: var(--color-on-brand);
+		font-size: var(--text-xs);
+		font-weight: var(--fw-black);
+		white-space: nowrap;
 	}
 </style>

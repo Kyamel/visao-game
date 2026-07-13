@@ -12,6 +12,9 @@
 
 /* containers */
 export { default as Container } from './containers/Container.svelte';
+export { default as DataTable } from './containers/DataTable.svelte';
+export { default as List } from './containers/List.svelte';
+export { default as ListItem } from './containers/ListItem.svelte';
 export { default as Panel } from './containers/Panel.svelte';
 export { default as PageSection } from './containers/PageSection.svelte';
 export { default as SectionHeading } from './containers/SectionHeading.svelte';

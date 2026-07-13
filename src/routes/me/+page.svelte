@@ -1,11 +1,14 @@
 <script lang="ts">
 	import {
 		Button,
+		EmptyState,
 		PageSection,
 		Panel,
 		SectionHeading,
+		Stack,
 		StatGrid,
-		StatusChip
+		StatusChip,
+		StatusMessage
 	} from '$lib/components';
 	import { onMount } from 'svelte';
 	import RunHistoryTable from '$lib/views/data/RunHistoryTable.svelte';
@@ -103,100 +106,69 @@
 	/>
 
 	{#if loading}
-		<Panel><p class="muted">Carregando conta…</p></Panel>
+		<Panel><StatusMessage>Carregando conta…</StatusMessage></Panel>
 	{:else if errorMsg}
-		<Panel variant="error"><p class="danger">{errorMsg}</p></Panel>
+		<Panel variant="error"><StatusMessage variant="danger">{errorMsg}</StatusMessage></Panel>
 	{:else if !authPlayer || !profile}
 		<Panel>
-			<div class="empty-state">
-				<p>Você ainda não está autenticado.</p>
-				<Button href="/login">Entrar ou criar conta</Button>
-			</div>
+			<EmptyState message="Você ainda não está autenticado.">
+				{#snippet action()}
+					<Button href="/login">Entrar ou criar conta</Button>
+				{/snippet}
+			</EmptyState>
 		</Panel>
 	{:else}
-		<Panel>
-			<h2 class="profile-name">{profile.name}</h2>
-			<div class="identity-line">
-				<p class="course">
-					{COURSE_LABELS[profile.course as keyof typeof COURSE_LABELS] ?? profile.course}
-				</p>
-				<StatusChip variant="verified">Conta autenticada</StatusChip>
-				{#if profile.institutional}
-					<StatusChip variant="verified">UFOP verificado</StatusChip>
-				{/if}
-			</div>
+		<Stack gap="md">
+			<Panel>
+				<Stack gap="sm">
+					<h2 class="profile-name">{profile.name}</h2>
+					<Stack direction="row" gap="sm" align="center">
+						<StatusMessage>
+							{COURSE_LABELS[profile.course as keyof typeof COURSE_LABELS] ?? profile.course}
+						</StatusMessage>
+						<StatusChip variant="verified">Conta autenticada</StatusChip>
+						{#if profile.institutional}
+							<StatusChip variant="verified">UFOP verificado</StatusChip>
+						{/if}
+					</Stack>
 
-			<p class="email-line">{profile.email ?? authPlayer.email ?? 'Sem email'}</p>
+					<StatusMessage>{profile.email ?? authPlayer.email ?? 'Sem email'}</StatusMessage>
 
-			<StatGrid {stats} />
+					<StatGrid {stats} />
 
-			<div class="actions">
-				<Button href="/following" variant="secondary">Seguindo</Button>
-				<Button href="/followed" variant="secondary">Seguidores</Button>
-				<Button href={`/player/${authPlayer.id}`} variant="secondary">Perfil público</Button>
-				<Button href="/sessions" variant="secondary">Sessões e dispositivos</Button>
-				{#if !profile.emailVerified}
-					<Button href="/verify" variant="secondary">Verificar email</Button>
-				{/if}
-			</div>
-		</Panel>
+					<Stack direction="row" gap="sm">
+						<Button href="/following" variant="secondary">Seguindo</Button>
+						<Button href="/followed" variant="secondary">Seguidores</Button>
+						<Button href={`/player/${authPlayer.id}`} variant="secondary">Perfil público</Button>
+						<Button href="/sessions" variant="secondary">Sessões e dispositivos</Button>
+						{#if !profile.emailVerified}
+							<Button href="/verify" variant="secondary">Verificar email</Button>
+						{/if}
+					</Stack>
+				</Stack>
+			</Panel>
 
-		<Panel>
-			<h3 class="section-title">Histórico de partidas</h3>
-			<RunHistoryTable
-				{runs}
-				page={runsPage}
-				perPage={50}
-				loading={runsLoading}
-				error={runsError}
-				onPageChange={(p) => {
-					runsPage = p;
-					void loadRuns(authPlayer?.id, p);
-				}}
-			/>
-		</Panel>
+			<Panel>
+				<h3 class="section-title">Histórico de partidas</h3>
+				<RunHistoryTable
+					{runs}
+					page={runsPage}
+					perPage={50}
+					loading={runsLoading}
+					error={runsError}
+					onPageChange={(p) => {
+						runsPage = p;
+						void loadRuns(authPlayer?.id, p);
+					}}
+				/>
+			</Panel>
+		</Stack>
 	{/if}
 </PageSection>
 
 <style>
-	.muted {
-		color: var(--color-muted);
-	}
-	.danger {
-		color: var(--color-danger);
-	}
-
-	.empty-state {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		justify-content: space-between;
-		gap: var(--space-md);
-	}
-
 	.profile-name {
 		margin: 0;
-	}
-
-	.identity-line {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		gap: var(--space-sm);
-		margin-top: var(--space-xs);
-	}
-
-	.course,
-	.email-line {
-		color: var(--color-muted);
-		margin: 0;
-	}
-
-	.actions {
-		display: flex;
-		gap: var(--space-sm);
-		flex-wrap: wrap;
-		margin-top: var(--space-md);
 	}
 
 	.section-title {

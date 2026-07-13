@@ -1,5 +1,16 @@
 <script lang="ts">
-	import { Button, PageSection, Panel, SectionHeading } from '$lib/components';
+	import {
+		Button,
+		EmptyState,
+		List,
+		ListItem,
+		PageSection,
+		Panel,
+		SectionHeading,
+		Stack,
+		StatusChip,
+		StatusMessage
+	} from '$lib/components';
 	import { apiFetch } from '$lib/client/api';
 	import { onMount } from 'svelte';
 	import { fetchAuthSession } from '$lib/client/auth';
@@ -109,152 +120,94 @@
 	/>
 
 	{#if loading}
-		<Panel><p class="muted">Carregando…</p></Panel>
+		<Panel><StatusMessage>Carregando…</StatusMessage></Panel>
 	{:else if !authenticated}
 		<Panel>
-			<p>Você precisa estar autenticado para ver esta página.</p>
-			<Button href="/login">Entrar</Button>
+			<EmptyState message="Você precisa estar autenticado para ver esta página.">
+				{#snippet action()}
+					<Button href="/login">Entrar</Button>
+				{/snippet}
+			</EmptyState>
 		</Panel>
 	{:else}
-		{#if errorMsg}
-			<p class="danger">{errorMsg}</p>
-		{/if}
-
-		<Panel>
-			<h3 class="section-title">Sessões ativas</h3>
-			{#if sessions.length === 0}
-				<p class="muted">Nenhuma sessão ativa.</p>
-			{:else}
-				<ul class="item-list">
-					{#each sessions as s (s.id)}
-						<li class="item">
-							<div class="item-info">
-								<span class="item-label">
-									{s.user_agent ?? 'Dispositivo desconhecido'}
-									{#if s.isCurrent}
-										<span class="badge">Esta sessão</span>
-									{/if}
-								</span>
-								<span class="item-meta">
-									Iniciada em {formatDatetime(s.created_at)} · Última atividade {formatDatetime(
-										s.last_seen_at
-									)}
-								</span>
-							</div>
-							<Button
-								variant="danger"
-								disabled={s.isCurrent || deletingSession === s.id}
-								onclick={() => void terminateSession(s.id)}
-							>
-								{deletingSession === s.id ? 'Encerrando…' : 'Encerrar'}
-							</Button>
-						</li>
-					{/each}
-				</ul>
+		<Stack gap="md">
+			{#if errorMsg}
+				<StatusMessage variant="danger">{errorMsg}</StatusMessage>
 			{/if}
-		</Panel>
 
-		<Panel>
-			<h3 class="section-title">Dispositivos conhecidos</h3>
-			<p class="muted hint">
-				Dispositivos reconhecidos não geram alerta de novo login. Remova os que não reconhecer.
-			</p>
-			{#if devices.length === 0}
-				<p class="muted">Nenhum dispositivo registrado.</p>
-			{:else}
-				<ul class="item-list">
-					{#each devices as d (d.id)}
-						<li class="item">
-							<div class="item-info">
-								<span class="item-label">{d.device_label}</span>
-								<span class="item-meta">
-									Primeira vez em {formatDatetime(d.first_seen_at)} · Visto por último em {formatDatetime(
-										d.last_seen_at
-									)}
-								</span>
-							</div>
-							<Button
-								variant="danger"
-								disabled={deletingDevice === d.id}
-								onclick={() => void deleteDevice(d.id)}
-							>
-								{deletingDevice === d.id ? 'Removendo…' : 'Remover'}
-							</Button>
-						</li>
-					{/each}
-				</ul>
-			{/if}
-		</Panel>
+			<Panel>
+				<Stack gap="md">
+					<h3 class="section-title">Sessões ativas</h3>
+					{#if sessions.length === 0}
+						<StatusMessage>Nenhuma sessão ativa.</StatusMessage>
+					{:else}
+						<List>
+							{#each sessions as s (s.id)}
+								<ListItem>
+									{#snippet label()}{s.user_agent ?? 'Dispositivo desconhecido'}{/snippet}
+									{#snippet badge()}
+										{#if s.isCurrent}<StatusChip variant="current">Esta sessão</StatusChip>{/if}
+									{/snippet}
+									{#snippet meta()}
+										Iniciada em {formatDatetime(s.created_at)} · Última atividade {formatDatetime(
+											s.last_seen_at
+										)}
+									{/snippet}
+									{#snippet action()}
+										<Button
+											variant="danger"
+											disabled={s.isCurrent || deletingSession === s.id}
+											onclick={() => void terminateSession(s.id)}
+										>
+											{deletingSession === s.id ? 'Encerrando…' : 'Encerrar'}
+										</Button>
+									{/snippet}
+								</ListItem>
+							{/each}
+						</List>
+					{/if}
+				</Stack>
+			</Panel>
+
+			<Panel>
+				<Stack gap="md">
+					<h3 class="section-title">Dispositivos conhecidos</h3>
+					<StatusMessage>
+						Dispositivos reconhecidos não geram alerta de novo login. Remova os que não reconhecer.
+					</StatusMessage>
+					{#if devices.length === 0}
+						<StatusMessage>Nenhum dispositivo registrado.</StatusMessage>
+					{:else}
+						<List>
+							{#each devices as d (d.id)}
+								<ListItem>
+									{#snippet label()}{d.device_label}{/snippet}
+									{#snippet meta()}
+										Primeira vez em {formatDatetime(d.first_seen_at)} · Visto por último em {formatDatetime(
+											d.last_seen_at
+										)}
+									{/snippet}
+									{#snippet action()}
+										<Button
+											variant="danger"
+											disabled={deletingDevice === d.id}
+											onclick={() => void deleteDevice(d.id)}
+										>
+											{deletingDevice === d.id ? 'Removendo…' : 'Remover'}
+										</Button>
+									{/snippet}
+								</ListItem>
+							{/each}
+						</List>
+					{/if}
+				</Stack>
+			</Panel>
+		</Stack>
 	{/if}
 </PageSection>
 
 <style>
-	.muted {
-		color: var(--color-muted);
-		margin: 0;
-	}
-
-	.danger {
-		color: var(--color-danger);
-	}
-
 	.section-title {
 		margin: 0 0 var(--space-md);
-	}
-
-	.hint {
-		margin-bottom: var(--space-md);
-	}
-
-	.item-list {
-		list-style: none;
-		padding: 0;
-		margin: 0;
-		display: grid;
-		gap: var(--space-sm);
-	}
-
-	.item {
-		display: flex;
-		align-items: start;
-		justify-content: space-between;
-		gap: var(--space-md);
-		padding: var(--space-sm) 0;
-		border-bottom: 1px solid var(--color-border);
-	}
-
-	.item:last-child {
-		border-bottom: none;
-	}
-
-	.item-info {
-		display: grid;
-		gap: 2px;
-		min-width: 0;
-	}
-
-	.item-label {
-		font-weight: var(--fw-black);
-		display: flex;
-		align-items: center;
-		gap: var(--space-sm);
-		flex-wrap: wrap;
-		word-break: break-all;
-	}
-
-	.item-meta {
-		color: var(--color-muted);
-		font-size: var(--text-sm);
-	}
-
-	.badge {
-		display: inline-block;
-		padding: 2px 8px;
-		border-radius: var(--radius-full);
-		background: var(--color-brand);
-		color: var(--color-on-brand);
-		font-size: var(--text-xs, 0.7rem);
-		font-weight: var(--fw-black);
-		white-space: nowrap;
 	}
 </style>

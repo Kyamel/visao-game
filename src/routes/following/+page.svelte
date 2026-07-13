@@ -1,5 +1,14 @@
 <script lang="ts">
-	import { Button, PageSection, Panel, SectionHeading, StatusChip } from '$lib/components';
+	import {
+		Button,
+		DataTable,
+		EmptyState,
+		PageSection,
+		Panel,
+		SectionHeading,
+		StatusChip,
+		StatusMessage
+	} from '$lib/components';
 	import { onMount } from 'svelte';
 	import { COURSE_LABELS } from '$lib/constants';
 	import { resolve } from '$app/paths';
@@ -74,27 +83,28 @@
 
 	{#if !authPlayer && !loading}
 		<Panel>
-			<div class="empty-state">
-				<p>Você precisa entrar na sua conta para seguir outros jogadores.</p>
-				<Button href="/login">Entrar agora</Button>
-			</div>
+			<EmptyState message="Você precisa entrar na sua conta para seguir outros jogadores.">
+				{#snippet action()}
+					<Button href="/login">Entrar agora</Button>
+				{/snippet}
+			</EmptyState>
 		</Panel>
 	{:else if loading}
-		<Panel><p class="muted">Carregando…</p></Panel>
+		<Panel><StatusMessage>Carregando…</StatusMessage></Panel>
 	{:else if errorMsg}
-		<Panel variant="error"><p class="danger">{errorMsg}</p></Panel>
+		<Panel variant="error"><StatusMessage variant="danger">{errorMsg}</StatusMessage></Panel>
 	{:else if following.length === 0}
 		<Panel>
-			<p class="muted">
-				Você ainda não segue ninguém. Encontre jogadores no <a href={resolve('/leaderboard')}
-					>leaderboard</a
+			<StatusMessage>
+				Você ainda não segue ninguém. Encontre jogadores no <a
+					class="inline-a"
+					href={resolve('/leaderboard')}>leaderboard</a
 				> e clique no perfil deles.
-			</p>
+			</StatusMessage>
 		</Panel>
 	{:else}
 		<Panel>
-			<div class="table-shell">
-				<table>
+			<DataTable>
 					<thead>
 						<tr>
 							<th>#</th>
@@ -134,51 +144,14 @@
 							</tr>
 						{/each}
 					</tbody>
-				</table>
-			</div>
+			</DataTable>
 		</Panel>
 	{/if}
 </PageSection>
 
 <style>
-	.muted {
-		color: var(--color-muted);
-	}
-	.danger {
-		color: var(--color-danger);
-	}
 
-	.empty-state {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		justify-content: space-between;
-		gap: var(--space-md);
-	}
 
-	.table-shell {
-		overflow-x: auto;
-	}
-	table {
-		width: 100%;
-		border-collapse: collapse;
-	}
-	th,
-	td {
-		padding: var(--space-md) var(--space-sm);
-		border-bottom: 1px solid var(--color-border);
-		text-align: left;
-	}
-	th {
-		color: var(--color-muted);
-		font-size: var(--text-sm);
-	}
-	td.muted {
-		color: var(--color-muted);
-	}
-	td.sm {
-		font-size: var(--text-sm);
-	}
 
 	.rank-badge {
 		min-width: 34px;

@@ -4,11 +4,13 @@
 		PageSection,
 		Panel,
 		SectionHeading,
+		Stack,
 		StatGrid,
-		StatusChip
+		StatusChip,
+		StatusMessage
 	} from '$lib/components';
 	import { onMount } from 'svelte';
-	import { page } from '$app/stores';
+	import { page } from '$app/state';
 	import RunHistoryTable from '$lib/views/data/RunHistoryTable.svelte';
 	import { COURSE_LABELS } from '$lib/constants';
 	import { fetchAuthSession } from '$lib/client/auth';
@@ -126,15 +128,15 @@
 
 	onMount(() => {
 		void loadSession();
-		const unsub = page.subscribe(($page) => {
-			const nextId = $page.params.playerId ?? '';
-			if (nextId === playerId) return;
-			playerId = nextId;
-			runsPage = 1;
-			loadProfile();
-			loadRuns();
-		});
-		return () => unsub();
+	});
+
+	$effect(() => {
+		const nextId = page.params.playerId ?? '';
+		if (nextId === playerId) return;
+		playerId = nextId;
+		runsPage = 1;
+		loadProfile();
+		loadRuns();
 	});
 </script>
 
@@ -150,85 +152,62 @@
 	/>
 
 	{#if profileLoading}
-		<Panel><p class="muted">Carregando perfil…</p></Panel>
+		<Panel><StatusMessage>Carregando perfil…</StatusMessage></Panel>
 	{:else if profileError}
-		<Panel variant="error"><p class="danger">{profileError}</p></Panel>
+		<Panel variant="error"><StatusMessage variant="danger">{profileError}</StatusMessage></Panel>
 	{:else if profile}
-		<Panel>
-			<h2 class="profile-name">{profile.name}</h2>
-			<div class="identity-line">
-				<p class="course">
-					{COURSE_LABELS[profile.course as keyof typeof COURSE_LABELS] ?? profile.course}
-				</p>
-				<StatusChip variant={profile.institutional ? 'verified' : 'default'}>
-					{profile.institutional ? 'Conta UFOP' : 'Conta'}
-				</StatusChip>
-			</div>
+		<Stack gap="md">
+			<Panel>
+				<Stack gap="sm">
+					<h2 class="profile-name">{profile.name}</h2>
+					<Stack direction="row" gap="sm" align="center">
+						<StatusMessage>
+							{COURSE_LABELS[profile.course as keyof typeof COURSE_LABELS] ?? profile.course}
+						</StatusMessage>
+						<StatusChip variant={profile.institutional ? 'verified' : 'default'}>
+							{profile.institutional ? 'Conta UFOP' : 'Conta'}
+						</StatusChip>
+					</Stack>
 
-			<StatGrid {stats} />
+					<StatGrid {stats} />
 
-			{#if authPlayer && authPlayer.id === playerId}
-				<div class="follow-links">
-					<Button href="/followed" variant="secondary">Ver seguidores</Button>
-				</div>
-			{/if}
+					{#if authPlayer && authPlayer.id === playerId}
+						<Stack direction="row" gap="sm">
+							<Button href="/followed" variant="secondary">Ver seguidores</Button>
+						</Stack>
+					{/if}
 
-			{#if authPlayer && authPlayer.id !== playerId}
-				<div class="follow-btn">
-					<Button
-						variant={profile.isFollowing ? 'secondary' : 'primary'}
-						disabled={followLoading}
-						onclick={toggleFollow}
-					>
-						{profile.isFollowing ? 'Deixar de seguir' : '+ Seguir'}
-					</Button>
-				</div>
-			{/if}
-		</Panel>
+					{#if authPlayer && authPlayer.id !== playerId}
+						<Stack direction="row" gap="sm">
+							<Button
+								variant={profile.isFollowing ? 'secondary' : 'primary'}
+								disabled={followLoading}
+								onclick={toggleFollow}
+							>
+								{profile.isFollowing ? 'Deixar de seguir' : '+ Seguir'}
+							</Button>
+						</Stack>
+					{/if}
+				</Stack>
+			</Panel>
 
-		<Panel>
-			<h3 class="section-title">Histórico de partidas</h3>
-			<RunHistoryTable
-				{runs}
-				page={runsPage}
-				loading={runsLoading}
-				error={runsError}
-				onPageChange={handleRunsPageChange}
-			/>
-		</Panel>
+			<Panel>
+				<h3 class="section-title">Histórico de partidas</h3>
+				<RunHistoryTable
+					{runs}
+					page={runsPage}
+					loading={runsLoading}
+					error={runsError}
+					onPageChange={handleRunsPageChange}
+				/>
+			</Panel>
+		</Stack>
 	{/if}
 </PageSection>
 
 <style>
-	.muted {
-		color: var(--color-muted);
-	}
-	.danger {
-		color: var(--color-danger);
-	}
-
 	.profile-name {
 		margin: 0;
-	}
-
-	.identity-line {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		gap: var(--space-sm);
-		margin-top: var(--space-xs);
-	}
-
-	.course {
-		color: var(--color-muted);
-		margin: 0;
-	}
-
-	.follow-btn {
-		margin-top: var(--space-md);
-	}
-	.follow-links {
-		margin-top: var(--space-md);
 	}
 
 	.section-title {

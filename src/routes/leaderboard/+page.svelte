@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { PageSection, Panel, SectionHeading } from '$lib/components';
+	import { PageSection, Panel, SectionHeading, StatusMessage } from '$lib/components';
 	import { onMount } from 'svelte';
 	import { SvelteURLSearchParams } from 'svelte/reactivity';
 	import LeaderboardTable from '$lib/views/data/LeaderboardTable.svelte';
@@ -202,9 +202,9 @@
 	</Panel>
 
 	{#if loading}
-		<Panel><p class="muted">Carregando leaderboard…</p></Panel>
+		<Panel><StatusMessage>Carregando leaderboard…</StatusMessage></Panel>
 	{:else if errorMsg}
-		<Panel variant="error"><p class="danger">{errorMsg}</p></Panel>
+		<Panel variant="error"><StatusMessage variant="danger">{errorMsg}</StatusMessage></Panel>
 	{:else}
 		<LeaderboardTable
 			{rows}
@@ -227,13 +227,6 @@
 </PageSection>
 
 <style>
-	.muted {
-		color: var(--color-muted);
-	}
-	.danger {
-		color: var(--color-danger);
-	}
-
 	.filters {
 		display: flex;
 		justify-content: space-between;

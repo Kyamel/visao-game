@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { Pagination, Panel, ShareButton } from '$lib/components';
+	import { DataTable, Pagination, Panel, ShareButton } from '$lib/components';
 	import { resolve } from '$app/paths';
 	import type { TableRow } from '$lib/types';
 	import { formatScore } from '$lib/client/format';
@@ -48,54 +48,11 @@
 		{#if pendingRows.length > 0}
 			<div class="pending-list">
 				<p class="pending-title">Em validação</p>
-				<div class="table-shell">
-					<table>
-						<tbody>
-							{#each pendingRows as row (row.runId)}
-								<tr>
-									<td><span class="rank-badge rank-badge--pending">…</span></td>
-									<td>
-										{#if row.playerId}
-											<a href={resolve(`/player/${row.playerId}`)} class="player-link">
-												<strong class="player-name--auth">{row.playerName}</strong>
-											</a>
-										{:else}
-											<strong class="player-name--anon">{row.playerName}</strong>
-										{/if}
-									</td>
-									<td class="muted sm">{row.course}</td>
-									<td><strong>{formatScore(row.score)}</strong></td>
-									<td class="muted sm">{row.leaderboardVersion}</td>
-									<td class="muted sm">—</td>
-									<td class="muted sm">—</td>
-								</tr>
-							{/each}
-						</tbody>
-					</table>
-				</div>
-			</div>
-		{/if}
-
-		{#if rows.length === 0}
-			<p class="empty">Nenhum resultado encontrado.</p>
-		{:else}
-			<div class="table-shell">
-				<table>
-					<thead>
-						<tr>
-							<th>#</th>
-							<th>Jogador</th>
-							<th>Pontuação</th>
-							<th>Versão</th>
-							<th>Curso</th>
-							<th></th>
-							<th></th>
-						</tr>
-					</thead>
+				<DataTable>
 					<tbody>
-						{#each rows as row (row.runId)}
+						{#each pendingRows as row (row.runId)}
 							<tr>
-								<td><span class={rankBadgeClass(row.rank)}>{row.rank ?? '—'}</span></td>
+								<td><span class="rank-badge rank-badge--pending">…</span></td>
 								<td>
 									{#if row.playerId}
 										<a href={resolve(`/player/${row.playerId}`)} class="player-link">
@@ -105,42 +62,79 @@
 										<strong class="player-name--anon">{row.playerName}</strong>
 									{/if}
 								</td>
-								<td>
-									<div class="score-cell">
-										<strong>{formatScore(row.score)}</strong>
-										{#if row.isPlaying}
-											<span class="playing-badge">Jogando</span>
-										{/if}
-									</div>
-								</td>
-								<td class="muted sm">{row.leaderboardVersion}</td>
 								<td class="muted sm">{row.course}</td>
-								<td>
-									{#if row.validationStatus === 'validated'}
-										<a href={resolve(`/replay/${row.runId}`)} class="replay-link" title="Ver replay"
-											>▶</a
-										>
-									{:else}
-										<span class="muted sm">—</span>
-									{/if}
-								</td>
-								<td>
-									{#if row.validationStatus === 'validated'}
-										<ShareButton
-											runId={row.runId}
-											score={row.score}
-											iconOnly
-											shareText={`${row.playerName} fez ${formatScore(row.score)} pts no Visão Game Challenge!`}
-										/>
-									{:else}
-										<span class="muted sm">—</span>
-									{/if}
-								</td>
+								<td><strong>{formatScore(row.score)}</strong></td>
+								<td class="muted sm">{row.leaderboardVersion}</td>
+								<td class="muted sm">—</td>
+								<td class="muted sm">—</td>
 							</tr>
 						{/each}
 					</tbody>
-				</table>
+				</DataTable>
 			</div>
+		{/if}
+
+		{#if rows.length === 0}
+			<p class="empty">Nenhum resultado encontrado.</p>
+		{:else}
+			<DataTable>
+				<thead>
+					<tr>
+						<th>#</th>
+						<th>Jogador</th>
+						<th>Pontuação</th>
+						<th>Versão</th>
+						<th>Curso</th>
+						<th></th>
+						<th></th>
+					</tr>
+				</thead>
+				<tbody>
+					{#each rows as row (row.runId)}
+						<tr>
+							<td><span class={rankBadgeClass(row.rank)}>{row.rank ?? '—'}</span></td>
+							<td>
+								{#if row.playerId}
+									<a href={resolve(`/player/${row.playerId}`)} class="player-link">
+										<strong class="player-name--auth">{row.playerName}</strong>
+									</a>
+								{:else}
+									<strong class="player-name--anon">{row.playerName}</strong>
+								{/if}
+							</td>
+							<td>
+								<div class="score-cell">
+									<strong>{formatScore(row.score)}</strong>
+									{#if row.isPlaying}
+										<span class="playing-badge">Jogando</span>
+									{/if}
+								</div>
+							</td>
+							<td class="muted sm">{row.leaderboardVersion}</td>
+							<td class="muted sm">{row.course}</td>
+							<td>
+								{#if row.validationStatus === 'validated'}
+									<a href={resolve(`/replay/${row.runId}`)} class="replay-link" title="Ver replay">▶</a>
+								{:else}
+									<span class="muted sm">—</span>
+								{/if}
+							</td>
+							<td>
+								{#if row.validationStatus === 'validated'}
+									<ShareButton
+										runId={row.runId}
+										score={row.score}
+										iconOnly
+										shareText={`${row.playerName} fez ${formatScore(row.score)} pts no Visão Game Challenge!`}
+									/>
+								{:else}
+									<span class="muted sm">—</span>
+								{/if}
+							</td>
+						</tr>
+					{/each}
+				</tbody>
+			</DataTable>
 
 			{#if onPageChange}
 				<Pagination {page} {totalPages} {onPageChange} />
@@ -191,31 +185,6 @@
 	.pending-title {
 		margin: 0;
 		color: var(--color-muted);
-		font-size: var(--text-sm);
-	}
-
-	.table-shell {
-		overflow-x: auto;
-	}
-
-	table {
-		width: 100%;
-		border-collapse: collapse;
-	}
-	th,
-	td {
-		padding: var(--space-md) var(--space-sm);
-		border-bottom: 1px solid var(--color-border);
-		text-align: left;
-	}
-	th {
-		color: var(--color-muted);
-		font-size: var(--text-sm);
-	}
-	td.muted {
-		color: var(--color-muted);
-	}
-	td.sm {
 		font-size: var(--text-sm);
 	}
 

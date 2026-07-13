@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { Pagination, ShareButton } from '$lib/components';
+	import { DataTable, Pagination, ShareButton, StatusMessage } from '$lib/components';
 	import { resolve } from '$app/paths';
 	import type { PaginatedRuns } from '$lib/types';
 	import { formatScore } from '$lib/client/format';
@@ -51,88 +51,57 @@
 </script>
 
 {#if loading}
-	<p class="muted">Carregando partidas…</p>
+	<StatusMessage>Carregando partidas…</StatusMessage>
 {:else if error}
-	<p class="danger">{error}</p>
+	<StatusMessage variant="danger">{error}</StatusMessage>
 {:else if !runs || runs.runs.length === 0}
-	<p class="muted">Nenhuma partida encontrada.</p>
+	<StatusMessage>Nenhuma partida encontrada.</StatusMessage>
 {:else}
-	<div class="table-shell">
-		<table class="runs-table">
-			<thead>
+	<DataTable>
+		<thead>
+			<tr>
+				<th>#</th>
+				<th>Score</th>
+				<th>Duração</th>
+				<th>Fim</th>
+				<th>Versão</th>
+				<th>Data</th>
+				<th></th>
+				<th></th>
+			</tr>
+		</thead>
+		<tbody>
+			{#each runs.runs as run, i (run.id)}
 				<tr>
-					<th>#</th>
-					<th>Score</th>
-					<th>Duração</th>
-					<th>Fim</th>
-					<th>Versão</th>
-					<th>Data</th>
-					<th></th>
-					<th></th>
+					<td class="muted">{(page - 1) * effectivePerPage + i + 1}</td>
+					<td><strong>{formatScore(run.score)}</strong></td>
+					<td class="muted">{fmtDuration(run.durationSecs)}</td>
+					<td class="muted sm">{fmtEndReason(run)}</td>
+					<td class="muted sm">{run.leaderboardVersion}</td>
+					<td class="muted sm">{fmtDate(run.finishedAt)}</td>
+					<td>
+						{#if run.validationStatus === 'validated'}
+							<a href={resolve(`/replay/${run.id}`)} class="replay-link" title="Ver replay">▶</a>
+						{:else}
+							<span class="muted sm">—</span>
+						{/if}
+					</td>
+					<td>
+						{#if run.validationStatus === 'validated'}
+							<ShareButton runId={run.id} score={run.score} iconOnly />
+						{:else}
+							<span class="muted sm">—</span>
+						{/if}
+					</td>
 				</tr>
-			</thead>
-			<tbody>
-				{#each runs.runs as run, i (run.id)}
-					<tr>
-						<td class="muted">{(page - 1) * effectivePerPage + i + 1}</td>
-						<td><strong>{formatScore(run.score)}</strong></td>
-						<td class="muted">{fmtDuration(run.durationSecs)}</td>
-						<td class="muted sm">{fmtEndReason(run)}</td>
-						<td class="muted sm">{run.leaderboardVersion}</td>
-						<td class="muted sm">{fmtDate(run.finishedAt)}</td>
-						<td>
-							{#if run.validationStatus === 'validated'}
-								<a href={resolve(`/replay/${run.id}`)} class="replay-link" title="Ver replay">▶</a>
-							{:else}
-								<span class="muted sm">—</span>
-							{/if}
-						</td>
-						<td>
-							{#if run.validationStatus === 'validated'}
-								<ShareButton runId={run.id} score={run.score} iconOnly />
-							{:else}
-								<span class="muted sm">—</span>
-							{/if}
-						</td>
-					</tr>
-				{/each}
-			</tbody>
-		</table>
-	</div>
+			{/each}
+		</tbody>
+	</DataTable>
 
 	<Pagination {page} {totalPages} {onPageChange} />
 {/if}
 
 <style>
-	.muted {
-		color: var(--color-muted);
-	}
-	.danger {
-		color: var(--color-danger);
-	}
-
-	.table-shell {
-		overflow-x: auto;
-	}
-
-	.runs-table {
-		width: 100%;
-		border-collapse: collapse;
-	}
-	.runs-table th,
-	.runs-table td {
-		padding: var(--space-md) var(--space-sm);
-		border-bottom: 1px solid var(--color-border);
-		text-align: left;
-	}
-	.runs-table th {
-		color: var(--color-muted);
-		font-size: var(--text-sm);
-	}
-	.runs-table td.sm {
-		font-size: var(--text-sm);
-	}
-
 	.replay-link {
 		display: inline-flex;
 		align-items: center;

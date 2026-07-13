@@ -1,5 +1,14 @@
 <script lang="ts">
-	import { Button, PageSection, Panel, SectionHeading, StatusChip } from '$lib/components';
+	import {
+		Button,
+		DataTable,
+		EmptyState,
+		PageSection,
+		Panel,
+		SectionHeading,
+		StatusChip,
+		StatusMessage
+	} from '$lib/components';
 	import { onMount } from 'svelte';
 	import { COURSE_LABELS } from '$lib/constants';
 	import { resolve } from '$app/paths';
@@ -76,24 +85,24 @@
 
 	{#if !authPlayer && !loading}
 		<Panel>
-			<div class="empty-state">
-				<p>Você precisa entrar na sua conta para ver seguidores.</p>
-				<Button href="/login">Entrar agora</Button>
-			</div>
+			<EmptyState message="Você precisa entrar na sua conta para ver seguidores.">
+				{#snippet action()}
+					<Button href="/login">Entrar agora</Button>
+				{/snippet}
+			</EmptyState>
 		</Panel>
 	{:else if loading}
-		<Panel><p class="muted">Carregando…</p></Panel>
+		<Panel><StatusMessage>Carregando…</StatusMessage></Panel>
 	{:else if errorMsg}
-		<Panel variant="error"><p class="danger">{errorMsg}</p></Panel>
+		<Panel variant="error"><StatusMessage variant="danger">{errorMsg}</StatusMessage></Panel>
 	{:else if followers.length === 0}
 		<Panel>
-			<p class="muted">Ainda não tem seguidores. Compartilhe seu perfil e pontue alto.</p>
+			<StatusMessage>Ainda não tem seguidores. Compartilhe seu perfil e pontue alto.</StatusMessage>
 		</Panel>
 	{:else}
 		<Panel>
-			<div class="table-shell">
-				<table>
-					<thead>
+			<DataTable>
+				<thead>
 						<tr>
 							<th>#</th>
 							<th>Jogador</th>
@@ -135,52 +144,12 @@
 							</tr>
 						{/each}
 					</tbody>
-				</table>
-			</div>
+			</DataTable>
 		</Panel>
 	{/if}
 </PageSection>
 
 <style>
-	.muted {
-		color: var(--color-muted);
-	}
-	.danger {
-		color: var(--color-danger);
-	}
-
-	.empty-state {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		justify-content: space-between;
-		gap: var(--space-md);
-	}
-
-	.table-shell {
-		overflow-x: auto;
-	}
-	table {
-		width: 100%;
-		border-collapse: collapse;
-	}
-	th,
-	td {
-		padding: var(--space-md) var(--space-sm);
-		border-bottom: 1px solid var(--color-border);
-		text-align: left;
-	}
-	th {
-		color: var(--color-muted);
-		font-size: var(--text-sm);
-	}
-	td.muted {
-		color: var(--color-muted);
-	}
-	td.sm {
-		font-size: var(--text-sm);
-	}
-
 	.rank-badge {
 		min-width: 34px;
 		height: 34px;
@@ -208,12 +177,12 @@
 		background: var(--color-brand);
 		color: var(--color-brand-dark);
 		font-size: var(--text-xs);
-		font-weight: var(--fw-700);
+		font-weight: var(--fw-bold);
 		cursor: pointer;
 	}
 
 	.follow-btn--active {
-		background: var(--color-muted-bg);
+		background: var(--color-surface);
 		color: var(--color-muted);
 		cursor: default;
 	}
