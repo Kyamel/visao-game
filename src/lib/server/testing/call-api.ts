@@ -23,6 +23,8 @@ export type ApiResponse<T = unknown> = {
 	body: T;
 	/** Cookie jar after the handler ran; carry it into the next `callApi`. */
 	cookies: Record<string, string>;
+	/** Set-Cookie headers written by this response, including security attributes. */
+	setCookies: string[];
 	/** Resolves the `platform.ctx.waitUntil()` work the handler scheduled. */
 	settle: () => Promise<void>;
 };
@@ -66,20 +68,45 @@ function isFetchTarget(target: CallTarget): target is FetchTarget {
 
 function createCookieJar(initial: Record<string, string>) {
 	const jar = new Map(Object.entries(initial));
+	const setCookies: string[] = [];
+
+	function serializeCookie(
+		name: string,
+		value: string,
+		options: {
+			path?: string;
+			httpOnly?: boolean;
+			secure?: boolean;
+			sameSite?: boolean | string;
+			maxAge?: number;
+		} = {}
+	): string {
+		const parts = [`${name}=${encodeURIComponent(value)}`];
+		if (options.path) parts.push(`Path=${options.path}`);
+		if (options.httpOnly) parts.push('HttpOnly');
+		if (options.secure) parts.push('Secure');
+		if (options.sameSite) {
+			parts.push(`SameSite=${options.sameSite === true ? 'Strict' : options.sameSite}`);
+		}
+		if (options.maxAge !== undefined) parts.push(`Max-Age=${options.maxAge}`);
+		return parts.join('; ');
+	}
 
 	const cookies: Cookies = {
 		get: (name) => jar.get(name),
 		getAll: () => [...jar].map(([name, value]) => ({ name, value })),
-		set: (name, value) => {
+		set: (name, value, options) => {
 			jar.set(name, value);
+			setCookies.push(serializeCookie(name, value, options));
 		},
-		delete: (name) => {
+		delete: (name, options) => {
 			jar.delete(name);
+			setCookies.push(serializeCookie(name, '', { ...options, maxAge: 0 }));
 		},
 		serialize: (name, value) => `${name}=${encodeURIComponent(value)}`
 	};
 
-	return { cookies, jar };
+	return { cookies, jar, setCookies };
 }
 
 function applySetCookies(response: Response, jar: Map<string, string>): void {
@@ -124,7 +151,7 @@ export async function callApi<T = unknown>(
 	const url = new URL(path, ORIGIN);
 	for (const [key, value] of Object.entries(query)) url.searchParams.set(key, value);
 
-	const { cookies, jar } = createCookieJar(initialCookies);
+	const { cookies, jar, setCookies } = createCookieJar(initialCookies);
 
 	const requestHeaders: Record<string, string> = { ...headers };
 	if (jar.size > 0) {
@@ -219,6 +246,7 @@ export async function callApi<T = unknown>(
 		status: response.status,
 		body: parsed as T,
 		cookies: Object.fromEntries(jar),
+		setCookies: [...setCookies, ...response.headers.getSetCookie()],
 		settle: async () => {
 			await Promise.all(scheduled);
 		}

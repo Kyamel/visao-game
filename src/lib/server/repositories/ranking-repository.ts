@@ -49,13 +49,13 @@ function sortLeaderboardEntries<T extends { score: number; finishedAt: string | 
 
 type LeaderboardPageRow = {
 	total: number;
-	id: string;
+	id: string | null;
 	account_id: string | null;
 	leaderboard_name: string | null;
 	leaderboard_course: string | null;
-	official_score: number;
-	engine_version: string;
-	leaderboard_version: string;
+	official_score: number | null;
+	engine_version: string | null;
+	leaderboard_version: string | null;
 	finished_at: string | null;
 	identity_kind: 'anonymous' | 'authenticated';
 	is_verified: number | null;
@@ -67,19 +67,26 @@ type LeaderboardPage = { entries: RankedEntry[]; total: number };
 function mapPageRow(row: LeaderboardPageRow): RankedEntry {
 	const verified = row.is_verified === 1;
 	return {
-		runId: row.id,
+		runId: row.id ?? '',
 		playerId: row.account_id,
 		name: row.leaderboard_name ?? (row.identity_kind === 'authenticated' ? 'Conta' : 'Anonimo'),
 		course: row.leaderboard_course ?? 'desconhecido',
-		score: row.official_score,
-		engineVersion: row.engine_version,
-		leaderboardVersion: row.leaderboard_version,
+		score: row.official_score ?? 0,
+		engineVersion: row.engine_version ?? '',
+		leaderboardVersion: row.leaderboard_version ?? '',
 		finishedAt: row.finished_at,
 		identityKind: row.identity_kind,
 		validationStatus: 'validated',
 		verified,
 		institutional:
 			verified && !!row.email_normalized && isUfopInstitutionalEmail(row.email_normalized)
+	};
+}
+
+function mapPage(rows: LeaderboardPageRow[]): LeaderboardPage {
+	return {
+		entries: rows.filter((row) => row.id !== null).map(mapPageRow),
+		total: rows[0]?.total ?? 0
 	};
 }
 
@@ -283,19 +290,26 @@ export const RankingRepository = {
 				select id, account_id, leaderboard_name, leaderboard_course,
 					official_score, engine_version, leaderboard_version, finished_at, identity_kind
 				from best_auth where rn = 1
+			),
+			counted as (
+				select count(*) as total from pool
+			),
+			page as (
+				select
+					p.id, p.account_id, p.leaderboard_name, p.leaderboard_course,
+					p.official_score, p.engine_version, p.leaderboard_version, p.finished_at,
+					p.identity_kind,
+					ae.is_verified, ae.email_normalized
+				from pool p
+				left join account_emails ae on ae.account_id = p.account_id and ae.is_primary = true
+				order by p.official_score desc, p.finished_at asc
+				limit ${limit} offset ${offset}
 			)
-			select
-				count(*) over () as total,
-				p.id, p.account_id, p.leaderboard_name, p.leaderboard_course,
-				p.official_score, p.engine_version, p.leaderboard_version, p.finished_at,
-				p.identity_kind,
-				ae.is_verified, ae.email_normalized
-			from pool p
-			left join account_emails ae on ae.account_id = p.account_id and ae.is_primary = true
-			order by p.official_score desc, p.finished_at asc
-			limit ${limit} offset ${offset}
+			select counted.total, page.*
+			from counted
+			left join page on 1 = 1
 		`);
-		return { entries: rows.map(mapPageRow), total: rows[0]?.total ?? 0 };
+		return mapPage(rows);
 	},
 
 	async getRankedEntriesPaginated(
@@ -321,20 +335,31 @@ export const RankingRepository = {
 				  and r.account_id is not null
 				  and r.official_score is not null
 				  ${vc}
+			),
+			eligible as (
+				select
+					ba.id, ba.account_id, ba.leaderboard_name, ba.leaderboard_course,
+					ba.official_score, ba.engine_version, ba.leaderboard_version, ba.finished_at,
+					ba.identity_kind,
+					ae.is_verified, ae.email_normalized
+				from best_auth ba
+				left join account_emails ae on ae.account_id = ba.account_id and ae.is_primary = true
+				where ba.rn = 1
+			),
+			counted as (
+				select count(*) as total from eligible
+			),
+			page as (
+				select *
+				from eligible
+				order by official_score desc, finished_at asc
+				limit ${limit} offset ${offset}
 			)
-			select
-				count(*) over () as total,
-				ba.id, ba.account_id, ba.leaderboard_name, ba.leaderboard_course,
-				ba.official_score, ba.engine_version, ba.leaderboard_version, ba.finished_at,
-				ba.identity_kind,
-				ae.is_verified, ae.email_normalized
-			from best_auth ba
-			left join account_emails ae on ae.account_id = ba.account_id and ae.is_primary = true
-			where ba.rn = 1
-			order by ba.official_score desc, ba.finished_at asc
-			limit ${limit} offset ${offset}
+			select counted.total, page.*
+			from counted
+			left join page on 1 = 1
 		`);
-		return { entries: rows.map(mapPageRow), total: rows[0]?.total ?? 0 };
+		return mapPage(rows);
 	},
 
 	async getInstitutionalEntriesPaginated(
@@ -362,23 +387,34 @@ export const RankingRepository = {
 				  and r.account_id is not null
 				  and r.official_score is not null
 				  ${vc}
+			),
+			eligible as (
+				select
+					ba.id, ba.account_id, ba.leaderboard_name, ba.leaderboard_course,
+					ba.official_score, ba.engine_version, ba.leaderboard_version, ba.finished_at,
+					ba.identity_kind,
+					ae.is_verified, ae.email_normalized
+				from best_auth ba
+				inner join account_emails ae on ae.account_id = ba.account_id and ae.is_primary = true
+				where ba.rn = 1
+				  and ae.is_verified = true
+				  and (ae.email_normalized like '%@ufop.edu.br' or ae.email_normalized like '%.ufop.edu.br')
+				  ${courseClause}
+			),
+			counted as (
+				select count(*) as total from eligible
+			),
+			page as (
+				select *
+				from eligible
+				order by official_score desc, finished_at asc
+				limit ${limit} offset ${offset}
 			)
-			select
-				count(*) over () as total,
-				ba.id, ba.account_id, ba.leaderboard_name, ba.leaderboard_course,
-				ba.official_score, ba.engine_version, ba.leaderboard_version, ba.finished_at,
-				ba.identity_kind,
-				ae.is_verified, ae.email_normalized
-			from best_auth ba
-			inner join account_emails ae on ae.account_id = ba.account_id and ae.is_primary = true
-			where ba.rn = 1
-			  and ae.is_verified = true
-			  and (ae.email_normalized like '%@ufop.edu.br' or ae.email_normalized like '%.ufop.edu.br')
-			  ${courseClause}
-			order by ba.official_score desc, ba.finished_at asc
-			limit ${limit} offset ${offset}
+			select counted.total, page.*
+			from counted
+			left join page on 1 = 1
 		`);
-		return { entries: rows.map(mapPageRow), total: rows[0]?.total ?? 0 };
+		return mapPage(rows);
 	},
 
 	async getTopByIds(db: Db, ids: string[], leaderboardVersion?: string): Promise<RankedEntry[]> {

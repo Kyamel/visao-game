@@ -100,6 +100,16 @@ describe('GET /api/leaderboard', () => {
 		expect(res.body.entries.map((e) => e.rank)).toEqual([1, 2]);
 	});
 
+	it('keeps the real total when the requested page is past the last entry', async () => {
+		await playValidatedRun('Alice');
+
+		const res = await fetchLeaderboard({ page: '2' });
+
+		expect(res.status).toBe(200);
+		expect(res.body).toMatchObject({ page: 2, perPage: 50, total: 1 });
+		expect(res.body.entries).toEqual([]);
+	});
+
 	it('keeps anonymous runs out of the ranked board', async () => {
 		await playValidatedRun('Alice');
 

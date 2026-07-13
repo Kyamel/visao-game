@@ -113,6 +113,13 @@
       "when": 1783660636576,
       "tag": "0015_auth_refresh_rotation",
       "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "6",
+      "when": 1783900800000,
+      "tag": "0016_leaderboard_indexes",
+      "breakpoints": true
     }
   ]
 }

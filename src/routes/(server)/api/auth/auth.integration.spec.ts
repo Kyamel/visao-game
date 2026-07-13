@@ -33,6 +33,24 @@ const ACCOUNT = {
 
 let inbox: CapturedEmail[];
 
+function expectNoTokensInBody(body: unknown) {
+	const serialized = JSON.stringify(body);
+	expect(serialized).not.toContain('accessToken');
+	expect(serialized).not.toContain('refreshToken');
+}
+
+function expectHttpOnlySessionCookies(setCookies: string[]) {
+	const access = setCookies.find((cookie) => cookie.startsWith(`${ACCESS_COOKIE}=`));
+	const refresh = setCookies.find((cookie) => cookie.startsWith(`${REFRESH_COOKIE}=`));
+
+	expect(access).toBeTruthy();
+	expect(refresh).toBeTruthy();
+	expect(access?.toLowerCase()).toContain('httponly');
+	expect(refresh?.toLowerCase()).toContain('httponly');
+	expect(access?.toLowerCase()).toContain('samesite=lax');
+	expect(refresh?.toLowerCase()).toContain('samesite=lax');
+}
+
 async function registerAccount(overrides: Partial<typeof ACCOUNT> = {}, userAgent = CHROME) {
 	return callApi<{ authenticated: boolean; player: { id: string } }>(register, {
 		method: 'POST',
@@ -76,6 +94,8 @@ describe('auth', () => {
 				player: { username: 'tester', emailVerified: false, institutional: false }
 			});
 			expect(res.cookies[ACCESS_COOKIE]).toBeTruthy();
+			expectNoTokensInBody(res.body);
+			expectHttpOnlySessionCookies(res.setCookies);
 
 			const account = await env.D1.prepare('select username, course from accounts where id = ?')
 				.bind(res.body.player.id)
@@ -180,6 +200,8 @@ describe('auth', () => {
 			expect(res.status).toBe(200);
 			expect(res.body).toMatchObject({ authenticated: true });
 			expect(res.cookies[ACCESS_COOKIE]).toBeTruthy();
+			expectNoTokensInBody(res.body);
+			expectHttpOnlySessionCookies(res.setCookies);
 		});
 
 		it('allows login before the email is verified', async () => {
@@ -286,6 +308,23 @@ describe('auth', () => {
 			});
 
 			expect(res.body).toMatchObject({ authenticated: false, player: null });
+		});
+	});
+
+	describe('POST /api/auth/refresh', () => {
+		it('rotates the session through httpOnly cookies without returning tokens to JS', async () => {
+			const registered = await registerAccount();
+
+			const res = await callApi<{ authenticated: boolean }>(refresh, {
+				method: 'POST',
+				path: '/api/auth/refresh',
+				cookies: registered.cookies
+			});
+
+			expect(res.status).toBe(200);
+			expect(res.body).toMatchObject({ authenticated: true });
+			expectNoTokensInBody(res.body);
+			expectHttpOnlySessionCookies(res.setCookies);
 		});
 	});
 

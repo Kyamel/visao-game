@@ -53,7 +53,12 @@ export const accountEmails = sqliteTable(
 		emailNormalizedUnique: uniqueIndex('account_emails_email_normalized_unique').on(
 			table.email_normalized
 		),
-		accountIdIndex: index('account_emails_account_id_index').on(table.account_id)
+		accountIdIndex: index('account_emails_account_id_index').on(table.account_id),
+		accountPrimaryVerifiedIndex: index('account_emails_account_primary_verified_index').on(
+			table.account_id,
+			table.is_primary,
+			table.is_verified
+		)
 	})
 );
 
@@ -219,6 +224,33 @@ export const runs = sqliteTable(
 		statusScoreIndex: index('runs_status_score_index').on(table.status, table.official_score),
 		leaderboardVersionIndex: index('runs_leaderboard_version_index').on(table.leaderboard_version),
 		identityKindIndex: index('runs_identity_kind_index').on(table.identity_kind),
+		leaderboardPageIndex: index('runs_leaderboard_page_index').on(
+			table.status,
+			table.identity_kind,
+			table.official_score,
+			table.finished_at
+		),
+		leaderboardVersionPageIndex: index('runs_leaderboard_version_page_index').on(
+			table.status,
+			table.identity_kind,
+			table.leaderboard_version,
+			table.official_score,
+			table.finished_at
+		),
+		authenticatedBestRunIndex: index('runs_authenticated_best_run_index').on(
+			table.status,
+			table.identity_kind,
+			table.account_id,
+			table.official_score,
+			table.finished_at
+		),
+		pendingAccountVersionIndex: index('runs_pending_account_version_index').on(
+			table.account_id,
+			table.status,
+			table.leaderboard_version,
+			table.submitted_at,
+			table.started_at
+		),
 		createdIpStartedAtIndex: index('runs_created_ip_started_at_index').on(
 			table.created_ip_hash,
 			table.started_at
