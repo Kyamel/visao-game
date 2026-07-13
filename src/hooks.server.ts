@@ -8,7 +8,7 @@ import { createAuthServiceFor, resolvePlayer } from '$lib/server/auth/resolve-pl
 import { getPlatformEnv } from '$lib/server/env';
 
 const handleDb: Handle = async ({ event, resolve }) => {
-	if (building || process.env.STANDALONE_BUILD === '1') {
+	if (building || process.env.STANDALONE_BUILD === '1' || event.route.id === '/game') {
 		return resolve(event);
 	}
 

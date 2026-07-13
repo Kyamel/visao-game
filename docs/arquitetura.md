@@ -93,16 +93,17 @@ Phaser nao calcula score nem colisao. Ele so renderiza o frame atual e dispara e
 - servicos de start, submit, leaderboard e validacao
 - email e camada social
 
-### `src/routes` e `src/routes/api`
+### `src/routes/(server)` e `src/routes/(server)/api`
 
 - paginas da aplicacao principal
 - endpoints HTTP consumidos pela UI e pelo jogo
 
-### `src/routes-standalone`
+### `src/routes/game`
 
 - build estatico para `/game`
 - usa `adapter-static`
 - nao depende de backend nem D1
+- nao herda o shell principal com header e footer
 
 ## Runtime deterministico versionado
 

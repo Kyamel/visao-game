@@ -21,10 +21,17 @@ Dominio esperado: `desafio.visaojunior.com.br`
 
 ### Build standalone
 
-- rotas em `src/routes-standalone`
+- rota `/game` em `src/routes`
 - adapter static
 - publica apenas `/game`
 - nao usa backend nem D1
+- saida em `game-dist`
+
+### Build Workers
+
+- rotas do app e da API em `src/routes/(server)`
+- adapter Cloudflare
+- saida em `server-dist`
 
 ## Comandos principais
 

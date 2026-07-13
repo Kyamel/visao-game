@@ -3,9 +3,9 @@
 	import { onDestroy, onMount, tick } from 'svelte';
 	import GameViewport from '$lib/views/game/GameViewport.svelte';
 	import GameOverOverlay from '$lib/views/game/GameOverOverlay.svelte';
-	import type { GameHandle } from '../../game/runtime/types';
-	import type { GameOverData } from '../../game/types';
-	import { updateLocalBestScore } from '../../game/stores/localBest';
+	import type { GameHandle } from '../../../game/runtime/types';
+	import type { GameOverData } from '../../../game/types';
+	import { updateLocalBestScore } from '../../../game/stores/localBest';
 
 	let container = $state<HTMLDivElement | null>(null);
 	let gameHandle: GameHandle | null = null;
@@ -30,7 +30,7 @@
 
 	onMount(async () => {
 		try {
-			const { createGameRunner } = await import('../../game/runtime/createGameRunner');
+			const { createGameRunner } = await import('../../../game/runtime/createGameRunner');
 			gameHandle = await createGameRunner(container!, {
 				onGameOver: (data) => {
 					if (data.invalidRun) {

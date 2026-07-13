@@ -10,7 +10,8 @@ import { api } from './registry';
  * two disagree loudly instead of silently.
  */
 
-const ROUTES_ROOT = 'src/routes/api';
+const ROUTE_TREE_ROOT = 'src/routes/(server)';
+const ROUTES_ROOT = join(ROUTE_TREE_ROOT, 'api');
 
 /** Routes that answer without a declared contract, and are allowed to. */
 const UNCONTRACTED = new Set(['/api/openapi.json', '/api/docs']);
@@ -22,9 +23,9 @@ function walk(dir: string): string[] {
 	});
 }
 
-/** `src/routes/api/auth/sessions/[sessionId]/+server.ts` → `/api/auth/sessions/[sessionId]` */
+/** `src/routes/(server)/api/auth/sessions/[sessionId]/+server.ts` → `/api/auth/sessions/[sessionId]` */
 function toRoutePath(file: string): string {
-	const dir = relative('src/routes', file).split(sep).slice(0, -1).join('/');
+	const dir = relative(ROUTE_TREE_ROOT, file).split(sep).slice(0, -1).join('/');
 	return `/${dir}`;
 }
 

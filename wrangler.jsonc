@@ -5,12 +5,12 @@
 {
 	"$schema": "node_modules/wrangler/config-schema.json",
 	"name": "visao-game",
-	"main": ".svelte-kit/cloudflare/_worker.js",
+	"main": "server-dist/_worker.js",
 	"compatibility_date": "2026-03-17",
 	"compatibility_flags": ["nodejs_compat", "nodejs_als"],
 	"assets": {
 		"binding": "ASSETS",
-		"directory": ".svelte-kit/cloudflare"
+		"directory": "server-dist"
 	},
 
 	"observability": {

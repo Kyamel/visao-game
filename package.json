@@ -7,7 +7,7 @@
 		"dev": "vite dev",
 		"build": "STANDALONE_BUILD=0 vite build",
 		"build:standalone": "STANDALONE_BUILD=1 vite build && STANDALONE_BUILD=0 svelte-kit sync",
-		"preview:standalone": "npm run build:standalone && sirv standalone-dist --dev --port 4174",
+		"preview:standalone": "npm run build:standalone && sirv game-dist --dev --port 4174",
 		"preview": "npm run build && wrangler dev",
 		"prepare": "svelte-kit sync || echo ''",
 		"check": "STANDALONE_BUILD=0 svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",

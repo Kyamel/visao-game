@@ -7,12 +7,6 @@ const isStandalone = process.env.STANDALONE_BUILD === '1';
 /** @type {import('@sveltejs/kit').Config} */
 const config = {
 	kit: {
-		files: {
-			routes: isStandalone ? 'src/routes-standalone' : 'src/routes'
-		},
-		// The Hono API lives outside `$lib/server` so the client can import
-		// `type ApiRoutes` for the RPC client without tripping the server-only
-		// import guard. Value imports still pull in `$lib/server` and fail there.
 		alias: {
 			$api: 'src/api',
 			$assets: 'src/assets',
@@ -24,14 +18,16 @@ const config = {
 		},
 		adapter: isStandalone
 			? adapterStatic({
-					pages: 'standalone-dist',
-					assets: 'standalone-dist',
-					fallback: null
+					pages: 'game-dist',
+					assets: 'game-dist',
+					fallback: null,
+					strict: false
 				})
 			: adapterCloudflare(),
 		prerender: isStandalone
 			? {
-					crawl: false
+					crawl: false,
+					entries: ['/game']
 				}
 			: undefined,
 		paths: isStandalone

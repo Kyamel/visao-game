@@ -8,6 +8,8 @@ node_modules
 /.svelte-kit
 /build
 /standalone-dist
+/server-dist
+/game-dist
 
 # OS
 .DS_Store

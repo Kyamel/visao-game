@@ -48,7 +48,7 @@ O Visao Game e um shooter vertical mobile-first usado como experiencia gamificad
 - `/me`, `/player/:playerId`, `/following`, `/followed`: perfil e camada social
 - `/login`, `/signup`, `/recover`, `/verify`, `/auth`: autenticacao e estado da conta
 - `/sessions`: dispositivos e sessoes ativas
-- `/game`: build standalone/offline
+- `/game`: build standalone/offline fora do shell principal
 
 ## Fluxo resumido da run
 
@@ -67,5 +67,5 @@ O Visao Game e um shooter vertical mobile-first usado como experiencia gamificad
 - `src/lib/engine`: runtime deterministico versionado
 - `src/game`: renderer e cenas Phaser
 - `src/lib/server`: auth, banco, repositorios e servicos
-- `src/routes/api`: fronteira HTTP
-- `src/routes-standalone`: build estatico do jogo offline
+- `src/routes/(server)`: paginas do app e fronteira HTTP com shell principal
+- `src/routes/game`: build estatico do jogo offline
