@@ -8,6 +8,7 @@ import { RunRejectionReason } from '$lib/types';
 export type Run = InferSelectModel<typeof runs>;
 export type RunValidationCheckpoint = InferSelectModel<typeof runValidationCheckpoints>;
 export type PendingRunStatus = 'queued' | 'processing';
+export type RunHistorySort = 'recent' | 'score';
 
 export type CreateRunData = {
 	seed: string;
@@ -317,17 +318,36 @@ export const RunRepository = {
 		return db.$count(runs, inArray(runs.status, ['queued', 'processing']));
 	},
 
-	async findByPlayerId(db: Db, playerId: string, limit = 50, offset = 0): Promise<Run[]> {
+	async findByPlayerId(
+		db: Db,
+		playerId: string,
+		limit = 50,
+		offset = 0,
+		sort: RunHistorySort = 'recent'
+	): Promise<Run[]> {
 		return db
 			.select()
 			.from(runs)
 			.where(and(eq(runs.account_id, playerId), eq(runs.status, 'validated')))
-			.orderBy(desc(runs.finished_at))
+			.orderBy(
+				...(sort === 'score'
+					? [desc(runs.official_score), asc(runs.finished_at)]
+					: [desc(runs.finished_at)])
+			)
 			.limit(limit)
 			.offset(offset);
 	},
 
-	async findVisibleByPlayerId(db: Db, playerId: string, limit = 50, offset = 0): Promise<Run[]> {
+	async findVisibleByPlayerId(
+		db: Db,
+		playerId: string,
+		limit = 50,
+		offset = 0,
+		sort: RunHistorySort = 'recent'
+	): Promise<Run[]> {
+		const recentExpression = sql<string>`coalesce(${runs.finished_at}, ${runs.submitted_at}, ${runs.started_at})`;
+		const scoreExpression = sql<number>`coalesce(${runs.official_score}, ${runs.client_score}, 0)`;
+
 		return db
 			.select()
 			.from(runs)
@@ -338,7 +358,9 @@ export const RunRepository = {
 				)
 			)
 			.orderBy(
-				desc(sql<string>`coalesce(${runs.finished_at}, ${runs.submitted_at}, ${runs.started_at})`)
+				...(sort === 'score'
+					? [desc(scoreExpression), desc(recentExpression)]
+					: [desc(recentExpression)])
 			)
 			.limit(limit)
 			.offset(offset);

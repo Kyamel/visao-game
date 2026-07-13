@@ -17,8 +17,8 @@
 
 <style>
 	.stat-grid {
-		display: flex;
-		flex-wrap: wrap;
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(136px, 1fr));
 		gap: var(--space-sm);
 		margin-top: var(--space-sm);
 	}
@@ -30,16 +30,22 @@
 		display: flex;
 		flex-direction: column;
 		align-items: center;
+		justify-content: center;
+		min-height: 92px;
 		min-width: 88px;
+		text-align: center;
 	}
 	.stat-value {
 		font-size: var(--text-xl);
 		font-weight: var(--fw-black);
 		color: var(--color-brand);
+		font-variant-numeric: tabular-nums;
+		line-height: 1.1;
 	}
 	.stat-label {
 		font-size: var(--text-xs);
 		color: var(--color-muted);
 		margin-top: var(--space-xs);
+		line-height: 1.25;
 	}
 </style>

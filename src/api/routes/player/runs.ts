@@ -28,7 +28,7 @@ export const playerRuns = defineEndpoint({
 	async handler({ params, query, event }) {
 		const { db, player: viewer } = event.locals;
 		const { playerId } = params;
-		const { page, perPage } = query;
+		const { page, perPage, sort } = query;
 		const offset = (page - 1) * perPage;
 
 		// The owner sees their still-validating runs; everyone else sees finished ones.
@@ -41,8 +41,8 @@ export const playerRuns = defineEndpoint({
 
 		const [runs, total, emailState] = await Promise.all([
 			includePending
-				? RunRepository.findVisibleByPlayerId(db, playerId, perPage, offset)
-				: RunRepository.findByPlayerId(db, playerId, perPage, offset),
+				? RunRepository.findVisibleByPlayerId(db, playerId, perPage, offset, sort)
+				: RunRepository.findByPlayerId(db, playerId, perPage, offset, sort),
 			includePending
 				? RunRepository.countVisibleByPlayerId(db, playerId)
 				: RunRepository.countByPlayerId(db, playerId),
@@ -73,7 +73,8 @@ export const playerRuns = defineEndpoint({
 			})),
 			total,
 			page,
-			perPage
+			perPage,
+			sort
 		};
 	}
 });

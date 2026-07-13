@@ -12,3 +12,7 @@ CREATE INDEX `runs_authenticated_best_run_index`
 
 CREATE INDEX `runs_pending_account_version_index`
   ON `runs` (`account_id`, `status`, `leaderboard_version`, `submitted_at`, `started_at`);
+--> statement-breakpoint
+
+CREATE INDEX `runs_account_status_score_index`
+  ON `runs` (`account_id`, `status`, `official_score`, `finished_at`);

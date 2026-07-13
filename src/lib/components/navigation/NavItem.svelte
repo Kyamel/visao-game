@@ -28,6 +28,7 @@
 		display: inline-flex;
 		align-items: center;
 		gap: 6px;
+		min-height: 40px;
 		padding: var(--space-sm) var(--space-md);
 		border-radius: var(--radius-full);
 		font-size: var(--text-sm);
@@ -35,6 +36,7 @@
 		letter-spacing: 0.025em;
 		color: var(--color-on-dark-muted);
 		text-decoration: none;
+		white-space: nowrap;
 		transition:
 			background var(--transition-fast),
 			color var(--transition-fast);

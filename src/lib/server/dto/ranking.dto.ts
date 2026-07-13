@@ -66,11 +66,14 @@ export type RunHistoryEntry = {
 	institutional: boolean;
 };
 
+export type RunHistorySort = 'recent' | 'score';
+
 export type PaginatedRuns = {
 	runs: RunHistoryEntry[];
 	total: number;
 	page: number;
 	perPage: number;
+	sort: RunHistorySort;
 };
 
 export type FollowingEntry = RankingEntry & { followedAt: string };

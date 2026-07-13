@@ -28,7 +28,7 @@
 </script>
 
 <div class="account-grid">
-	<div>
+	<div class="account-summary">
 		<p class="eyebrow">Conta atual</p>
 		<h2>{authPlayer.username}</h2>
 		<p class="muted">{COURSE_LABELS[authPlayer.course] ?? authPlayer.course}</p>
@@ -85,11 +85,23 @@
 		gap: var(--space-md);
 	}
 
+	.account-summary h2 {
+		margin: 4px 0 var(--space-xs);
+	}
+
+	.account-summary .muted + .muted {
+		margin-top: 4px;
+	}
+
 	.account-actions {
-		display: flex;
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(156px, 1fr));
 		gap: var(--space-sm);
-		flex-wrap: wrap;
-		align-items: start;
+		align-items: stretch;
+	}
+
+	.account-actions :global(.button) {
+		width: 100%;
 	}
 
 	.eyebrow,

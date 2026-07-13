@@ -11,6 +11,7 @@
 		placeholder = '',
 		autocomplete,
 		name,
+		maxlength = undefined,
 		required = false,
 		error = ''
 	} = $props<{
@@ -20,6 +21,7 @@
 		placeholder?: string;
 		autocomplete?: string;
 		name?: string;
+		maxlength?: number;
 		required?: boolean;
 		error?: string;
 	}>();
@@ -37,6 +39,7 @@
 		{type}
 		{placeholder}
 		{autocomplete}
+		{maxlength}
 		{required}
 		bind:value
 		aria-invalid={error ? 'true' : undefined}

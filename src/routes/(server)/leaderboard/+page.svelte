@@ -2,6 +2,9 @@
 	import { PageSection, Panel, SectionHeading, StatusMessage } from '$lib/components';
 	import { onMount } from 'svelte';
 	import { SvelteURLSearchParams } from 'svelte/reactivity';
+	import Gamepad2 from '@lucide/svelte/icons/gamepad-2';
+	import Landmark from '@lucide/svelte/icons/landmark';
+	import Medal from '@lucide/svelte/icons/medal';
 	import LeaderboardTable from '$lib/views/data/LeaderboardTable.svelte';
 	import { COURSE_LABELS, COURSES } from '$lib/constants';
 	import type { Course } from '$lib/constants';
@@ -158,11 +161,18 @@
 	<Panel>
 		<div class="filters">
 			<div class="btn-group">
-				<button class:active={mode === 'arcade'} onclick={() => setMode('arcade')}>Arcade</button>
-				<button class:active={mode === 'ranked'} onclick={() => setMode('ranked')}>Rankeada</button>
-				<button class:active={mode === 'institutional'} onclick={() => setMode('institutional')}
-					>Institucional</button
-				>
+				<button class:active={mode === 'arcade'} onclick={() => setMode('arcade')}>
+					<Gamepad2 size={16} aria-hidden="true" />
+					Arcade
+				</button>
+				<button class:active={mode === 'ranked'} onclick={() => setMode('ranked')}>
+					<Medal size={16} aria-hidden="true" />
+					Rankeada
+				</button>
+				<button class:active={mode === 'institutional'} onclick={() => setMode('institutional')}>
+					<Landmark size={16} aria-hidden="true" />
+					Institucional
+				</button>
 			</div>
 
 			{#if mode === 'institutional'}
@@ -237,6 +247,10 @@
 		flex-wrap: wrap;
 	}
 	.btn-group button {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		gap: 6px;
 		border: 1px solid var(--color-brand-alpha-30);
 		background: var(--color-surface);
 		color: var(--color-muted);

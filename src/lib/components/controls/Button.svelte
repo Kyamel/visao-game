@@ -33,15 +33,20 @@
 
 <style>
 	.button {
+		box-sizing: border-box;
 		border: none;
 		border-radius: var(--radius-full);
 		display: inline-flex;
 		align-items: center;
 		justify-content: center;
 		gap: var(--space-sm);
+		min-width: 148px;
 		min-height: 48px;
 		padding: 0 var(--space-lg);
 		font-weight: var(--fw-black);
+		line-height: 1;
+		text-align: center;
+		white-space: nowrap;
 		cursor: pointer;
 		transition:
 			background var(--transition-fast),
@@ -58,6 +63,7 @@
 	}
 
 	.button--xl {
+		min-width: 180px;
 		min-height: 58px;
 		padding: 0 28px;
 		font-size: var(--text-base);
@@ -116,5 +122,11 @@
 	.button--main:hover {
 		background: linear-gradient(180deg, rgba(190, 142, 255, 0.98), rgba(136, 89, 255, 0.98));
 		color: #150724;
+	}
+
+	@media (max-width: 520px) {
+		.button {
+			width: 100%;
+		}
 	}
 </style>

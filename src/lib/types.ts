@@ -76,11 +76,14 @@ export interface RunHistoryEntry {
 	institutional: boolean;
 }
 
+export type RunHistorySort = 'recent' | 'score';
+
 export interface PaginatedRuns {
 	runs: RunHistoryEntry[];
 	total: number;
 	page: number;
 	perPage: number;
+	sort: RunHistorySort;
 }
 
 export interface FollowingEntry extends LeaderboardEntry {

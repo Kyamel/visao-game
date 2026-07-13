@@ -20,7 +20,7 @@
 	import RunHistoryTable from '$lib/views/data/RunHistoryTable.svelte';
 	import { COURSE_LABELS } from '$lib/constants';
 	import { fetchAuthSession } from '$lib/client/auth';
-	import type { AuthPlayer, PlayerProfile, PaginatedRuns } from '$lib/types';
+	import type { AuthPlayer, PlayerProfile, PaginatedRuns, RunHistorySort } from '$lib/types';
 	import { formatScore } from '$lib/client/format';
 	import { rpc } from '$lib/client/rpc';
 
@@ -33,6 +33,7 @@
 	let runsLoading = $state(false);
 	let runsError = $state('');
 	let runsPage = $state(1);
+	let runsSort = $state<RunHistorySort>('recent');
 
 	async function loadProfile() {
 		loading = true;
@@ -57,20 +58,26 @@
 		}
 	}
 
-	async function loadRuns(playerId = authPlayer?.id, page = runsPage) {
+	async function loadRuns(playerId = authPlayer?.id, page = runsPage, sort = runsSort) {
 		if (!playerId) return;
 		runsLoading = true;
 		runsError = '';
 		try {
 			runs = await rpc.listPlayerRuns({
 				params: { playerId },
-				query: { page, perPage: 50 }
+				query: { page, perPage: 50, sort }
 			});
 		} catch (err) {
 			runsError = err instanceof Error ? err.message : 'Falha inesperada';
 		} finally {
 			runsLoading = false;
 		}
+	}
+
+	function handleRunsSortChange(nextSort: RunHistorySort) {
+		runsSort = nextSort;
+		runsPage = 1;
+		void loadRuns(authPlayer?.id, 1, nextSort);
 	}
 
 	function fmtDuration(secs: number) {
@@ -122,9 +129,9 @@
 			<EmptyState message="Você ainda não está autenticado.">
 				{#snippet action()}
 					<Button href="/login">
-							<LogIn size={18} aria-hidden="true" />
-							Entrar ou criar conta
-						</Button>
+						<LogIn size={18} aria-hidden="true" />
+						Entrar ou criar conta
+					</Button>
 				{/snippet}
 			</EmptyState>
 		</Panel>
@@ -175,13 +182,15 @@
 			</Panel>
 
 			<Panel>
-				<h3 class="section-title">Histórico de partidas</h3>
 				<RunHistoryTable
 					{runs}
+					title="Histórico de partidas"
 					page={runsPage}
 					perPage={50}
+					sort={runsSort}
 					loading={runsLoading}
 					error={runsError}
+					onSortChange={handleRunsSortChange}
 					onPageChange={(p) => {
 						runsPage = p;
 						void loadRuns(authPlayer?.id, p);
@@ -195,9 +204,5 @@
 <style>
 	.profile-name {
 		margin: 0;
-	}
-
-	.section-title {
-		margin: 0 0 var(--space-md);
 	}
 </style>

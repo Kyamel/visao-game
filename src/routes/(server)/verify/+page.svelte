@@ -123,25 +123,29 @@
 					/>
 
 					{#if authPlayer.emailVerified}
-						<Notice tone="brand">
-							<span class="notice-line">
-								<CircleCheck size={18} aria-hidden="true" />
-								<span
-									>Seu email está verificado. Se ele pertencer à UFOP, o leaderboard institucional
-									já está liberado.</span
-								>
-							</span>
-						</Notice>
+						<div class="account-notice">
+							<Notice tone="brand">
+								<span class="notice-line">
+									<CircleCheck size={18} aria-hidden="true" />
+									<span
+										>Seu email está verificado. Se ele pertencer à UFOP, o leaderboard institucional
+										já está liberado.</span
+									>
+								</span>
+							</Notice>
+						</div>
 					{:else}
-						<Notice tone="warning">
-							<span class="notice-line">
-								<TriangleAlert size={18} aria-hidden="true" />
-								<span
-									>Seu email ainda não foi verificado. Você já pode usar o rankeado, mas o
-									institucional só aparece após a verificação.</span
-								>
-							</span>
-						</Notice>
+						<div class="account-notice">
+							<Notice tone="warning">
+								<span class="notice-line">
+									<TriangleAlert size={18} aria-hidden="true" />
+									<span
+										>Seu email ainda não foi verificado. Você já pode usar o rankeado, mas o
+										institucional só aparece após a verificação.</span
+									>
+								</span>
+							</Notice>
+						</div>
 					{/if}
 				{:else if verifiedStatus === 'true'}
 					<div class="form">
@@ -203,6 +207,10 @@
 		display: flex;
 		align-items: flex-start;
 		gap: var(--space-sm);
+	}
+
+	.account-notice {
+		margin-top: var(--space-lg);
 	}
 
 	.notice-line :global(svg) {

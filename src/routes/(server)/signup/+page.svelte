@@ -1,5 +1,14 @@
 <script lang="ts">
-	import { Button, Field, Notice, PageSection, Panel, SectionHeading, Stack, StatusMessage } from '$lib/components';
+	import {
+		Button,
+		Field,
+		Notice,
+		PageSection,
+		Panel,
+		SectionHeading,
+		Stack,
+		StatusMessage
+	} from '$lib/components';
 	import UserPlus from '@lucide/svelte/icons/user-plus';
 	import { onMount } from 'svelte';
 	import { resolve } from '$app/paths';
@@ -123,7 +132,9 @@
 			<Panel>
 				<Stack gap="md">
 					{#if pendingRunNotice}
-						<Notice>Ao criar a conta, sua última run pendente será vinculada automaticamente.</Notice>
+						<Notice
+							>Ao criar a conta, sua última run pendente será vinculada automaticamente.</Notice
+						>
 					{/if}
 
 					<Field
@@ -131,6 +142,7 @@
 						bind:value={registerUsername}
 						type="text"
 						autocomplete="username"
+						maxlength={24}
 						placeholder="seu_nome"
 					/>
 

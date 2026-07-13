@@ -155,7 +155,8 @@ export const paginatedRunsSchema = named(
 		runs: z.array(runSummarySchema),
 		total: z.number(),
 		page: z.number(),
-		perPage: z.number()
+		perPage: z.number(),
+		sort: z.enum(['recent', 'score'])
 	}),
 	'PaginatedRuns'
 );
@@ -199,7 +200,8 @@ export const playerIdParamSchema = z.object({ playerId: z.string() });
 export const myRankQuerySchema = z.object({ runId: z.uuid() });
 export const playerRunsQuerySchema = z.object({
 	page: z.coerce.number().int().min(1).optional().default(1),
-	perPage: z.coerce.number().int().min(1).max(100).optional().default(50)
+	perPage: z.coerce.number().int().min(1).max(100).optional().default(50),
+	sort: z.enum(['recent', 'score']).optional().default('recent')
 });
 
 // Compile-time proof the schemas describe the DTOs. `PlayerProfile` and the

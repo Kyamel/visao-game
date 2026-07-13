@@ -221,6 +221,12 @@ export const runs = sqliteTable(
 			table.status,
 			table.finished_at
 		),
+		accountStatusScoreIndex: index('runs_account_status_score_index').on(
+			table.account_id,
+			table.status,
+			table.official_score,
+			table.finished_at
+		),
 		statusScoreIndex: index('runs_status_score_index').on(table.status, table.official_score),
 		leaderboardVersionIndex: index('runs_leaderboard_version_index').on(table.leaderboard_version),
 		identityKindIndex: index('runs_identity_kind_index').on(table.identity_kind),

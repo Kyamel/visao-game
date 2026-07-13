@@ -14,10 +14,11 @@
 	import Users from '@lucide/svelte/icons/users';
 	import { onMount } from 'svelte';
 	import { page } from '$app/state';
+	import { afterNavigate } from '$app/navigation';
 	import RunHistoryTable from '$lib/views/data/RunHistoryTable.svelte';
 	import { COURSE_LABELS } from '$lib/constants';
 	import { fetchAuthSession } from '$lib/client/auth';
-	import type { AuthPlayer, PlayerProfile, PaginatedRuns } from '$lib/types';
+	import type { AuthPlayer, PlayerProfile, PaginatedRuns, RunHistorySort } from '$lib/types';
 	import { formatScore } from '$lib/client/format';
 	import { rpc } from '$lib/client/rpc';
 
@@ -25,7 +26,7 @@
 		isFollowing: boolean;
 	}
 
-	let playerId = $state('');
+	const playerId = $derived(page.params.playerId ?? '');
 	let authPlayer = $state<AuthPlayer | null>(null);
 	let profile = $state<ProfileWithFollow | null>(null);
 	let profileLoading = $state(true);
@@ -35,8 +36,10 @@
 	let runsLoading = $state(false);
 	let runsError = $state('');
 	let runsPage = $state(1);
+	let runsSort = $state<RunHistorySort>('recent');
 
 	let followLoading = $state(false);
+	let loadedPlayerId = '';
 
 	async function loadSession() {
 		const session = await fetchAuthSession();
@@ -46,12 +49,13 @@
 		}
 	}
 
-	async function loadProfile() {
+	async function loadProfile(playerIdToLoad = playerId) {
+		if (!playerIdToLoad) return;
 		profileLoading = true;
 		profileError = '';
 		profile = null;
 		try {
-			profile = await rpc.getPlayerProfile({ params: { playerId } });
+			profile = await rpc.getPlayerProfile({ params: { playerId: playerIdToLoad } });
 		} catch (err) {
 			profileError = err instanceof Error ? err.message : 'Falha inesperada';
 		} finally {
@@ -59,13 +63,14 @@
 		}
 	}
 
-	async function loadRuns() {
+	async function loadRuns(playerIdToLoad = playerId, pageToLoad = runsPage, sortToLoad = runsSort) {
+		if (!playerIdToLoad) return;
 		runsLoading = true;
 		runsError = '';
 		try {
 			runs = await rpc.listPlayerRuns({
-				params: { playerId },
-				query: { page: runsPage }
+				params: { playerId: playerIdToLoad },
+				query: { page: pageToLoad, sort: sortToLoad }
 			});
 		} catch (err) {
 			runsError = err instanceof Error ? err.message : 'Falha inesperada';
@@ -123,20 +128,26 @@
 
 	function handleRunsPageChange(p: number) {
 		runsPage = p;
-		loadRuns();
+		void loadRuns(playerId, p);
+	}
+
+	function handleRunsSortChange(nextSort: RunHistorySort) {
+		runsSort = nextSort;
+		runsPage = 1;
+		void loadRuns(playerId, 1, nextSort);
 	}
 
 	onMount(() => {
 		void loadSession();
 	});
 
-	$effect(() => {
-		const nextId = page.params.playerId ?? '';
-		if (nextId === playerId) return;
-		playerId = nextId;
+	afterNavigate(() => {
+		if (!playerId || playerId === loadedPlayerId) return;
+		loadedPlayerId = playerId;
 		runsPage = 1;
-		loadProfile();
-		loadRuns();
+		runsSort = 'recent';
+		void loadProfile(playerId);
+		void loadRuns(playerId, 1, 'recent');
 	});
 </script>
 
@@ -174,9 +185,9 @@
 					{#if authPlayer && authPlayer.id === playerId}
 						<Stack direction="row" gap="sm">
 							<Button href="/followed" variant="secondary">
-									<Users size={18} aria-hidden="true" />
-									Ver seguidores
-								</Button>
+								<Users size={18} aria-hidden="true" />
+								Ver seguidores
+							</Button>
 						</Stack>
 					{/if}
 
@@ -201,12 +212,14 @@
 			</Panel>
 
 			<Panel>
-				<h3 class="section-title">Histórico de partidas</h3>
 				<RunHistoryTable
 					{runs}
+					title="Histórico de partidas"
 					page={runsPage}
+					sort={runsSort}
 					loading={runsLoading}
 					error={runsError}
+					onSortChange={handleRunsSortChange}
 					onPageChange={handleRunsPageChange}
 				/>
 			</Panel>
@@ -217,9 +230,5 @@
 <style>
 	.profile-name {
 		margin: 0;
-	}
-
-	.section-title {
-		margin: 0 0 var(--space-md);
 	}
 </style>
