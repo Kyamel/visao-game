@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { DataTable, Pagination, Panel, ShareButton } from '$lib/components';
+	import { DataTable, Pagination, Panel, RankBadge, ShareButton } from '$lib/components';
 	import Play from '@lucide/svelte/icons/play';
 	import { resolve } from '$app/paths';
 	import type { TableRow } from '$lib/types';
@@ -24,14 +24,6 @@
 	}>();
 
 	const totalPages = $derived(perPage > 0 ? Math.ceil(total / perPage) : 1);
-
-	function rankBadgeClass(rank: number | null) {
-		if (rank === 1) return 'rank-badge rank-badge--gold';
-		if (rank === 2) return 'rank-badge rank-badge--silver';
-		if (rank === 3) return 'rank-badge rank-badge--bronze';
-		if (rank !== null && rank >= 4 && rank <= 10) return 'rank-badge rank-badge--top10';
-		return 'rank-badge';
-	}
 </script>
 
 <Panel>
@@ -53,7 +45,7 @@
 					<tbody>
 						{#each pendingRows as row (row.runId)}
 							<tr>
-								<td><span class="rank-badge rank-badge--pending">…</span></td>
+								<td><RankBadge pending /></td>
 								<td>
 									{#if row.playerId}
 										<a href={resolve(`/player/${row.playerId}`)} class="player-link">
@@ -93,7 +85,7 @@
 				<tbody>
 					{#each rows as row (row.runId)}
 						<tr>
-							<td><span class={rankBadgeClass(row.rank)}>{row.rank ?? '—'}</span></td>
+							<td><RankBadge rank={row.rank} /></td>
 							<td>
 								{#if row.playerId}
 									<a href={resolve(`/player/${row.playerId}`)} class="player-link">
@@ -227,38 +219,6 @@
 	}
 	.player-link:hover .player-name--auth {
 		text-decoration: underline;
-	}
-
-	.rank-badge {
-		min-width: 34px;
-		height: 34px;
-		border-radius: var(--radius-full);
-		background: var(--color-brand-light);
-		color: var(--color-brand-dark);
-		display: inline-grid;
-		place-items: center;
-		font-weight: var(--fw-900);
-	}
-
-	.rank-badge--gold {
-		background: linear-gradient(135deg, #eab308, #a16207);
-		color: var(--color-brand-dark);
-	}
-	.rank-badge--silver {
-		background: linear-gradient(135deg, #64748b, #1e293b);
-		color: var(--color-brand-dark);
-	}
-	.rank-badge--bronze {
-		background: linear-gradient(135deg, #cd7f32, #6b2100);
-		color: var(--color-brand-dark);
-	}
-	.rank-badge--top10 {
-		background: linear-gradient(180deg, #7c4dff, #3b0764);
-		color: var(--color-brand-dark);
-	}
-	.rank-badge--pending {
-		background: color-mix(in srgb, var(--color-warning, #f59e0b) 16%, white);
-		color: #8a5a00;
 	}
 
 	.replay-link {

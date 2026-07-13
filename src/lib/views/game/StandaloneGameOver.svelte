@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { Button } from '$lib/components';
 	import Trophy from '@lucide/svelte/icons/trophy';
+	import RotateCcw from '@lucide/svelte/icons/rotate-ccw';
 	import type { GameOverData } from '../../../game/types';
 	import { formatScore } from '$lib/client/format';
 
@@ -28,7 +29,10 @@
 
 		<hr />
 
-		<Button size="xl" onclick={onrestart}>Jogar de novo</Button>
+		<Button size="xl" onclick={onrestart}>
+			<RotateCcw size={20} aria-hidden="true" />
+			Jogar de novo
+		</Button>
 	</div>
 </div>
 

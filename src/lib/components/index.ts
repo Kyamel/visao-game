@@ -34,6 +34,7 @@ export { default as IconButton } from './controls/IconButton.svelte';
 export { default as EmptyState } from './feedback/EmptyState.svelte';
 export { default as LoadingSpinner } from './feedback/LoadingSpinner.svelte';
 export { default as Notice } from './feedback/Notice.svelte';
+export { default as RankBadge } from './feedback/RankBadge.svelte';
 export { default as StatusChip } from './feedback/StatusChip.svelte';
 export { default as StatusMessage } from './feedback/StatusMessage.svelte';
 

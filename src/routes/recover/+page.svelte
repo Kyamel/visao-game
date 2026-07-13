@@ -1,6 +1,8 @@
 <script lang="ts">
 	import { Button, Field, PageSection, Panel, SectionHeading, Stack, StatusMessage } from '$lib/components';
 	import Send from '@lucide/svelte/icons/send';
+	import KeyRound from '@lucide/svelte/icons/key-round';
+	import ArrowLeft from '@lucide/svelte/icons/arrow-left';
 	import { page } from '$app/state';
 	import { persistPlayer, readErrorMessage } from '$lib/client/auth-page';
 
@@ -143,8 +145,14 @@
 					/>
 
 					<Stack direction="row" gap="sm" align="start">
-						<Button onclick={submitPasswordResetConfirm}>Salvar nova senha</Button>
-						<Button variant="secondary" href="/login">Voltar ao login</Button>
+						<Button onclick={submitPasswordResetConfirm}>
+							<KeyRound size={18} aria-hidden="true" />
+							Salvar nova senha
+						</Button>
+						<Button variant="secondary" href="/login">
+							<ArrowLeft size={18} aria-hidden="true" />
+							Voltar ao login
+						</Button>
 					</Stack>
 				{:else}
 					<Field
@@ -164,7 +172,10 @@
 								Enviar link
 							{/if}
 						</Button>
-						<Button variant="secondary" href="/login">Voltar ao login</Button>
+						<Button variant="secondary" href="/login">
+							<ArrowLeft size={18} aria-hidden="true" />
+							Voltar ao login
+						</Button>
 					</Stack>
 				{/if}
 

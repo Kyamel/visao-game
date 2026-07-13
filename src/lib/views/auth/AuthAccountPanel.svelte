@@ -1,5 +1,10 @@
 <script lang="ts">
 	import { Button } from '$lib/components';
+	import Gamepad2 from '@lucide/svelte/icons/gamepad-2';
+	import User from '@lucide/svelte/icons/user';
+	import MailCheck from '@lucide/svelte/icons/mail-check';
+	import KeyRound from '@lucide/svelte/icons/key-round';
+	import LogOut from '@lucide/svelte/icons/log-out';
 	import { COURSE_LABELS } from '$lib/constants';
 	import type { AuthPlayer } from '$lib/types';
 
@@ -31,26 +36,46 @@
 	</div>
 
 	<div class="account-actions">
-		<Button href="/play" variant="main">Jogar</Button>
-		<Button href="/me">Minha conta</Button>
+		<Button href="/play" variant="main">
+			<Gamepad2 size={18} aria-hidden="true" />
+			Jogar
+		</Button>
+		<Button href="/me">
+			<User size={18} aria-hidden="true" />
+			Meu perfil
+		</Button>
 
 		{#if verificationAction === 'link'}
-			<Button href="/verify" variant="secondary">Verificar email</Button>
+			<Button href="/verify" variant="secondary">
+				<MailCheck size={18} aria-hidden="true" />
+				Verificar email
+			</Button>
 		{:else if verificationAction === 'resend' && !authPlayer.emailVerified && onResendVerification}
 			<Button
 				variant="secondary"
 				onclick={() => void onResendVerification()}
 				disabled={resendCooldownSeconds > 0}
 			>
-				{resendCooldownSeconds > 0 ? `Aguardar ${resendCooldownSeconds}s` : 'Reenviar verificação'}
+				{#if resendCooldownSeconds > 0}
+					Aguardar {resendCooldownSeconds}s
+				{:else}
+					<MailCheck size={18} aria-hidden="true" />
+					Reenviar verificação
+				{/if}
 			</Button>
 		{/if}
 
 		{#if showRecoverLink}
-			<Button href="/recover" variant="secondary">Redefinir senha</Button>
+			<Button href="/recover" variant="secondary">
+				<KeyRound size={18} aria-hidden="true" />
+				Redefinir senha
+			</Button>
 		{/if}
 
-		<Button variant="secondary" onclick={() => void onLogout()}>Sair</Button>
+		<Button variant="secondary" onclick={() => void onLogout()}>
+			<LogOut size={18} aria-hidden="true" />
+			Sair
+		</Button>
 	</div>
 </div>
 

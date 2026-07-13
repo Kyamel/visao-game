@@ -25,6 +25,9 @@
 
 <style>
 	.nav-item {
+		display: inline-flex;
+		align-items: center;
+		gap: 6px;
 		padding: var(--space-sm) var(--space-md);
 		border-radius: var(--radius-full);
 		font-size: var(--text-sm);

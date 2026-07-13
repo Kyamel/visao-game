@@ -3,7 +3,7 @@
 
 	/** A highlighted note box (was the repeated `.pending-note`). */
 	let { tone = 'brand', children } = $props<{
-		tone?: 'brand' | 'danger';
+		tone?: 'brand' | 'warning' | 'danger';
 		children: Snippet;
 	}>();
 </script>
@@ -24,6 +24,11 @@
 	.notice--brand {
 		background: var(--color-brand-light);
 		border: 1px solid var(--color-brand-alpha-35);
+	}
+
+	.notice--warning {
+		background: var(--color-warning-bg);
+		border: 1px solid var(--color-warning-border);
 	}
 
 	.notice--danger {

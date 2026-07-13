@@ -46,6 +46,12 @@
 	--color-white-alpha-50: rgba(255, 255, 255, 0.62); /* hero subtitle */
 	--color-white-alpha-75: rgba(255, 255, 255, 0.82); /* hero body text */
 
+	/* Warning / attention (auth notices) */
+	--color-warning: #f2c14e;
+	--color-warning-text: #f6d27a; /* readable warning text on dark surfaces */
+	--color-warning-bg: rgba(242, 193, 78, 0.12);
+	--color-warning-border: rgba(242, 193, 78, 0.35);
+
 	/* Danger / Error */
 	--color-danger: #f08a8a;
 	--color-on-danger: #2b0808; /* dark text on danger-colored surfaces */

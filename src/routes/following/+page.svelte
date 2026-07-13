@@ -5,11 +5,13 @@
 		EmptyState,
 		PageSection,
 		Panel,
+		RankBadge,
 		SectionHeading,
 		StatusChip,
 		StatusMessage
 	} from '$lib/components';
 	import UserMinus from '@lucide/svelte/icons/user-minus';
+	import LogIn from '@lucide/svelte/icons/log-in';
 	import { onMount } from 'svelte';
 	import { COURSE_LABELS } from '$lib/constants';
 	import { resolve } from '$app/paths';
@@ -86,7 +88,10 @@
 		<Panel>
 			<EmptyState message="Você precisa entrar na sua conta para seguir outros jogadores.">
 				{#snippet action()}
-					<Button href="/login">Entrar agora</Button>
+					<Button href="/login">
+							<LogIn size={18} aria-hidden="true" />
+							Entrar agora
+						</Button>
 				{/snippet}
 			</EmptyState>
 		</Panel>
@@ -120,7 +125,7 @@
 					<tbody>
 						{#each following as entry (entry.playerId)}
 							<tr>
-								<td><span class="rank-badge">{entry.rank}</span></td>
+								<td><RankBadge rank={entry.rank} /></td>
 								<td>
 									<a href={resolve(`/player/${entry.playerId}`)} class="player-link">
 										<strong>{entry.name}</strong>
@@ -154,19 +159,6 @@
 </PageSection>
 
 <style>
-
-
-
-	.rank-badge {
-		min-width: 34px;
-		height: 34px;
-		border-radius: var(--radius-full);
-		background: var(--color-brand-light);
-		color: var(--color-brand-dark);
-		display: inline-grid;
-		place-items: center;
-		font-weight: var(--fw-900);
-	}
 
 	.player-link {
 		color: inherit;

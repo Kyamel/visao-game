@@ -1,6 +1,12 @@
 <script lang="ts">
 	import { Button, ShareButton } from '$lib/components';
 	import Trophy from '@lucide/svelte/icons/trophy';
+	import LogIn from '@lucide/svelte/icons/log-in';
+	import UserPlus from '@lucide/svelte/icons/user-plus';
+	import RotateCcw from '@lucide/svelte/icons/rotate-ccw';
+	import Save from '@lucide/svelte/icons/save';
+	import GhostBonusList from './gameover/GhostBonusList.svelte';
+	import RunResultPanel from './gameover/RunResultPanel.svelte';
 	import { onDestroy, onMount } from 'svelte';
 	import { SvelteURLSearchParams } from 'svelte/reactivity';
 	import { COURSE_LABELS } from '$lib/constants';
@@ -11,7 +17,6 @@
 	import type { AuthPlayer } from '$lib/types';
 	import { formatScore } from '$lib/client/format';
 	import { RunRejectionReason } from '$lib/types';
-	import ghostIconUrl from '../../../game/assets/sprites/animations/ghost/ghost_0.svg?url';
 
 	let {
 		data,
@@ -54,22 +59,9 @@
 	let statusPollTimer: ReturnType<typeof setTimeout> | null = null;
 
 	let isInvalidRun = $derived(data.invalidRun === true);
-	let isPendingValidation = $derived(
-		submitResult?.validationStatus === 'receiving' ||
-			submitResult?.validationStatus === 'queued' ||
-			submitResult?.validationStatus === 'processing'
-	);
 
 	function ghostBonusCount(): number {
 		return data.ghostBonusCount ?? Math.floor((data.ghostBonus ?? 0) / 10000);
-	}
-
-	function ghostBonusScore(): number {
-		return ghostBonusCount() * 10000;
-	}
-
-	function ghostBonusIcons(): number[] {
-		return Array.from({ length: ghostBonusCount() }, (_, index) => index);
 	}
 
 	onMount(() => {
@@ -125,14 +117,6 @@
 			default:
 				return 'Score não aceito pelo servidor.';
 		}
-	}
-
-	function queueStatusLabel(
-		status: 'receiving' | 'queued' | 'processing' | 'validated' | undefined
-	) {
-		if (status === 'receiving') return 'Sua run ainda está enviando chunks.';
-		if (status === 'processing') return 'Validando sua partida...';
-		return 'Sua partida entrou na fila de validação.';
 	}
 
 	function scheduleStatusPoll(runId: string, delayMs = 2200) {
@@ -348,15 +332,7 @@
 		<p class="meta">Pontos · {data.duration}s</p>
 
 		{#if ghostBonusCount() > 0}
-			<div class="ghost-bonus">
-				<div class="ghost-bonus-label">Ghosts Capturados:</div>
-				<div class="ghost-bonus-icons">
-					{#each ghostBonusIcons() as index (index)}
-						<img class="ghost-icon" src={ghostIconUrl} alt="" aria-hidden="true" />
-					{/each}
-				</div>
-				<div class="ghost-bonus-score">+{formatScore(ghostBonusScore())}</div>
-			</div>
+			<GhostBonusList count={ghostBonusCount()} />
 		{/if}
 
 		{#if isPersonalBest}
@@ -398,9 +374,14 @@
 						<div class="anonymous-copy">
 							<p>Sem login, seu score entra apenas no leaderboard arcade como uma run anônima.</p>
 							<div class="anonymous-actions">
-								<Button variant="secondary" onclick={() => void goToAuth('/login')}>Entrar</Button>
-								<Button variant="ghost" onclick={() => void goToAuth('/signup')}>Criar conta</Button
-								>
+								<Button variant="secondary" onclick={() => void goToAuth('/login')}>
+									<LogIn size={18} aria-hidden="true" />
+									Entrar
+								</Button>
+								<Button variant="ghost" onclick={() => void goToAuth('/signup')}>
+									<UserPlus size={18} aria-hidden="true" />
+									Criar conta
+								</Button>
 							</div>
 						</div>
 					</div>
@@ -416,7 +397,15 @@
 
 				{#if !authPlayer}
 					<Button size="xl" onclick={() => void handleSubmit()} disabled={isSaving || authLoading}>
-						{isSaving ? 'Salvando score...' : saveError ? 'Tentar de novo' : 'Salvar score'}
+						{#if isSaving}
+							Salvando score...
+						{:else if saveError}
+							<RotateCcw size={18} aria-hidden="true" />
+							Tentar de novo
+						{:else}
+							<Save size={18} aria-hidden="true" />
+							Salvar score
+						{/if}
 					</Button>
 				{:else if saveErrorRetryable}
 					<Button
@@ -436,71 +425,13 @@
 				{/if}
 			</div>
 		{:else}
-			<div class="result-section">
-				{#if isPendingValidation}
-					<div class="summary-card">
-						<p><strong>{queueStatusLabel(submitResult.validationStatus)}</strong></p>
-						<p>
-							Score enviado:
-							<strong>{formatScore(submitResult.score)}</strong>
-						</p>
-						{#if submitResult.queueDepth > 0}
-							<p>
-								Na sua frente:
-								<strong>{submitResult.queueDepth}</strong>
-							</p>
-						{/if}
-						<p class="meta-copy">
-							O leaderboard e o histórico vão mostrar esta run com o ícone de pendente até a
-							validação terminar.
-						</p>
-					</div>
-				{:else}
-					<div class="result-badges">
-						<div class="rank">
-							{submitResult.arcadeRank ? `#${submitResult.arcadeRank}` : '—'}
-						</div>
-						<p class="rank-label">Posicao no arcade</p>
-					</div>
-
-					{#if submitResult.leaderboardKind === 'authenticated'}
-						<div class="summary-card">
-							<p>
-								Melhor rankeado:
-								<strong>{submitResult.bestRankedScore?.toLocaleString('pt-BR') ?? '—'}</strong>
-							</p>
-							<p>
-								Posicao rankeada:
-								<strong>{submitResult.rankedRank ? `#${submitResult.rankedRank}` : '—'}</strong>
-							</p>
-							<p>
-								Posicao institucional:
-								<strong
-									>{submitResult.institutionalRank
-										? `#${submitResult.institutionalRank}`
-										: '—'}</strong
-								>
-							</p>
-							{#if !submitResult.verified}
-								<p class="meta-copy">
-									Confirme seu email na sua conta para liberar o selo institucional quando
-									aplicável.
-								</p>
-							{/if}
-						</div>
-					{/if}
-				{/if}
-
-				<div class="actions">
-					<Button href={leaderboardHref} size="xl">Ver leaderboard</Button>
-					{#if submitResult.playerId}
-						<Button href="/me" variant="secondary">Minha conta</Button>
-					{/if}
-				</div>
-			</div>
+			<RunResultPanel result={submitResult} {leaderboardHref} />
 		{/if}
 
-		<button class="restart-button" onclick={onrestart}>Jogar de novo</button>
+		<button class="restart-button" onclick={onrestart}>
+			<RotateCcw size={18} aria-hidden="true" />
+			Jogar de novo
+		</button>
 	</div>
 </div>
 
@@ -531,7 +462,6 @@
 	.eyebrow,
 	.meta,
 	.meta-copy,
-	.rank-label,
 	.anonymous-copy p {
 		margin: 0;
 		color: rgba(244, 239, 229, 0.72);
@@ -569,22 +499,18 @@
 		font-size: 0.92rem;
 	}
 
-	.form-section,
-	.result-section,
-	.summary-card {
+	.form-section {
 		display: grid;
 		gap: 10px;
 	}
 
-	.section-title,
-	.summary-card p {
+	.section-title {
 		margin: 0;
 	}
 
 	.account-box,
 	.anonymous-fields,
-	.anonymous-copy,
-	.summary-card {
+	.anonymous-copy {
 		display: grid;
 		gap: 6px;
 		padding: 12px;
@@ -630,58 +556,11 @@
 		color: #ff8f8f;
 	}
 
-	.ghost-bonus {
-		display: flex;
-		align-items: center;
-		gap: 12px;
-		padding: 14px 16px;
-		border-radius: 16px;
-		background: var(--color-white-alpha-4);
-		border: 1px solid var(--color-white-alpha-8);
-	}
-
-	.ghost-bonus-label {
-		font-size: 0.85rem;
-		color: rgba(244, 239, 229, 0.72);
-		text-transform: uppercase;
-		letter-spacing: 0.1em;
-		white-space: nowrap;
-	}
-
-	.ghost-bonus-icons {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 6px;
-	}
-
-	.ghost-icon {
-		display: inline-block;
-		width: 24px;
-		height: 24px;
-	}
-
-	.ghost-bonus-score {
-		font-size: 1rem;
-		font-weight: 700;
-		color: #ffd36a;
-		margin-left: auto;
-	}
-
-	.actions {
-		display: flex;
-		gap: 8px;
-	}
-
-	.actions > :global(*) {
-		flex: 1;
-	}
-
-	.rank {
-		font-size: 1.7rem;
-		font-weight: 900;
-	}
-
 	.restart-button {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		gap: 8px;
 		width: 100%;
 		min-height: 50px;
 		border: 1px solid rgba(168, 109, 255, 0.34);
@@ -736,13 +615,8 @@
 
 		.account-box,
 		.anonymous-fields,
-		.anonymous-copy,
-		.summary-card {
+		.anonymous-copy {
 			padding: 10px;
-		}
-
-		.rank {
-			font-size: 1.45rem;
 		}
 
 		.restart-button {

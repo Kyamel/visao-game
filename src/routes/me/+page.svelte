@@ -10,6 +10,12 @@
 		StatusChip,
 		StatusMessage
 	} from '$lib/components';
+	import Users from '@lucide/svelte/icons/users';
+	import UserRoundCheck from '@lucide/svelte/icons/user-round-check';
+	import IdCard from '@lucide/svelte/icons/id-card';
+	import MonitorSmartphone from '@lucide/svelte/icons/monitor-smartphone';
+	import MailCheck from '@lucide/svelte/icons/mail-check';
+	import LogIn from '@lucide/svelte/icons/log-in';
 	import { onMount } from 'svelte';
 	import RunHistoryTable from '$lib/views/data/RunHistoryTable.svelte';
 	import { COURSE_LABELS } from '$lib/constants';
@@ -95,12 +101,12 @@
 </script>
 
 <svelte:head>
-	<title>Minha conta — Visão Júnior</title>
+	<title>Meu perfil — Visão Júnior</title>
 </svelte:head>
 
 <PageSection>
 	<SectionHeading
-		eyebrow="Minha conta"
+		eyebrow="Meu perfil"
 		title="Seu perfil"
 		description="Seu nome único, seu histórico de partidas e sua posição nos placares autenticados."
 	/>
@@ -113,7 +119,10 @@
 		<Panel>
 			<EmptyState message="Você ainda não está autenticado.">
 				{#snippet action()}
-					<Button href="/login">Entrar ou criar conta</Button>
+					<Button href="/login">
+							<LogIn size={18} aria-hidden="true" />
+							Entrar ou criar conta
+						</Button>
 				{/snippet}
 			</EmptyState>
 		</Panel>
@@ -137,12 +146,27 @@
 					<StatGrid {stats} />
 
 					<Stack direction="row" gap="sm">
-						<Button href="/following" variant="secondary">Seguindo</Button>
-						<Button href="/followed" variant="secondary">Seguidores</Button>
-						<Button href={`/player/${authPlayer.id}`} variant="secondary">Perfil público</Button>
-						<Button href="/sessions" variant="secondary">Sessões e dispositivos</Button>
+						<Button href="/following" variant="secondary">
+							<UserRoundCheck size={18} aria-hidden="true" />
+							Seguindo
+						</Button>
+						<Button href="/followed" variant="secondary">
+							<Users size={18} aria-hidden="true" />
+							Seguidores
+						</Button>
+						<Button href={`/player/${authPlayer.id}`} variant="secondary">
+							<IdCard size={18} aria-hidden="true" />
+							Perfil público
+						</Button>
+						<Button href="/sessions" variant="secondary">
+							<MonitorSmartphone size={18} aria-hidden="true" />
+							Sessões e dispositivos
+						</Button>
 						{#if !profile.emailVerified}
-							<Button href="/verify" variant="secondary">Verificar email</Button>
+							<Button href="/verify" variant="secondary">
+								<MailCheck size={18} aria-hidden="true" />
+								Verificar email
+							</Button>
 						{/if}
 					</Stack>
 				</Stack>

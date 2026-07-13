@@ -7,12 +7,16 @@
 	 * `danger` is announced assertively; the rest are polite.
 	 */
 	let { variant = 'muted', children } = $props<{
-		variant?: 'muted' | 'success' | 'danger';
+		variant?: 'muted' | 'success' | 'warning' | 'danger';
 		children: Snippet;
 	}>();
 </script>
 
-<p class="msg msg--{variant}" role="status" aria-live={variant === 'danger' ? 'assertive' : 'polite'}>
+<p
+	class="msg msg--{variant}"
+	role="status"
+	aria-live={variant === 'danger' ? 'assertive' : 'polite'}
+>
 	{@render children()}
 </p>
 
@@ -28,6 +32,10 @@
 
 	.msg--success {
 		color: var(--color-brand);
+	}
+
+	.msg--warning {
+		color: var(--color-warning-text);
 	}
 
 	.msg--danger {

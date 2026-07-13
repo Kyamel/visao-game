@@ -11,6 +11,7 @@
 	} from '$lib/components';
 	import UserPlus from '@lucide/svelte/icons/user-plus';
 	import UserMinus from '@lucide/svelte/icons/user-minus';
+	import Users from '@lucide/svelte/icons/users';
 	import { onMount } from 'svelte';
 	import { page } from '$app/state';
 	import RunHistoryTable from '$lib/views/data/RunHistoryTable.svelte';
@@ -175,7 +176,10 @@
 
 					{#if authPlayer && authPlayer.id === playerId}
 						<Stack direction="row" gap="sm">
-							<Button href="/followed" variant="secondary">Ver seguidores</Button>
+							<Button href="/followed" variant="secondary">
+									<Users size={18} aria-hidden="true" />
+									Ver seguidores
+								</Button>
 						</Stack>
 					{/if}
 

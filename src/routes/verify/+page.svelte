@@ -1,5 +1,7 @@
 <script lang="ts">
-	import { Button, PageSection, Panel, SectionHeading } from '$lib/components';
+	import { Button, Notice, PageSection, Panel, SectionHeading } from '$lib/components';
+	import TriangleAlert from '@lucide/svelte/icons/triangle-alert';
+	import CircleCheck from '@lucide/svelte/icons/circle-check';
 	import { apiFetch } from '$lib/client/api';
 	import { onMount } from 'svelte';
 	import { page } from '$app/state';
@@ -122,15 +124,25 @@
 					/>
 
 					{#if authPlayer.emailVerified}
-						<p class="notice notice--ok">
-							Seu email está verificado. Se ele pertencer à UFOP, o leaderboard institucional já
-							está liberado.
-						</p>
+						<Notice tone="brand">
+							<span class="notice-line">
+								<CircleCheck size={18} aria-hidden="true" />
+								<span
+									>Seu email está verificado. Se ele pertencer à UFOP, o leaderboard institucional
+									já está liberado.</span
+								>
+							</span>
+						</Notice>
 					{:else}
-						<p class="notice">
-							Seu email ainda não foi verificado. Você já pode usar o rankeado, mas o institucional
-							só aparece após a verificação.
-						</p>
+						<Notice tone="warning">
+							<span class="notice-line">
+								<TriangleAlert size={18} aria-hidden="true" />
+								<span
+									>Seu email ainda não foi verificado. Você já pode usar o rankeado, mas o
+									institucional só aparece após a verificação.</span
+								>
+							</span>
+						</Notice>
 					{/if}
 				{:else if verifiedStatus === 'true'}
 					<div class="form">
@@ -188,14 +200,14 @@
 		gap: var(--space-md);
 	}
 
-	.notice {
-		margin: var(--space-md) 0 0;
-		padding: var(--space-md);
-		border-radius: var(--radius);
-		background: var(--color-surface-alt);
+	.notice-line {
+		display: flex;
+		align-items: flex-start;
+		gap: var(--space-sm);
 	}
 
-	.notice--ok {
-		color: var(--color-brand);
+	.notice-line :global(svg) {
+		flex-shrink: 0;
+		margin-top: 2px;
 	}
 </style>

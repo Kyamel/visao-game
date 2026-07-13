@@ -11,6 +11,9 @@
 		StatusChip,
 		StatusMessage
 	} from '$lib/components';
+	import LogIn from '@lucide/svelte/icons/log-in';
+	import LogOut from '@lucide/svelte/icons/log-out';
+	import Trash2 from '@lucide/svelte/icons/trash-2';
 	import { apiFetch } from '$lib/client/api';
 	import { onMount } from 'svelte';
 	import { fetchAuthSession } from '$lib/client/auth';
@@ -125,7 +128,10 @@
 		<Panel>
 			<EmptyState message="Você precisa estar autenticado para ver esta página.">
 				{#snippet action()}
-					<Button href="/login">Entrar</Button>
+					<Button href="/login">
+							<LogIn size={18} aria-hidden="true" />
+							Entrar
+						</Button>
 				{/snippet}
 			</EmptyState>
 		</Panel>
@@ -159,6 +165,7 @@
 											disabled={s.isCurrent || deletingSession === s.id}
 											onclick={() => void terminateSession(s.id)}
 										>
+											<LogOut size={16} aria-hidden="true" />
 											{deletingSession === s.id ? 'Encerrando…' : 'Encerrar'}
 										</Button>
 									{/snippet}
@@ -193,6 +200,7 @@
 											disabled={deletingDevice === d.id}
 											onclick={() => void deleteDevice(d.id)}
 										>
+											<Trash2 size={16} aria-hidden="true" />
 											{deletingDevice === d.id ? 'Removendo…' : 'Remover'}
 										</Button>
 									{/snippet}

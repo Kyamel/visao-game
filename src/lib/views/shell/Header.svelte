@@ -3,6 +3,12 @@
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import ChevronDown from '@lucide/svelte/icons/chevron-down';
+	import Home from '@lucide/svelte/icons/house';
+	import Gamepad2 from '@lucide/svelte/icons/gamepad-2';
+	import Trophy from '@lucide/svelte/icons/trophy';
+	import User from '@lucide/svelte/icons/user';
+	import LogIn from '@lucide/svelte/icons/log-in';
+	import LogOut from '@lucide/svelte/icons/log-out';
 	import { Brand, Container, NavItem } from '$lib/components';
 	import { logout } from '$lib/client/auth';
 	import { authState } from '$lib/client/auth-state.svelte';
@@ -47,9 +53,15 @@
 			<div class="nav-actions">
 				<div class="nav-links">
 					{#if authState.player}
-						<NavItem href={resolve('/me')} active={current === '/me'}>Minha conta</NavItem>
+						<NavItem href={resolve('/me')} active={current === '/me'}>
+							<User size={16} aria-hidden="true" />
+							Meu perfil
+						</NavItem>
 					{:else}
-						<NavItem href={resolve('/login')} active={current === '/login'}>Entrar</NavItem>
+						<NavItem href={resolve('/login')} active={current === '/login'}>
+							<LogIn size={16} aria-hidden="true" />
+							Entrar
+						</NavItem>
 					{/if}
 				</div>
 
@@ -68,6 +80,7 @@
 					{#if dropdownOpen}
 						<div class="menu-panel" id="site-menu" role="menu">
 							<a href={resolve('/')} class="dropdown-item" role="menuitem" onclick={closeDropdown}>
+								<Home size={16} aria-hidden="true" />
 								Início
 							</a>
 							<a
@@ -76,6 +89,7 @@
 								role="menuitem"
 								onclick={closeDropdown}
 							>
+								<Gamepad2 size={16} aria-hidden="true" />
 								Jogar
 							</a>
 							<a
@@ -84,6 +98,7 @@
 								role="menuitem"
 								onclick={closeDropdown}
 							>
+								<Trophy size={16} aria-hidden="true" />
 								Leaderboards
 							</a>
 							{#if authState.player}
@@ -93,7 +108,8 @@
 									role="menuitem"
 									onclick={closeDropdown}
 								>
-									Minha conta
+									<User size={16} aria-hidden="true" />
+									Meu perfil
 								</a>
 								<button
 									type="button"
@@ -101,6 +117,7 @@
 									role="menuitem"
 									onclick={handleLogout}
 								>
+									<LogOut size={16} aria-hidden="true" />
 									Sair
 								</button>
 							{:else}
@@ -110,6 +127,7 @@
 									role="menuitem"
 									onclick={closeDropdown}
 								>
+									<LogIn size={16} aria-hidden="true" />
 									Entrar ou criar conta
 								</a>
 							{/if}
@@ -196,7 +214,9 @@
 	}
 
 	.dropdown-item {
-		display: block;
+		display: flex;
+		align-items: center;
+		gap: var(--space-sm);
 		width: 100%;
 		padding: 10px 16px;
 		font-size: 14px;
