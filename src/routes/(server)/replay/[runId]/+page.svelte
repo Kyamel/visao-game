@@ -7,7 +7,7 @@
 	import type { PageData } from './$types';
 	import type { ReplayHandle } from '@visao/game/runtime/types';
 	import type { ReplayData } from '@visao/game/types';
-	import { rpcRequest } from '$lib/client/rpc';
+	import { clientResponse } from '$lib/client/client';
 
 	const imageUrl =
 		'https://visao-game.lucascamelo03.workers.dev/assets/share-preview.png?v=2026-04-13';
@@ -43,9 +43,7 @@
 				return;
 			}
 
-			const response = await rpcRequest.getRunReplay({
-				params: { runId }
-			});
+			const response = await clientResponse.api.run(runId).replay.$get();
 			if (!response.ok) {
 				const msg =
 					response.status === 404

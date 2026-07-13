@@ -20,7 +20,7 @@
 	import { fetchAuthSession } from '$lib/client/auth';
 	import type { AuthPlayer, PlayerProfile, PaginatedRuns, RunHistorySort } from '$lib/types';
 	import { formatScore } from '$lib/client/format';
-	import { rpc } from '$lib/client/rpc';
+	import { client } from '$lib/client/client';
 
 	interface ProfileWithFollow extends PlayerProfile {
 		isFollowing: boolean;
@@ -55,7 +55,7 @@
 		profileError = '';
 		profile = null;
 		try {
-			profile = await rpc.getPlayerProfile({ params: { playerId: playerIdToLoad } });
+			profile = await client.api.player(playerIdToLoad).$get();
 		} catch (err) {
 			profileError = err instanceof Error ? err.message : 'Falha inesperada';
 		} finally {
@@ -68,8 +68,7 @@
 		runsLoading = true;
 		runsError = '';
 		try {
-			runs = await rpc.listPlayerRuns({
-				params: { playerId: playerIdToLoad },
+			runs = await client.api.player(playerIdToLoad).runs.$get({
 				query: { page: pageToLoad, sort: sortToLoad }
 			});
 		} catch (err) {
@@ -84,9 +83,9 @@
 		followLoading = true;
 		try {
 			if (profile.isFollowing) {
-				await rpc.unfollow({ body: { followedId: playerId } });
+				await client.api.follow.$delete({ body: { followedId: playerId } });
 			} else {
-				await rpc.follow({ body: { followedId: playerId } });
+				await client.api.follow.$post({ body: { followedId: playerId } });
 			}
 			profile = {
 				...profile,

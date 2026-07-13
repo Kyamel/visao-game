@@ -9,7 +9,7 @@
 	import { loadAuthPlayer, persistPlayer } from '$lib/client/auth-page';
 	import { readPendingAuthRun, submitPendingAuthRun } from '$lib/client/pending-auth-run';
 	import type { AuthPlayer, AuthSessionResponse } from '$lib/types';
-	import { rpcRequest } from '$lib/client/rpc';
+	import { clientResponse } from '$lib/client/client';
 
 	let authPlayer = $state<AuthPlayer | null>(null);
 	let loading = $state(true);
@@ -52,7 +52,7 @@
 		message = '';
 
 		try {
-			const response = await rpcRequest.login({
+			const response = await clientResponse.api.auth.login.$post({
 				body: {
 					login: loginValue,
 					password: loginPassword

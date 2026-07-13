@@ -20,7 +20,7 @@
 	import { COURSE_LABELS, COURSES } from '$lib/constants';
 	import type { AuthPlayer, AuthSessionResponse } from '$lib/types';
 	import type { Course } from '$lib/constants';
-	import { rpc } from '$lib/client/rpc';
+	import { client } from '$lib/client/client';
 
 	let authPlayer = $state<AuthPlayer | null>(null);
 	let loading = $state(true);
@@ -64,7 +64,7 @@
 		message = '';
 
 		try {
-			const session: AuthSessionResponse = await rpc.register({
+			const session: AuthSessionResponse = await client.api.auth.register.$post({
 				body: {
 					username: registerUsername,
 					course: registerCourse,

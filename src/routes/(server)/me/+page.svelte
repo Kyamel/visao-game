@@ -22,7 +22,7 @@
 	import { fetchAuthSession } from '$lib/client/auth';
 	import type { AuthPlayer, PlayerProfile, PaginatedRuns, RunHistorySort } from '$lib/types';
 	import { formatScore } from '$lib/client/format';
-	import { rpc } from '$lib/client/rpc';
+	import { client } from '$lib/client/client';
 
 	let authPlayer = $state<AuthPlayer | null>(null);
 	let profile = $state<PlayerProfile | null>(null);
@@ -47,9 +47,7 @@
 			}
 
 			localStorage.setItem('vj_player_id', session.player.id);
-			profile = await rpc.getPlayerProfile({
-				params: { playerId: session.player.id }
-			});
+			profile = await client.api.player(session.player.id).$get();
 			await loadRuns(session.player.id, runsPage);
 		} catch (err) {
 			errorMsg = err instanceof Error ? err.message : 'Falha inesperada';
@@ -63,8 +61,7 @@
 		runsLoading = true;
 		runsError = '';
 		try {
-			runs = await rpc.listPlayerRuns({
-				params: { playerId },
+			runs = await client.api.player(playerId).runs.$get({
 				query: { page, perPage: 50, sort }
 			});
 		} catch (err) {

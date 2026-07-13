@@ -5,7 +5,7 @@
 	import ArrowLeft from '@lucide/svelte/icons/arrow-left';
 	import { page } from '$app/state';
 	import { persistPlayer } from '$lib/client/auth-page';
-	import { rpcRequest } from '$lib/client/rpc';
+	import { clientResponse } from '$lib/client/client';
 
 	const resetTokenFromUrl = page.url.searchParams.get('token') ?? '';
 	const isResetFlow = resetTokenFromUrl.length > 0;
@@ -35,7 +35,7 @@
 		message = '';
 
 		try {
-			const response = await rpcRequest.requestPasswordReset({
+			const response = await clientResponse.api.auth['password-reset'].request.$post({
 				body: { login: forgotLogin }
 			});
 
@@ -73,7 +73,7 @@
 		}
 
 		try {
-			const response = await rpcRequest.confirmPasswordReset({
+			const response = await clientResponse.api.auth['password-reset'].confirm.$post({
 				body: {
 					token: resetToken,
 					password: resetPassword,

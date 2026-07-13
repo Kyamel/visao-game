@@ -17,7 +17,7 @@
 	import type { AuthPlayer } from '$lib/types';
 	import { formatScore } from '$lib/client/format';
 	import { RunRejectionReason } from '$lib/types';
-	import { rpc } from '$lib/client/rpc';
+	import { client } from '$lib/client/client';
 	import { submitError, submitRun } from '$lib/client/run-rpc';
 
 	let {
@@ -133,7 +133,7 @@
 
 	async function fetchRanks(runId: string) {
 		try {
-			const data = await rpc.getRunRanks({ params: { runId } });
+			const data = await client.api.run(runId).ranks.$get();
 			if (!data.ready || !submitResult) return;
 			submitResult = {
 				...submitResult,
@@ -150,7 +150,7 @@
 
 	async function refreshRunStatus(runId: string) {
 		try {
-			const result = await rpc.getRunStatus({ params: { runId } });
+			const result = await client.api.run(runId).status.$get();
 
 			if (!result.success) {
 				saveError = rejectReasonLabel(result.reason);

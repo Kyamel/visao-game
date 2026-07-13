@@ -16,7 +16,7 @@
 	import Trash2 from '@lucide/svelte/icons/trash-2';
 	import { onMount } from 'svelte';
 	import { fetchAuthSession } from '$lib/client/auth';
-	import { rpc } from '$lib/client/rpc';
+	import { client } from '$lib/client/client';
 
 	type Session = {
 		id: string;
@@ -65,8 +65,8 @@
 			authenticated = true;
 
 			[sessions, devices] = await Promise.all([
-				rpc.listSessions(),
-				rpc.listDevices()
+				client.api.auth.sessions.$get(),
+				client.api.auth.devices.$get()
 			]);
 		} catch (err) {
 			errorMsg = err instanceof Error ? err.message : 'Falha inesperada.';
@@ -78,7 +78,7 @@
 	async function terminateSession(id: string) {
 		deletingSession = id;
 		try {
-			await rpc.revokeSession({ params: { sessionId: id } });
+			await client.api.auth.sessions(id).$delete();
 			sessions = sessions.filter((s) => s.id !== id);
 		} catch (err) {
 			errorMsg = err instanceof Error ? err.message : 'Falha ao encerrar sessão.';
@@ -90,7 +90,7 @@
 	async function deleteDevice(id: string) {
 		deletingDevice = id;
 		try {
-			await rpc.revokeDevice({ params: { deviceId: id } });
+			await client.api.auth.devices(id).$delete();
 			devices = devices.filter((d) => d.id !== id);
 		} catch (err) {
 			errorMsg = err instanceof Error ? err.message : 'Falha ao remover dispositivo.';

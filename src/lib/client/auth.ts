@@ -1,5 +1,5 @@
 import type { AuthSessionResponse } from '$lib/types';
-import { rpc } from './rpc';
+import { client } from './client';
 
 /**
  * Answers 200 with `authenticated: false` rather than 401, so it never triggers
@@ -7,9 +7,9 @@ import { rpc } from './rpc';
  * token while rendering the page, so the cookies are already fresh here.
  */
 export async function fetchAuthSession(): Promise<AuthSessionResponse> {
-	return rpc.getSession();
+	return client.api.auth.session.$get();
 }
 
 export async function logout(): Promise<void> {
-	await rpc.logout();
+	await client.api.auth.logout.$post();
 }

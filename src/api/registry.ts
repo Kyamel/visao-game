@@ -21,14 +21,13 @@ import { runReplay } from './routes/run/replay';
 import { startRun } from './routes/run/start';
 import { runStatus } from './routes/run/status';
 import { submitRun } from './routes/run/submit';
-import { apiContract } from './contract';
 import type { Endpoint } from './endpoint';
 
 /**
  * Every endpoint, in one place.
  *
  * Importing a module is what registers it, so an endpoint missing from here is
- * missing from the OpenAPI document and from the typed client — it exists for
+ * missing from the OpenAPI document and from the typed client, it exists for
  * nobody. `registry.spec.ts` also asserts that each one has the `+server.ts`
  * SvelteKit needs to route it, and that no `+server.ts` under `/api` is
  * unaccounted for.
@@ -70,6 +69,6 @@ export const api = {
 	listFollowing: following,
 
 	submitError
-} as const satisfies Record<keyof typeof apiContract, Endpoint>;
+} as const satisfies Record<string, Endpoint>;
 
 export type Api = typeof api;

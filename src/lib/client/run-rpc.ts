@@ -10,7 +10,7 @@ import {
 	type SubmitRunResponse
 } from '@visao/game/api/runClient';
 import { COURSES, type Course } from '$lib/constants';
-import { rpc, rpcRequest, type RpcOptions } from './rpc';
+import { client, clientResponse, type RpcOptions } from './client';
 
 function rpcOptions(options: RunClientOptions = {}): RpcOptions | undefined {
 	return options.apiBaseUrl ? { apiBaseUrl: options.apiBaseUrl } : undefined;
@@ -45,14 +45,17 @@ function toSubmitRunBody(payload: SubmitRunPayload) {
 }
 
 export async function startRun(options: RunClientOptions = {}) {
-	return rpc.startRun({ body: {} }, rpcOptions(options));
+	return client.api.run.start.$post({ body: {} }, rpcOptions(options));
 }
 
 export async function submitRun(
 	payload: SubmitRunPayload,
 	options: RunClientOptions = {}
 ): Promise<SubmitRunResponse> {
-	const response = await rpcRequest.submitRun({ body: toSubmitRunBody(payload) }, rpcOptions(options));
+	const response = await clientResponse.api.run.submit.$post(
+		{ body: toSubmitRunBody(payload) },
+		rpcOptions(options)
+	);
 	if (!response.ok) {
 		throw new SubmitRunHttpError(response.status, responseHeadersToRecord(response.headers));
 	}
@@ -63,9 +66,8 @@ export async function uploadRunChunk(
 	payload: SubmitRunChunkPayload,
 	options: RunClientOptions = {}
 ): Promise<SubmitRunChunkResponse> {
-	const response = await rpcRequest.uploadRunChunk(
+	const response = await clientResponse.api.run(payload.runId).chunks.$post(
 		{
-			params: { runId: payload.runId },
 			body: {
 				submitToken: payload.submitToken,
 				chunkIndex: payload.chunkIndex,
@@ -88,7 +90,7 @@ export async function submitError(
 	payload: RunBugReportPayload,
 	options: RunClientOptions = {}
 ): Promise<void> {
-	await rpc.submitError({ body: payload }, rpcOptions(options));
+	await client.api.bug['submit-error'].$post({ body: payload }, rpcOptions(options));
 }
 
 export const runRpcClient: RunApiClient = {

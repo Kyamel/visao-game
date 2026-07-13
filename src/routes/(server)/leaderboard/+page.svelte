@@ -9,7 +9,7 @@
 	import { COURSE_LABELS, COURSES } from '$lib/constants';
 	import type { Course } from '$lib/constants';
 	import type { LeaderboardMode, LeaderboardResponse, TableRow } from '$lib/types';
-	import { rpc } from '$lib/client/rpc';
+	import { client } from '$lib/client/client';
 
 	let mode = $state<LeaderboardMode>('arcade');
 	let version = $state('');
@@ -63,7 +63,7 @@
 		errorMsg = '';
 
 		try {
-			const data: LeaderboardResponse = await rpc.listLeaderboard({
+			const data: LeaderboardResponse = await client.api.leaderboard.$get({
 				query: {
 					mode,
 					page,

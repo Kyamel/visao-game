@@ -9,7 +9,7 @@
 	import { logout } from '$lib/client/auth';
 	import { loadAuthPlayer, persistPlayer } from '$lib/client/auth-page';
 	import type { AuthPlayer } from '$lib/types';
-	import { rpcRequest } from '$lib/client/rpc';
+	import { clientResponse } from '$lib/client/client';
 
 	const verifiedStatus = page.url.searchParams.get('verified');
 
@@ -53,7 +53,7 @@
 		message = '';
 
 		try {
-			const response = await rpcRequest.resendVerification();
+			const response = await clientResponse.api.auth['verify-email'].$post();
 			if (!response.ok && response.status === 429) {
 				const match = response.message.match(/(\d+)s/);
 				startCooldown(match ? parseInt(match[1]) : 60);

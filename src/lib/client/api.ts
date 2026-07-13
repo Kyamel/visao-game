@@ -1,5 +1,3 @@
-import { apiContract } from '$api/contract';
-
 /**
  * Browser fetch that renews an expired access token once, then retries.
  *
@@ -16,8 +14,9 @@ import { apiContract } from '$api/contract';
 let refreshing: Promise<boolean> | null = null;
 
 async function rotateTokens(): Promise<boolean> {
-	const { method, path } = apiContract.refresh;
-	const response = await fetch(path, { method });
+	// Hard-coded on purpose: this is the one call that must NOT go through the
+	// typed client, since the client routes 401s back here and that would loop.
+	const response = await fetch('/api/auth/refresh', { method: 'POST' });
 	return response.ok;
 }
 

@@ -54,11 +54,18 @@ export type EndpointSpec<
 	Q extends Schema | undefined = undefined,
 	P extends Schema | undefined = undefined,
 	B extends Schema | undefined = undefined,
-	R extends Schema | undefined = undefined
+	R extends Schema | undefined = undefined,
+	M extends HttpMethod = HttpMethod,
+	Pa extends string = string
 > = {
-	method: HttpMethod;
-	/** Must match the `+server.ts` that re-exports this handler. */
-	path: string;
+	method: M;
+	/**
+	 * Must match the `+server.ts` that re-exports this handler. Kept as a literal
+	 * type (via `defineEndpoint`) so the typed client can derive its call tree —
+	 * `/api/run/[runId]/status` → `client.api.run(runId).status.$get()` — with no
+	 * second copy of the path anywhere.
+	 */
+	path: Pa;
 	tags: string[];
 	summary: string;
 	description?: string;
@@ -77,9 +84,11 @@ export type Endpoint<
 	Q extends Schema | undefined = Schema | undefined,
 	P extends Schema | undefined = Schema | undefined,
 	B extends Schema | undefined = Schema | undefined,
-	R extends Schema | undefined = Schema | undefined
+	R extends Schema | undefined = Schema | undefined,
+	M extends HttpMethod = HttpMethod,
+	Pa extends string = string
 > = {
-	spec: EndpointSpec<Q, P, B, R>;
+	spec: EndpointSpec<Q, P, B, R, M, Pa>;
 	handler: (event: RequestEvent) => Promise<Response>;
 };
 
@@ -118,8 +127,10 @@ export function defineEndpoint<
 	Q extends Schema | undefined = undefined,
 	P extends Schema | undefined = undefined,
 	B extends Schema | undefined = undefined,
-	R extends Schema | undefined = undefined
->(spec: EndpointSpec<Q, P, B, R>): Endpoint<Q, P, B, R> {
+	R extends Schema | undefined = undefined,
+	M extends HttpMethod = HttpMethod,
+	Pa extends string = string
+>(spec: EndpointSpec<Q, P, B, R, M, Pa>): Endpoint<Q, P, B, R, M, Pa> {
 	registered.push(spec as AnyEndpointSpec);
 
 	const handler = async (event: RequestEvent): Promise<Response> => {
