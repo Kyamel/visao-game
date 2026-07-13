@@ -5,6 +5,7 @@
 	import ReplayTimeline from './ReplayTimeline.svelte';
 	import OnlyGameOver from './GameOver.svelte';
 	import type { GameHandle, ReplayHandle } from './runtime/types';
+	import type { RunApiClient } from './api/runClient';
 	import { updateLocalBestScore } from './stores/localBest';
 	import {
 		listOfflineReplays,
@@ -20,11 +21,13 @@
 	let {
 		assetBaseUrl = undefined,
 		apiBaseUrl = undefined,
-		offline = true
+		offline = true,
+		runClient = undefined
 	}: {
 		assetBaseUrl?: string;
 		apiBaseUrl?: string;
 		offline?: boolean;
+		runClient?: RunApiClient;
 	} = $props();
 
 	let container = $state<HTMLDivElement | null>(null);
@@ -55,8 +58,8 @@
 		if (!container) return;
 		const { createGameRunner, createOfflineRunner } = await import('./runtime/createGameRunner');
 		gameHandle = offline
-			? await createOfflineRunner(container, { apiBaseUrl, assetBaseUrl, onGameOver })
-			: await createGameRunner(container, { apiBaseUrl, assetBaseUrl, onGameOver });
+			? await createOfflineRunner(container, { apiBaseUrl, assetBaseUrl, onGameOver, runClient })
+			: await createGameRunner(container, { apiBaseUrl, assetBaseUrl, onGameOver, runClient });
 		await tick();
 		gameHandle?.refresh?.();
 		requestAnimationFrame(() => gameHandle?.refresh?.());

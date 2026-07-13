@@ -2,6 +2,7 @@ import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { registeredEndpoints } from './endpoint';
+import { apiContract } from './contract';
 import { api } from './registry';
 
 /**
@@ -51,9 +52,13 @@ describe('the endpoint registry', () => {
 		expect(new Set(keys).size).toBe(keys.length);
 	});
 
-	it('keys every endpoint by its own method and path', () => {
-		for (const [key, endpoint] of Object.entries(api)) {
-			expect(key).toBe(`${endpoint.spec.method} ${endpoint.spec.path}`);
+	it('matches each named client method to its endpoint method and path', () => {
+		for (const [name, endpoint] of Object.entries(api)) {
+			const contract = apiContract[name as keyof typeof apiContract];
+			expect(contract).toEqual({
+				method: endpoint.spec.method,
+				path: endpoint.spec.path
+			});
 		}
 	});
 

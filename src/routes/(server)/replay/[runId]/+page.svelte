@@ -7,6 +7,7 @@
 	import type { PageData } from './$types';
 	import type { ReplayHandle } from '@visao/game/runtime/types';
 	import type { ReplayData } from '@visao/game/types';
+	import { rpcRequest } from '$lib/client/rpc';
 
 	const imageUrl =
 		'https://visao-game.lucascamelo03.workers.dev/assets/share-preview.png?v=2026-04-13';
@@ -37,17 +38,24 @@
 
 	onMount(async () => {
 		try {
-			const res = await fetch(`/api/run/${runId}/replay`);
-			if (!res.ok) {
+			if (!runId) {
+				errorMsg = 'Replay inválido.';
+				return;
+			}
+
+			const response = await rpcRequest.getRunReplay({
+				params: { runId }
+			});
+			if (!response.ok) {
 				const msg =
-					res.status === 404
+					response.status === 404
 						? 'Replay não encontrado ou ainda não disponível.'
-						: `Erro ${res.status}`;
+						: response.message || `Erro ${response.status}`;
 				errorMsg = msg;
 				return;
 			}
 
-			const data: ReplayData = await res.json();
+			const data: ReplayData = response.data;
 			replayData = data;
 			const { createReplayRunner } = await import('@visao/game/runtime');
 			handle = await createReplayRunner(container!, data);

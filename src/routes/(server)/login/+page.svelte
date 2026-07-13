@@ -6,9 +6,10 @@
 	import AuthAccountPanel from '$lib/views/auth/AuthAccountPanel.svelte';
 	import AuthHowItWorksPanel from '$lib/views/auth/AuthHowItWorksPanel.svelte';
 	import { logout } from '$lib/client/auth';
-	import { loadAuthPlayer, persistPlayer, readErrorMessage } from '$lib/client/auth-page';
+	import { loadAuthPlayer, persistPlayer } from '$lib/client/auth-page';
 	import { readPendingAuthRun, submitPendingAuthRun } from '$lib/client/pending-auth-run';
 	import type { AuthPlayer, AuthSessionResponse } from '$lib/types';
+	import { rpcRequest } from '$lib/client/rpc';
 
 	let authPlayer = $state<AuthPlayer | null>(null);
 	let loading = $state(true);
@@ -51,30 +52,25 @@
 		message = '';
 
 		try {
-			const response = await fetch('/api/auth/login', {
-				method: 'POST',
-				headers: { 'content-type': 'application/json' },
-				body: JSON.stringify({
+			const response = await rpcRequest.login({
+				body: {
 					login: loginValue,
 					password: loginPassword
-				})
+				}
 			});
 
-			if (response.status === 429) {
+			if (!response.ok && response.status === 429) {
 				rateLimited = true;
-				errorMsg = await readErrorMessage(
-					response,
-					'Muitas tentativas. Tente novamente em 1 minuto.'
-				);
+				errorMsg = response.message || 'Muitas tentativas. Tente novamente em 1 minuto.';
 				return;
 			}
 			rateLimited = false;
 
 			if (!response.ok) {
-				throw new Error(await readErrorMessage(response, `Erro ${response.status}`));
+				throw new Error(response.message || `Erro ${response.status}`);
 			}
 
-			const session = (await response.json()) as AuthSessionResponse;
+			const session: AuthSessionResponse = response.data;
 			authPlayer = session.player;
 			persistPlayer(session.player);
 			message = 'Sessão iniciada com sucesso.';

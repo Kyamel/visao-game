@@ -2,14 +2,14 @@
 	import { Button, Notice, PageSection, Panel, SectionHeading } from '$lib/components';
 	import TriangleAlert from '@lucide/svelte/icons/triangle-alert';
 	import CircleCheck from '@lucide/svelte/icons/circle-check';
-	import { apiFetch } from '$lib/client/api';
 	import { onMount } from 'svelte';
 	import { page } from '$app/state';
 	import AuthAccountPanel from '$lib/views/auth/AuthAccountPanel.svelte';
 	import InstitutionalRulesPanel from '$lib/views/auth/InstitutionalRulesPanel.svelte';
 	import { logout } from '$lib/client/auth';
-	import { loadAuthPlayer, persistPlayer, readErrorMessage } from '$lib/client/auth-page';
+	import { loadAuthPlayer, persistPlayer } from '$lib/client/auth-page';
 	import type { AuthPlayer } from '$lib/types';
+	import { rpcRequest } from '$lib/client/rpc';
 
 	const verifiedStatus = page.url.searchParams.get('verified');
 
@@ -53,10 +53,9 @@
 		message = '';
 
 		try {
-			const response = await apiFetch('/api/auth/verify-email', { method: 'POST' });
-			if (response.status === 429) {
-				const text = await response.text();
-				const match = text.match(/(\d+)s/);
+			const response = await rpcRequest.resendVerification();
+			if (!response.ok && response.status === 429) {
+				const match = response.message.match(/(\d+)s/);
 				startCooldown(match ? parseInt(match[1]) : 60);
 				errorMsg = match
 					? `Aguarde ${match[1]}s antes de solicitar outro email.`
@@ -64,10 +63,10 @@
 				return;
 			}
 			if (!response.ok) {
-				throw new Error(await readErrorMessage(response, `Erro ${response.status}`));
+				throw new Error(response.message || `Erro ${response.status}`);
 			}
 
-			const result = (await response.json()) as { sent: boolean; alreadyVerified?: boolean };
+			const result = response.data;
 			message = result.sent
 				? 'Link de verificação enviado.'
 				: result.alreadyVerified

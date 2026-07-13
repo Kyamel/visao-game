@@ -95,6 +95,7 @@
 				<a href={resolve('/play')} class="footer__link">Jogar agora</a>
 				<a href={resolve('/leaderboard')} class="footer__link">Leaderboard</a>
 				<a href={resolve('/me')} class="footer__link">Meu perfil</a>
+				<a href={resolve('/docs')} class="footer__link">API docs</a>
 			</div>
 
 			<div class="footer__links">

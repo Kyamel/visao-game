@@ -2,6 +2,7 @@ import { error } from '@sveltejs/kit';
 import { eq } from 'drizzle-orm';
 import { defineEndpoint } from '$api/endpoint';
 import { followersResponseSchema, followingResponseSchema } from '$api/contracts/run';
+import type { Course } from '$lib/constants';
 import { accountFollows } from '$lib/server/db/schema';
 import { FollowRepository } from '$lib/server/repositories/follow-repository';
 import { RankingRepository } from '$lib/server/repositories/ranking-repository';
@@ -15,7 +16,7 @@ function toEntry(
 		rank,
 		playerId: player.playerId,
 		name: player.name,
-		course: player.course,
+		course: player.course as Course,
 		score: player.score,
 		verified: player.verified,
 		institutional: player.institutional,

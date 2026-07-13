@@ -1,5 +1,7 @@
 import { z } from 'zod';
+import { COURSES } from '$lib/constants';
 import { named } from '$api/openapi';
+import { EndReason } from 'visao-engine/types';
 import { rankingEntrySchema, validationStatusSchema } from './leaderboard';
 import type {
 	CreateRunResponse,
@@ -116,7 +118,7 @@ export const replayResponseSchema = named(
 		inputs: z.array(z.object({ tick: z.number().int(), buttons: z.number().int() })),
 		finalTick: z.number(),
 		score: z.number(),
-		endReason: z.string(),
+		endReason: z.enum([EndReason.Death, EndReason.Finished, EndReason.Timeout]),
 		playerName: z.string().nullable(),
 		course: z.string().nullable()
 	}),
@@ -162,7 +164,7 @@ export const playerProfileSchema = named(
 	z.object({
 		id: z.string(),
 		name: z.string(),
-		course: z.string(),
+		course: z.enum(COURSES),
 		email: z.string().nullable(),
 		emailVerified: z.boolean(),
 		institutional: z.boolean(),

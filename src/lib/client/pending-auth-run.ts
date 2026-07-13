@@ -1,5 +1,5 @@
-import { submitRun } from '@visao/game/api/runClient';
 import type { GameOverData, SubmitRunResponse } from '@visao/game/types';
+import { submitRun } from './run-rpc';
 
 const PENDING_AUTH_RUN_KEY = 'vj_pending_auth_run';
 

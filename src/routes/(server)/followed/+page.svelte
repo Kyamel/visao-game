@@ -19,6 +19,7 @@
 	import { fetchAuthSession } from '$lib/client/auth';
 	import type { AuthPlayer, FollowerEntry } from '$lib/types';
 	import { formatScore, formatDate } from '$lib/client/format';
+	import { rpc } from '$lib/client/rpc';
 
 	let authPlayer = $state<AuthPlayer | null>(null);
 	let followers = $state<FollowerEntry[]>([]);
@@ -37,9 +38,7 @@
 				return;
 			}
 
-			const res = await fetch('/api/followed');
-			if (!res.ok) throw new Error(`Erro ${res.status}`);
-			const data = (await res.json()) as { followers: FollowerEntry[] };
+			const data = await rpc.listFollowers();
 			followers = data.followers;
 		} catch (err) {
 			errorMsg = err instanceof Error ? err.message : 'Falha inesperada';
@@ -55,12 +54,9 @@
 	async function followBack(targetId: string) {
 		followLoadingId = targetId;
 		try {
-			const res = await fetch('/api/follow', {
-				method: 'POST',
-				headers: { 'content-type': 'application/json' },
-				body: JSON.stringify({ followedId: targetId })
+			await rpc.follow({
+				body: { followedId: targetId }
 			});
-			if (!res.ok) throw new Error(`Erro ${res.status}`);
 			followers = followers.map((entry) =>
 				entry.playerId === targetId ? { ...entry, isFollowing: true } : entry
 			);

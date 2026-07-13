@@ -18,6 +18,7 @@
 	import { fetchAuthSession } from '$lib/client/auth';
 	import type { AuthPlayer, FollowingEntry } from '$lib/types';
 	import { formatScore, formatDate } from '$lib/client/format';
+	import { rpc } from '$lib/client/rpc';
 
 	let authPlayer = $state<AuthPlayer | null>(null);
 	let following = $state<FollowingEntry[]>([]);
@@ -36,9 +37,7 @@
 				return;
 			}
 
-			const res = await fetch('/api/following');
-			if (!res.ok) throw new Error(`Erro ${res.status}`);
-			const data = (await res.json()) as { following: FollowingEntry[] };
+			const data = await rpc.listFollowing();
 			following = data.following;
 		} catch (err) {
 			errorMsg = err instanceof Error ? err.message : 'Falha inesperada';
@@ -50,12 +49,9 @@
 	async function unfollow(followedId: string) {
 		unfollowingId = followedId;
 		try {
-			const res = await fetch('/api/follow', {
-				method: 'DELETE',
-				headers: { 'content-type': 'application/json' },
-				body: JSON.stringify({ followedId })
+			await rpc.unfollow({
+				body: { followedId }
 			});
-			if (!res.ok) throw new Error(`Erro ${res.status}`);
 			following = following.filter((entry) => entry.playerId !== followedId);
 		} catch (err) {
 			console.warn('Falha ao deixar de seguir.', err);

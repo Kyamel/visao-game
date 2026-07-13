@@ -6,17 +6,19 @@
 	import AuthAccountPanel from '$lib/views/auth/AuthAccountPanel.svelte';
 	import AuthHowItWorksPanel from '$lib/views/auth/AuthHowItWorksPanel.svelte';
 	import { logout } from '$lib/client/auth';
-	import { loadAuthPlayer, persistPlayer, readErrorMessage } from '$lib/client/auth-page';
+	import { loadAuthPlayer, persistPlayer } from '$lib/client/auth-page';
 	import { readPendingAuthRun, submitPendingAuthRun } from '$lib/client/pending-auth-run';
 	import { COURSE_LABELS, COURSES } from '$lib/constants';
 	import type { AuthPlayer, AuthSessionResponse } from '$lib/types';
+	import type { Course } from '$lib/constants';
+	import { rpc } from '$lib/client/rpc';
 
 	let authPlayer = $state<AuthPlayer | null>(null);
 	let loading = $state(true);
 	let message = $state('');
 	let errorMsg = $state('');
 	let registerUsername = $state('');
-	let registerCourse = $state('nenhum');
+	let registerCourse = $state<Course>('nenhum');
 	let registerEmail = $state('');
 	let registerPassword = $state('');
 	let pendingRunNotice = $derived(readPendingAuthRun() !== null);
@@ -53,22 +55,14 @@
 		message = '';
 
 		try {
-			const response = await fetch('/api/auth/register', {
-				method: 'POST',
-				headers: { 'content-type': 'application/json' },
-				body: JSON.stringify({
+			const session: AuthSessionResponse = await rpc.register({
+				body: {
 					username: registerUsername,
 					course: registerCourse,
 					email: registerEmail,
 					password: registerPassword
-				})
+				}
 			});
-
-			if (!response.ok) {
-				throw new Error(await readErrorMessage(response, `Erro ${response.status}`));
-			}
-
-			const session = (await response.json()) as AuthSessionResponse;
 			authPlayer = session.player;
 			persistPlayer(session.player);
 			message =

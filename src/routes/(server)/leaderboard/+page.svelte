@@ -4,11 +4,13 @@
 	import { SvelteURLSearchParams } from 'svelte/reactivity';
 	import LeaderboardTable from '$lib/views/data/LeaderboardTable.svelte';
 	import { COURSE_LABELS, COURSES } from '$lib/constants';
+	import type { Course } from '$lib/constants';
 	import type { LeaderboardMode, LeaderboardResponse, TableRow } from '$lib/types';
+	import { rpc } from '$lib/client/rpc';
 
 	let mode = $state<LeaderboardMode>('arcade');
 	let version = $state('');
-	let course = $state('');
+	let course = $state<Course | ''>('');
 	let loading = $state(true);
 	let errorMsg = $state('');
 	let rows = $state<TableRow[]>([]);
@@ -22,6 +24,10 @@
 
 	const VALID_MODES: LeaderboardMode[] = ['arcade', 'ranked', 'institutional'];
 
+	function toCourse(value: string | null): Course | '' {
+		return COURSES.includes(value as Course) ? (value as Course) : '';
+	}
+
 	function readUrlParams() {
 		const params = new SvelteURLSearchParams(window.location.search);
 		const modeParam = params.get('mode') as LeaderboardMode;
@@ -31,7 +37,7 @@
 		const versionParam = params.get('version');
 		if (versionParam) version = versionParam;
 		const courseParam = params.get('course');
-		if (courseParam) course = courseParam;
+		course = toCourse(courseParam);
 	}
 
 	function syncUrl() {
@@ -48,24 +54,14 @@
 		errorMsg = '';
 
 		try {
-			const search = new SvelteURLSearchParams({
-				mode,
-				page: String(page)
+			const data: LeaderboardResponse = await rpc.listLeaderboard({
+				query: {
+					mode,
+					page,
+					version: version || undefined,
+					course: mode === 'institutional' && course ? course : undefined
+				}
 			});
-
-			if (version) {
-				search.set('version', version);
-			}
-			if (mode === 'institutional' && course) {
-				search.set('course', course);
-			}
-
-			const res = await fetch(`/api/leaderboard?${search.toString()}`);
-			if (!res.ok) {
-				throw new Error(`Erro ${res.status}`);
-			}
-
-			const data: LeaderboardResponse = await res.json();
 			if (requestId !== latestRequestId) {
 				return;
 			}
@@ -136,7 +132,7 @@
 	}
 
 	function handleCourseChange(nextCourse: string) {
-		course = nextCourse;
+		course = toCourse(nextCourse);
 		page = 1;
 		syncUrl();
 		void load();

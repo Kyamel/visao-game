@@ -13,7 +13,7 @@ import type { EngineSession } from 'visao-engine/registry';
 import type { EngineFrame, EngineEvent, RunContext } from 'visao-engine/types';
 import { TICK_RATE, KAMIKAZE_AIM_TICKS, KAMIKAZE_LOCK_TICKS } from 'visao-engine/constants';
 import type { StartRunResponse, GameOverData, SubmitRunChunkPayload } from '../types';
-import { RunChunkHttpError, startRun, uploadRunChunk } from '../api/runClient';
+import { defaultRunClient, RunChunkHttpError, type RunApiClient } from '../api/runClient';
 import { getRunChunkTargetTickLimit } from '../runChunks';
 import { uiFont, uiPx } from '../ui';
 import { saveOfflineReplay } from '../stores/offlineReplayStore';
@@ -192,6 +192,10 @@ export class GameScene extends Phaser.Scene {
 		return this.registry.get('__apiBaseUrl') as string | undefined;
 	}
 
+	private getRunClient(): RunApiClient {
+		return (this.registry.get('__runClient') as RunApiClient | undefined) ?? defaultRunClient;
+	}
+
 	constructor() {
 		super('game');
 	}
@@ -330,7 +334,7 @@ export class GameScene extends Phaser.Scene {
 					startedAt: new Date().toISOString()
 				};
 			} else {
-				this.runMeta = await startRun({ apiBaseUrl: this.getApiBaseUrl() });
+				this.runMeta = await this.getRunClient().startRun({ apiBaseUrl: this.getApiBaseUrl() });
 			}
 
 			const ctx: RunContext = {
@@ -712,10 +716,9 @@ export class GameScene extends Phaser.Scene {
 		const responseHeaders = reason instanceof RunChunkHttpError ? reason.responseHeaders : {};
 		const message = reason instanceof Error ? reason.message : String(reason);
 
-		void fetch('/api/bug/submit-error', {
-			method: 'POST',
-			headers: { 'content-type': 'application/json' },
-			body: JSON.stringify({
+		void this.getRunClient()
+			.submitError?.(
+				{
 				runId: pending.runId,
 				status,
 				responseHeaders,
@@ -732,8 +735,10 @@ export class GameScene extends Phaser.Scene {
 					updatedAt: pending.updatedAt,
 					inputs: pending.inputs
 				}
-			})
-		}).catch(() => {});
+				},
+				{ apiBaseUrl: this.getApiBaseUrl() }
+			)
+			.catch(() => {});
 	}
 
 	private recordRunChunkFailure(pending: PendingRunChunkUpload, reason: unknown) {
@@ -788,7 +793,8 @@ export class GameScene extends Phaser.Scene {
 
 		this.chunkUploadInFlight = true;
 
-		void uploadRunChunk(
+		void this.getRunClient()
+			.uploadRunChunk(
 			{
 				runId: this.runMeta.runId,
 				submitToken: this.runMeta.submitToken,

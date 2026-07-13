@@ -4,7 +4,8 @@
 	import KeyRound from '@lucide/svelte/icons/key-round';
 	import ArrowLeft from '@lucide/svelte/icons/arrow-left';
 	import { page } from '$app/state';
-	import { persistPlayer, readErrorMessage } from '$lib/client/auth-page';
+	import { persistPlayer } from '$lib/client/auth-page';
+	import { rpcRequest } from '$lib/client/rpc';
 
 	const resetTokenFromUrl = page.url.searchParams.get('token') ?? '';
 	const isResetFlow = resetTokenFromUrl.length > 0;
@@ -34,15 +35,12 @@
 		message = '';
 
 		try {
-			const response = await fetch('/api/auth/password-reset/request', {
-				method: 'POST',
-				headers: { 'content-type': 'application/json' },
-				body: JSON.stringify({ login: forgotLogin })
+			const response = await rpcRequest.requestPasswordReset({
+				body: { login: forgotLogin }
 			});
 
-			if (response.status === 429) {
-				const text = await response.text();
-				const match = text.match(/(\d+)s/);
+			if (!response.ok && response.status === 429) {
+				const match = response.message.match(/(\d+)s/);
 				startCooldown(match ? parseInt(match[1]) : 60);
 				errorMsg = match
 					? `Aguarde ${match[1]}s antes de solicitar outro email.`
@@ -50,7 +48,7 @@
 				return;
 			}
 			if (!response.ok) {
-				throw new Error(await readErrorMessage(response, `Erro ${response.status}`));
+				throw new Error(response.message || `Erro ${response.status}`);
 			}
 
 			message = 'Se a conta existir, enviaremos um link de redefinição para o email cadastrado.';
@@ -75,18 +73,16 @@
 		}
 
 		try {
-			const response = await fetch('/api/auth/password-reset/confirm', {
-				method: 'POST',
-				headers: { 'content-type': 'application/json' },
-				body: JSON.stringify({
+			const response = await rpcRequest.confirmPasswordReset({
+				body: {
 					token: resetToken,
 					password: resetPassword,
 					passwordConfirm: resetPasswordConfirm
-				})
+				}
 			});
 
 			if (!response.ok) {
-				throw new Error(await readErrorMessage(response, `Erro ${response.status}`));
+				throw new Error(response.message || `Erro ${response.status}`);
 			}
 
 			persistPlayer(null);

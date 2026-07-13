@@ -35,7 +35,10 @@ export const runReplay = defineEndpoint({
 			inputs,
 			finalTick: run.final_tick ?? 0,
 			score: run.official_score ?? 0,
-			endReason: run.end_reason ?? EndReason.Finished,
+			endReason: (run.end_reason ?? EndReason.Finished) as
+				| EndReason.Death
+				| EndReason.Finished
+				| EndReason.Timeout,
 			playerName: run.leaderboard_name ?? null,
 			course: run.leaderboard_course ?? null
 		};

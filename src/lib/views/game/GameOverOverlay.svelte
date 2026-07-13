@@ -12,11 +12,13 @@
 	import { COURSE_LABELS } from '$lib/constants';
 	import { fetchAuthSession } from '$lib/client/auth';
 	import { savePendingAuthRun } from '$lib/client/pending-auth-run';
-	import { submitRun, SubmitRunHttpError } from '@visao/game/api/runClient';
+	import { SubmitRunHttpError } from '@visao/game/api/runClient';
 	import type { GameOverData, SubmitRunResponse } from '@visao/game/types';
 	import type { AuthPlayer } from '$lib/types';
 	import { formatScore } from '$lib/client/format';
 	import { RunRejectionReason } from '$lib/types';
+	import { rpc } from '$lib/client/rpc';
+	import { submitError, submitRun } from '$lib/client/run-rpc';
 
 	let {
 		data,
@@ -131,16 +133,7 @@
 
 	async function fetchRanks(runId: string) {
 		try {
-			const response = await fetch(`/api/run/${runId}/ranks`);
-			if (!response.ok) return;
-			const data = (await response.json()) as {
-				ready: boolean;
-				arcadeRank: number | null;
-				rankedRank: number | null;
-				institutionalRank: number | null;
-				bestRankedScore: number | null;
-				verified: boolean;
-			};
+			const data = await rpc.getRunRanks({ params: { runId } });
 			if (!data.ready || !submitResult) return;
 			submitResult = {
 				...submitResult,
@@ -157,10 +150,9 @@
 
 	async function refreshRunStatus(runId: string) {
 		try {
-			const response = await fetch(`/api/run/${runId}/status`);
-			const result = (await response.json()) as SubmitRunResponse;
+			const result = await rpc.getRunStatus({ params: { runId } });
 
-			if (!response.ok || !result.success || !result.result) {
+			if (!result.success) {
 				saveError = rejectReasonLabel(result.reason);
 				return;
 			}
@@ -239,10 +231,7 @@
 			saveErrorRetryable = true;
 
 			if (error instanceof SubmitRunHttpError) {
-				void fetch('/api/bug/submit-error', {
-					method: 'POST',
-					headers: { 'content-type': 'application/json' },
-					body: JSON.stringify({
+				void submitError({
 						runId: data.runId,
 						status: error.status,
 						responseHeaders: error.responseHeaders,
@@ -257,8 +246,7 @@
 								reason: data.endReason
 							}
 						}
-					})
-				}).catch(() => {});
+					}).catch(() => {});
 			}
 		} finally {
 			isSaving = false;

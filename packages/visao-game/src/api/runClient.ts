@@ -1,13 +1,30 @@
-import type {
-	StartRunResponse,
-	SubmitRunChunkPayload,
-	SubmitRunChunkResponse,
-	SubmitRunPayload,
-	SubmitRunResponse
-} from '../types';
+import type * as GameTypes from '../types';
+
+export type StartRunResponse = GameTypes.StartRunResponse;
+export type SubmitRunChunkPayload = GameTypes.SubmitRunChunkPayload;
+export type SubmitRunChunkResponse = GameTypes.SubmitRunChunkResponse;
+export type SubmitRunPayload = GameTypes.SubmitRunPayload;
+export type SubmitRunResponse = GameTypes.SubmitRunResponse;
 
 export type RunClientOptions = {
 	apiBaseUrl?: string | URL;
+};
+
+export type RunBugReportPayload = {
+	runId: string;
+	status: number;
+	responseHeaders: Record<string, string>;
+	payload: unknown;
+};
+
+export type RunApiClient = {
+	startRun: (options?: RunClientOptions) => Promise<StartRunResponse>;
+	submitRun: (payload: SubmitRunPayload, options?: RunClientOptions) => Promise<SubmitRunResponse>;
+	uploadRunChunk: (
+		payload: SubmitRunChunkPayload,
+		options?: RunClientOptions
+	) => Promise<SubmitRunChunkResponse>;
+	submitError?: (payload: RunBugReportPayload, options?: RunClientOptions) => Promise<void>;
 };
 
 function apiUrl(path: `/api/${string}`, options: RunClientOptions = {}): string {
@@ -104,3 +121,25 @@ export async function uploadRunChunk(
 
 	throw new Error('Resposta inesperada ao enviar chunk da run');
 }
+
+export async function submitError(
+	payload: RunBugReportPayload,
+	options: RunClientOptions = {}
+): Promise<void> {
+	const response = await fetch(apiUrl('/api/bug/submit-error', options), {
+		method: 'POST',
+		headers: { 'content-type': 'application/json' },
+		body: JSON.stringify(payload)
+	});
+
+	if (!response.ok) {
+		throw new Error(`Falha ao reportar erro da run (${response.status})`);
+	}
+}
+
+export const defaultRunClient: RunApiClient = {
+	startRun,
+	submitRun,
+	uploadRunChunk,
+	submitError
+};

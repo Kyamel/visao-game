@@ -24,7 +24,7 @@ export const rankingEntrySchema = named(
 		rank: z.number().int().nullable(),
 		playerId: z.string().nullable(),
 		name: z.string(),
-		course: z.string(),
+		course: z.enum(COURSES),
 		score: z.number().int(),
 		verified: z.boolean(),
 		institutional: z.boolean(),

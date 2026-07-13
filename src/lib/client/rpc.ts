@@ -1,5 +1,6 @@
 import type { z } from 'zod';
 import type { Api } from '$api/registry';
+import { apiContract } from '$api/contract';
 import { apiFetch } from './api';
 
 /**
@@ -14,12 +15,21 @@ import { apiFetch } from './api';
 type Key = keyof Api;
 
 type SpecOf<K extends Key> = Api[K]['spec'];
-type RequestOfSpec<K extends Key> = NonNullable<SpecOf<K>['request']>;
+type EmptyRequestSpec = { query?: undefined; params?: undefined; body?: undefined };
+type RequestOfSpec<K extends Key> = SpecOf<K> extends { request?: infer R }
+	? NonNullable<R>
+	: EmptyRequestSpec;
+type ResponseOfSpec<K extends Key> =
+	SpecOf<K> extends { response?: infer R }
+		? NonNullable<R> extends { schema: infer S }
+			? S
+			: undefined
+		: undefined;
 
-type QueryOf<K extends Key> = RequestOfSpec<K>['query'];
-type ParamsOf<K extends Key> = RequestOfSpec<K>['params'];
-type BodyOf<K extends Key> = RequestOfSpec<K>['body'];
-type ResultOf<K extends Key> = NonNullable<SpecOf<K>['response']>['schema'];
+type QueryOf<K extends Key> = RequestOfSpec<K> extends { query?: infer Q } ? Q : undefined;
+type ParamsOf<K extends Key> = RequestOfSpec<K> extends { params?: infer P } ? P : undefined;
+type BodyOf<K extends Key> = RequestOfSpec<K> extends { body?: infer B } ? B : undefined;
+type ResultOf<K extends Key> = ResponseOfSpec<K>;
 
 type In<T> = T extends z.ZodType ? z.input<T> : never;
 type Out<T> = T extends z.ZodType ? z.output<T> : void;
@@ -40,15 +50,32 @@ type HasRequest<K extends Key> =
 				? true
 				: false;
 
+export type ApiKey = Key;
+export type ApiRequest<K extends Key> = RequestOf<K>;
+export type ApiResult<K extends Key> = Out<ResultOf<K>>;
+
+export type RpcOptions = {
+	apiBaseUrl?: string | URL;
+};
+
+type ArgsOf<K extends Key> = HasRequest<K> extends true
+	? [request: RequestOf<K>, options?: RpcOptions]
+	: [request?: RequestOf<K>, options?: RpcOptions];
+
 export class ApiClientError extends Error {
 	constructor(
 		readonly status: number,
-		message: string
+		message: string,
+		readonly responseHeaders: Record<string, string> = {}
 	) {
 		super(message);
 		this.name = 'ApiClientError';
 	}
 }
+
+export type RpcResponse<T> =
+	| { ok: true; status: number; headers: Headers; data: T }
+	| { ok: false; status: number; headers: Headers; message: string; data: unknown };
 
 function buildUrl(path: string, params?: Record<string, string>, query?: Record<string, unknown>) {
 	const filled = path.replace(/\[([^\]]+)\]/g, (_, name: string) => {
@@ -66,31 +93,59 @@ function buildUrl(path: string, params?: Record<string, string>, query?: Record<
 	return suffix ? `${filled}?${suffix}` : filled;
 }
 
-async function readError(response: Response): Promise<string> {
+function withBaseUrl(path: string, options: RpcOptions = {}) {
+	if (!options.apiBaseUrl) return path;
+	return new URL(path, options.apiBaseUrl).toString();
+}
+
+function responseHeadersToRecord(headers: Headers): Record<string, string> {
+	const result: Record<string, string> = {};
+	headers.forEach((value, key) => {
+		result[key] = value;
+	});
+	return result;
+}
+
+async function readJsonIfPresent(response: Response): Promise<unknown> {
+	const contentType = response.headers.get('content-type') ?? '';
+	if (!contentType.includes('application/json')) return undefined;
+
 	try {
-		const body = (await response.json()) as { message?: string };
-		return body.message ?? `Request failed (${response.status})`;
+		return await response.json();
+	} catch {
+		return undefined;
+	}
+}
+
+async function readError(response: Response, body: unknown): Promise<string> {
+	if (body && typeof body === 'object' && 'message' in body) {
+		const message = (body as { message?: unknown }).message;
+		if (typeof message === 'string') return message;
+	}
+
+	try {
+		const text = await response.text();
+		return text || `Request failed (${response.status})`;
 	} catch {
 		return `Request failed (${response.status})`;
 	}
 }
 
-export async function call<K extends Key>(
+export async function request<K extends Key>(
 	key: K,
-	...args: HasRequest<K> extends true ? [request: RequestOf<K>] : [request?: RequestOf<K>]
-): Promise<Out<ResultOf<K>>> {
-	const [request] = args;
-	const separator = key.indexOf(' ');
-	const method = key.slice(0, separator);
-	const path = key.slice(separator + 1);
+	...args: ArgsOf<K>
+): Promise<RpcResponse<ApiResult<K>>> {
+	const [request, options] = args;
+	const { method, path } = apiContract[key];
 
 	const body = (request as { body?: unknown } | undefined)?.body;
+	const url = buildUrl(
+		path,
+		(request as { params?: Record<string, string> } | undefined)?.params,
+		(request as { query?: Record<string, unknown> } | undefined)?.query
+	);
 	const response = await apiFetch(
-		buildUrl(
-			path,
-			(request as { params?: Record<string, string> } | undefined)?.params,
-			(request as { query?: Record<string, unknown> } | undefined)?.query
-		),
+		withBaseUrl(url, options),
 		{
 			method,
 			...(body !== undefined
@@ -99,8 +154,57 @@ export async function call<K extends Key>(
 		}
 	);
 
-	if (!response.ok) throw new ApiClientError(response.status, await readError(response));
-	if (response.status === 204) return undefined as Out<ResultOf<K>>;
+	const data = await readJsonIfPresent(response);
+	if (!response.ok) {
+		return {
+			ok: false,
+			status: response.status,
+			headers: response.headers,
+			message: await readError(response, data),
+			data
+		};
+	}
 
-	return (await response.json()) as Out<ResultOf<K>>;
+	return {
+		ok: true,
+		status: response.status,
+		headers: response.headers,
+		data: response.status === 204 ? (undefined as ApiResult<K>) : (data as ApiResult<K>)
+	};
 }
+
+export async function call<K extends Key>(key: K, ...args: ArgsOf<K>): Promise<ApiResult<K>> {
+	const response = await request(key, ...args);
+	if (!response.ok) {
+		throw new ApiClientError(
+			response.status,
+			response.message,
+			responseHeadersToRecord(response.headers)
+		);
+	}
+
+	return response.data;
+}
+
+type RpcClient = {
+	[K in Key]: (...args: ArgsOf<K>) => Promise<ApiResult<K>>;
+};
+
+type RpcRequestClient = {
+	[K in Key]: (...args: ArgsOf<K>) => Promise<RpcResponse<ApiResult<K>>>;
+};
+
+export const rpc = new Proxy(
+	{},
+	{
+		get: (_, key: string) => (...args: unknown[]) => call(key as Key, ...(args as ArgsOf<Key>))
+	}
+) as RpcClient;
+
+export const rpcRequest = new Proxy(
+	{},
+	{
+		get: (_, key: string) => (...args: unknown[]) =>
+			request(key as Key, ...(args as ArgsOf<Key>))
+	}
+) as RpcRequestClient;

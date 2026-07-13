@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { COURSES } from '$lib/constants';
+import { COURSES, type Course } from '$lib/constants';
 import { named } from '$api/openapi';
 import type { VisaoAuthUser } from '$lib/server/auth/d1-auth-store';
 
@@ -13,7 +13,7 @@ export const playerSchema = named(
 	z.object({
 		id: z.string(),
 		username: z.string(),
-		course: z.string(),
+		course: z.enum(COURSES),
 		email: z.string().nullable(),
 		emailVerified: z.boolean(),
 		institutional: z.boolean()
@@ -27,7 +27,7 @@ export function toPlayerPayload(user: VisaoAuthUser): PlayerPayload {
 	return {
 		id: user.id,
 		username: user.username,
-		course: user.profile.course,
+		course: user.profile.course as Course,
 		email: user.email,
 		emailVerified: user.emailVerified,
 		institutional: user.profile.institutional

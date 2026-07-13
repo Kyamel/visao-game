@@ -6,6 +6,7 @@
 	import type { GameHandle } from '@visao/game/runtime/types';
 	import type { GameOverData } from '@visao/game/types';
 	import { updateLocalBestScore } from '@visao/game/stores/localBest';
+	import { runRpcClient } from '$lib/client/run-rpc';
 
 	let container = $state<HTMLDivElement | null>(null);
 	let gameHandle: GameHandle | null = null;
@@ -32,6 +33,7 @@
 		try {
 			const { createGameRunner } = await import('@visao/game/runtime');
 			gameHandle = await createGameRunner(container!, {
+				runClient: runRpcClient,
 				onGameOver: (data) => {
 					if (data.invalidRun) {
 						gameOverIsPersonalBest = false;

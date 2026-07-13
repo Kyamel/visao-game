@@ -19,6 +19,7 @@
 	import { fetchAuthSession } from '$lib/client/auth';
 	import type { AuthPlayer, PlayerProfile, PaginatedRuns } from '$lib/types';
 	import { formatScore } from '$lib/client/format';
+	import { rpc } from '$lib/client/rpc';
 
 	interface ProfileWithFollow extends PlayerProfile {
 		isFollowing: boolean;
@@ -50,10 +51,7 @@
 		profileError = '';
 		profile = null;
 		try {
-			const res = await fetch(`/api/player/${playerId}`);
-			if (!res.ok)
-				throw new Error(res.status === 404 ? 'Jogador não encontrado.' : `Erro ${res.status}`);
-			profile = (await res.json()) as ProfileWithFollow;
+			profile = await rpc.getPlayerProfile({ params: { playerId } });
 		} catch (err) {
 			profileError = err instanceof Error ? err.message : 'Falha inesperada';
 		} finally {
@@ -65,9 +63,10 @@
 		runsLoading = true;
 		runsError = '';
 		try {
-			const res = await fetch(`/api/player/${playerId}/runs?page=${runsPage}`);
-			if (!res.ok) throw new Error(`Erro ${res.status}`);
-			runs = (await res.json()) as PaginatedRuns;
+			runs = await rpc.listPlayerRuns({
+				params: { playerId },
+				query: { page: runsPage }
+			});
 		} catch (err) {
 			runsError = err instanceof Error ? err.message : 'Falha inesperada';
 		} finally {
@@ -78,14 +77,12 @@
 	async function toggleFollow() {
 		if (!authPlayer || !profile) return;
 		followLoading = true;
-		const method = profile.isFollowing ? 'DELETE' : 'POST';
 		try {
-			const res = await fetch('/api/follow', {
-				method,
-				headers: { 'content-type': 'application/json' },
-				body: JSON.stringify({ followedId: playerId })
-			});
-			if (!res.ok) throw new Error(`Erro ${res.status}`);
+			if (profile.isFollowing) {
+				await rpc.unfollow({ body: { followedId: playerId } });
+			} else {
+				await rpc.follow({ body: { followedId: playerId } });
+			}
 			profile = {
 				...profile,
 				isFollowing: !profile.isFollowing,

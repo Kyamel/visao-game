@@ -1,10 +1,17 @@
 import { defineEndpoint } from '$api/endpoint';
 import { leaderboardQuerySchema, leaderboardResponseSchema } from '$api/contracts/leaderboard';
+import type { Course } from '$lib/constants';
 import { RunRepository } from '$lib/server/repositories/run-repository';
 import { getLeaderboardService } from '$lib/server/services/get-leaderboard.service';
 import { processRunValidationService } from '$lib/server/services/process-run-validation.service';
 
 const RECEIVING_STALE_MS = 10 * 60 * 1000;
+
+function withContractCourse<T extends { course: string }>(entry: T): Omit<T, 'course'> & {
+	course: Course;
+} {
+	return { ...entry, course: entry.course as Course };
+}
 
 export const listLeaderboard = defineEndpoint({
 	method: 'GET',
@@ -38,6 +45,10 @@ export const listLeaderboard = defineEndpoint({
 			)
 		);
 
-		return result;
+		return {
+			...result,
+			entries: result.entries.map(withContractCourse),
+			pendingEntries: result.pendingEntries.map(withContractCourse)
+		};
 	}
 });

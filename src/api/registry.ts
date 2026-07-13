@@ -21,6 +21,8 @@ import { runReplay } from './routes/run/replay';
 import { startRun } from './routes/run/start';
 import { runStatus } from './routes/run/status';
 import { submitRun } from './routes/run/submit';
+import { apiContract } from './contract';
+import type { Endpoint } from './endpoint';
 
 /**
  * Every endpoint, in one place.
@@ -35,39 +37,39 @@ import { submitRun } from './routes/run/submit';
  * browser never pulls in a line of server code.
  */
 export const api = {
-	'POST /api/auth/register': register,
-	'POST /api/auth/login': login,
-	'POST /api/auth/refresh': refresh,
-	'POST /api/auth/logout': logout,
-	'GET /api/auth/session': session,
-	'GET /api/auth/confirm': confirm,
-	'POST /api/auth/verify-email': resendVerification,
-	'POST /api/auth/password-reset/request': requestPasswordReset,
-	'POST /api/auth/password-reset/confirm': confirmPasswordReset,
-	'GET /api/auth/sessions': listSessions,
-	'DELETE /api/auth/sessions/[sessionId]': revokeSession,
-	'GET /api/auth/devices': listDevices,
-	'DELETE /api/auth/devices/[deviceId]': revokeDevice,
+	register,
+	login,
+	refresh,
+	logout,
+	getSession: session,
+	confirmEmail: confirm,
+	resendVerification,
+	requestPasswordReset,
+	confirmPasswordReset,
+	listSessions,
+	revokeSession,
+	listDevices,
+	revokeDevice,
 
-	'POST /api/run/start': startRun,
-	'POST /api/run/submit': submitRun,
-	'POST /api/run/[runId]/chunks': uploadRunChunk,
-	'GET /api/run/[runId]/status': runStatus,
-	'GET /api/run/[runId]/ranks': runRanks,
-	'GET /api/run/[runId]/replay': runReplay,
+	startRun,
+	submitRun,
+	uploadRunChunk,
+	getRunStatus: runStatus,
+	getRunRanks: runRanks,
+	getRunReplay: runReplay,
 
-	'GET /api/leaderboard': listLeaderboard,
-	'GET /api/leaderboard/me': myRank,
+	listLeaderboard,
+	getMyRank: myRank,
 
-	'GET /api/player/[playerId]': playerProfile,
-	'GET /api/player/[playerId]/runs': playerRuns,
+	getPlayerProfile: playerProfile,
+	listPlayerRuns: playerRuns,
 
-	'POST /api/follow': follow,
-	'DELETE /api/follow': unfollow,
-	'GET /api/followed': followers,
-	'GET /api/following': following,
+	follow,
+	unfollow,
+	listFollowers: followers,
+	listFollowing: following,
 
-	'POST /api/bug/submit-error': submitError
-} as const;
+	submitError
+} as const satisfies Record<keyof typeof apiContract, Endpoint>;
 
 export type Api = typeof api;

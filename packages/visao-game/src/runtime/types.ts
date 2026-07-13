@@ -1,4 +1,5 @@
 import type { GameHostCallbacks } from '../types';
+import type { RunApiClient } from '../api/runClient';
 
 export type BaseRunnerHandle = {
 	destroy: () => void;
@@ -27,6 +28,7 @@ export type GameHostOptions = GameHostCallbacks & {
 	apiBaseUrl?: string;
 	assetBaseUrl?: string;
 	offline?: boolean;
+	runClient?: RunApiClient;
 };
 
 export type ReplayHostOptions = {

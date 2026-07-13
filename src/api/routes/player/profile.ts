@@ -1,6 +1,7 @@
 import { error } from '@sveltejs/kit';
 import { defineEndpoint } from '$api/endpoint';
 import { playerIdParamSchema, playerProfileSchema } from '$api/contracts/run';
+import type { Course } from '$lib/constants';
 import { isUfopInstitutionalEmail } from '$lib/server/auth/institutional-email';
 import { FollowRepository } from '$lib/server/repositories/follow-repository';
 import { PlayerRepository } from '$lib/server/repositories/player-repository';
@@ -47,7 +48,7 @@ export const playerProfile = defineEndpoint({
 		return {
 			id: player.id,
 			name: player.username,
-			course: player.course,
+			course: player.course as Course,
 			// The email is only ever shown back to its owner.
 			email: viewer?.id === playerId ? (primaryEmail?.email ?? null) : null,
 			emailVerified: verified,

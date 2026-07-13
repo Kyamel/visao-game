@@ -1,3 +1,5 @@
+import { apiContract } from '$api/contract';
+
 /**
  * Browser fetch that renews an expired access token once, then retries.
  *
@@ -14,7 +16,8 @@
 let refreshing: Promise<boolean> | null = null;
 
 async function rotateTokens(): Promise<boolean> {
-	const response = await fetch('/api/auth/refresh', { method: 'POST' });
+	const { method, path } = apiContract.refresh;
+	const response = await fetch(path, { method });
 	return response.ok;
 }
 
