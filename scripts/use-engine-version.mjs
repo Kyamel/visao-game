@@ -55,7 +55,7 @@ function updateCurrentVersion(currentSource, nextVersion) {
 }
 
 function updateCurrentConstants(nextVersion) {
-	return `// Deploy-time constants surface for the currently shipped engine version.\n// This file is updated by \`npm run engine:use -- <version>\`.\n\nexport * from './v-${nextVersion}/constants';\n`;
+	return `// Deploy-time constants surface for the currently shipped engine version.\n// This file is updated by \`pnpm run engine:use -- <version>\`.\n\nexport * from './v-${nextVersion}/constants';\n`;
 }
 
 function printVersions(versions, currentVersion) {
@@ -107,7 +107,7 @@ async function main() {
 
 	if (!nextVersion) {
 		if (!process.stdin.isTTY) {
-			throw new Error('Missing version argument. Use `npm run engine:list` or pass a version.');
+			throw new Error('Missing version argument. Use `pnpm run engine:list` or pass a version.');
 		}
 
 		nextVersion = await promptForVersion(versions, currentVersion);

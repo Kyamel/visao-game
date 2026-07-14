@@ -8,32 +8,32 @@ If you're seeing this, you've probably already done this step. Congrats!
 
 ```sh
 # create a new project
-npx sv create my-app
+pnpm dlx sv create my-app
 ```
 
 To recreate this project with the same configuration:
 
 ```sh
 # recreate this project
-npx sv@0.12.4 create --template minimal --types ts --add prettier eslint vitest="usages:unit,component" playwright tailwindcss="plugins:typography,forms" sveltekit-adapter="adapter:cloudflare+cfTarget:workers" drizzle="database:sqlite+sqlite:libsql" mdsvex paraglide="languageTags:en, pt+demo:no" mcp="ide:vscode+setup:remote" --install npm visao-game
+pnpm dlx sv@0.12.4 create --template minimal --types ts --add prettier eslint vitest="usages:unit,component" playwright tailwindcss="plugins:typography,forms" sveltekit-adapter="adapter:cloudflare+cfTarget:workers" drizzle="database:sqlite+sqlite:libsql" mdsvex paraglide="languageTags:en, pt+demo:no" mcp="ide:vscode+setup:remote" --install pnpm visao-game
 ```
 
 ## Developing
 
-Once you've created a project and installed dependencies with `npm install` (or `pnpm install` or `yarn`), start a development server:
+Once you've created a project and installed dependencies with `pnpm install`, start a development server:
 
 ```sh
-npm run dev
+pnpm run dev
 
 # or start the server and open the app in a new browser tab
-npm run dev -- --open
+pnpm run dev -- --open
 ```
 
 Local development now uses Wrangler's own local D1 binding instead of a separate `local.db` file.
 Apply local migrations before testing server-backed flows:
 
 ```sh
-npm run db:d1:apply:local
+pnpm run db:d1:apply:local
 ```
 
 ## Building
@@ -41,27 +41,27 @@ npm run db:d1:apply:local
 To create a production version of your app:
 
 ```sh
-npm run build
+pnpm run build
 ```
 
-You can preview the production build with `npm run preview`.
+You can preview the production build with `pnpm run preview`.
 
 > To deploy your app, you may need to install an [adapter](https://svelte.dev/docs/kit/adapters) for your target environment.
 
 ## Deploy
 
 ```sh
-npm run build
-npx wrangler d1 migrations apply visao-game-db --remote
-npx wrangler deploy
+pnpm run build
+pnpm exec wrangler d1 migrations apply visao-game-db --remote
+pnpm exec wrangler deploy
 ```
 
 ## Set Engine Version
 
 ```sh
-npm run engine:list
-npm run engine:use -- 1.0.0
-npm run engine:use  // interactive prompt
+pnpm run engine:list
+pnpm run engine:use -- 1.0.0
+pnpm run engine:use  // interactive prompt
 ```
 
 ## Dump Deploy DB

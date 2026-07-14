@@ -136,11 +136,11 @@ const session = engine.createSession({
 If you want to change the engine version that will ship in the next deploy:
 
 ```bash
-npm run engine:list
-npm run engine:use -- 1.0.0
+pnpm run engine:list
+pnpm run engine:use -- 1.0.0
 ```
 
-With no version argument, `npm run engine:use` opens a small interactive prompt.
+With no version argument, `pnpm run engine:use` opens a small interactive prompt.
 
 The command updates both:
 

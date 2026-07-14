@@ -37,32 +37,32 @@ Dominio esperado: `desafio.visaojunior.com.br`
 
 ```bash
 # desenvolvimento principal
-npm run dev
+pnpm run dev
 
 # build cloudflare
-npm run build
+pnpm run build
 
 # preview cloudflare via wrangler
-npm run preview
+pnpm run preview
 
 # deploy cloudflare
-npm run deploy
+pnpm run deploy
 
 # build only-game
-npm run build:only-game
+pnpm run build:only-game
 
 # preview only-game
-npm run preview:only-game
+pnpm run preview:only-game
 ```
 
 ## Migrations D1
 
 ```bash
 # local
-npm run db:d1:apply:local
+pnpm run db:d1:apply:local
 
 # remoto
-npm run db:d1:apply:remote
+pnpm run db:d1:apply:remote
 ```
 
 ## Backup e restauracao
@@ -85,7 +85,7 @@ wrangler d1 execute visao-game-db --local --file=./dump.sql
 ### Local
 
 O Wrangler carrega `.dev.vars` apenas no desenvolvimento local (`wrangler dev` /
-`npm run preview`). Esse arquivo nao e enviado para o Worker em producao.
+`pnpm run preview`). Esse arquivo nao e enviado para o Worker em producao.
 
 ```bash
 cp .dev.vars.example .dev.vars
@@ -101,13 +101,13 @@ falha com 500 porque o servidor nao consegue validar/criar cookies de auth.
 openssl rand -base64 48
 
 # depois cole o valor quando o Wrangler pedir
-npm run secrets:jwt
+pnpm run secrets:jwt
 ```
 
 Para conferir os secrets cadastrados:
 
 ```bash
-npm run secrets:list
+pnpm run secrets:list
 ```
 
 ```text

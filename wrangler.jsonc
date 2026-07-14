@@ -55,7 +55,7 @@
 	 * https://developers.cloudflare.com/workers/configuration/secrets/
 	 */
 	// "vars": {  "MY_VARIABLE": "production_value" }
-	// JWT_SECRET: defina via `npm run secrets:jwt` em produção.
+	// JWT_SECRET: defina via `pnpm run secrets:jwt` em produção.
 	// Para dev local, crie um arquivo .dev.vars com: JWT_SECRET=valor_longo_aqui
 	/**
 	 * Service Bindings (communicate between multiple Workers)

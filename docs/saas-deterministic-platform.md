@@ -176,12 +176,12 @@ O CLI deve ser o `wrangler` da plataforma.
 Comandos alvo:
 
 ```bash
-npx visao init
-npx visao dev
-npx visao check
-npx visao bundle
-npx visao deploy
-npx visao runs tail
+pnpm dlx visao init
+pnpm dlx visao dev
+pnpm dlx visao check
+pnpm dlx visao bundle
+pnpm dlx visao deploy
+pnpm dlx visao runs tail
 ```
 
 Responsabilidades:

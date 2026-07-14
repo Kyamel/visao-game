@@ -24,7 +24,7 @@
 	"dependencies": {
 		"@lucide/svelte": "1.24.0",
 		"phaser": "^3.90.0",
-		"visao-engine": "*"
+		"visao-engine": "workspace:*"
 	},
 	"peerDependencies": {
 		"svelte": "^5.0.0"

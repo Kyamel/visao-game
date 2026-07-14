@@ -109,8 +109,8 @@ A fonte de verdade desses indices e `src/lib/server/db/schema.ts`.
 
 Ela vale para:
 
-- `npm run db:d1:apply:local`
-- `npm run db:d1:apply:remote`
+- `pnpm run db:d1:apply:local`
+- `pnpm run db:d1:apply:remote`
 
 ### Ordem das migrations
 

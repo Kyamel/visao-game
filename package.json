@@ -3,12 +3,13 @@
 	"private": true,
 	"version": "1.4.4",
 	"type": "module",
+	"packageManager": "pnpm@10.28.0",
 	"scripts": {
 		"dev": "vite dev",
 		"build": "ONLY_GAME_BUILD=0 vite build",
 		"build:only-game": "ONLY_GAME_BUILD=1 vite build && ONLY_GAME_BUILD=0 svelte-kit sync",
-		"preview:only-game": "npm run build:only-game && sirv game-dist --dev --port 4174",
-		"preview": "npm run build && wrangler dev",
+		"preview:only-game": "pnpm run build:only-game && sirv game-dist --dev --port 4174",
+		"preview": "pnpm run build && wrangler dev",
 		"prepare": "svelte-kit sync || echo ''",
 		"check": "ONLY_GAME_BUILD=0 svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
 		"check:watch": "ONLY_GAME_BUILD=0 svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --watch",
@@ -16,7 +17,7 @@
 		"format": "prettier --write .",
 		"test:unit": "vitest",
 		"test:integration": "vitest run --project integration",
-		"test": "npm run test:unit -- --run && npm run test:e2e",
+		"test": "pnpm run test:unit -- --run && pnpm run test:e2e",
 		"test:e2e": "playwright test",
 		"gen": "wrangler types",
 		"db:d1:list:local": "wrangler d1 migrations list visao-game-db --local",
@@ -30,7 +31,7 @@
 		"engine:use": "node scripts/use-engine-version.mjs",
 		"secrets:list": "wrangler secret list",
 		"secrets:jwt": "wrangler secret put JWT_SECRET",
-		"deploy": "npm run build && wrangler deploy",
+		"deploy": "pnpm run build && wrangler deploy",
 		"cf-typegen": "wrangler types ./src/worker-configuration.d.ts"
 	},
 	"devDependencies": {
@@ -72,16 +73,20 @@
 		"wrangler": "^4.76.0"
 	},
 	"dependencies": {
-		"@visao/game": "*",
-		"fairplay-core": "*",
+		"@visao/game": "workspace:*",
+		"fairplay-core": "workspace:*",
 		"phaser": "^3.90.0",
-		"visao-engine": "*",
+		"visao-engine": "workspace:*",
 		"zod": "^4.3.6"
 	},
-	"workspaces": [
-		"packages/*"
-	],
-	"overrides": {
-		"esbuild": "^0.25.0"
+	"pnpm": {
+		"overrides": {
+			"esbuild": "^0.25.0"
+		},
+		"onlyBuiltDependencies": [
+			"esbuild",
+			"sharp",
+			"workerd"
+		]
 	}
 }

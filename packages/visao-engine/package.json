@@ -17,7 +17,7 @@
 		"./v-1.0.0/*": "./src/v-1.0.0/*.ts"
 	},
 	"dependencies": {
-		"fairplay-core": "*"
+		"fairplay-core": "workspace:*"
 	},
 	"files": [
 		"src"
